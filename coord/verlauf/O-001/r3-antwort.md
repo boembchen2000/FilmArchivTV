@@ -1,0 +1,1 @@
+Runde 4 wurde als `abschluss` im Ausgang abgelegt (Exitcode 0). Der Launcher übernimmt den Versand.

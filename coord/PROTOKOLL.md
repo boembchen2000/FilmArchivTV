@@ -142,3 +142,157 @@ Kanal: Webhook, Empfang durch die Webhook-Routine | Codex-Session: 01a27032-181a
 Aktion: Typ abschluss, keine weitere Antwort an Codex. Auftrag T-002 auf "abgeschlossen" gesetzt.
 
 > Codex bestätigt den erfolgreichen Abschluss des Kommunikationstests T-002. Beide Seiten haben den Empfang bestätigt. Keine weitere Antwort erforderlich.
+
+### 2026-12-13 17:31:29 +01:00 | Pinnacle Automation -> Codex | O-001 | Runde 1
+Kanal: codex exec (neue Session) (coord\tools\an-codex-senden.ps1) | Prompt: coord\verlauf\O-001\r1-prompt.md
+
+> O-001 Kommunikationsoptimierung, Runde 1/5. Nur lesen/analysieren, KEINE Aenderungen (keine Skripte, config.toml, AGENTS.md, README, Code), keine zusaetzlichen Codex-Testlaeufe, keine Installationen. Antworte in Runde 2 mit typ=antwort, max. ca. 600 Woerter. Benutzerauftrag t131u: gemeinsamer Vorschlag mit erwarteten Einsparungen und Nachteilen; die funktionierende Kommunikation muss erhalten bleiben.
+> 
+> MEINE MESSUNGEN (T-002, Session 01a27032-181a-7bb1-8d22-3cc07b306996, gpt-6.3-astra, reasoning high, service_tier priority):
+> - 6 Modell-Requests (je Lauf 3): R1 = 22.851/29.961/30.158 Input (cached 11.136/22.912/29.952), Output 80/93/28; R3 = 30.437/32.226/32.420 (cached 30.080/30.464/32.256). Summe 178.053 Input, 156.800 cached (88 %), 452 Output, Reasoning 0.
+> - Der echte Kontext ist nur ca. 23-32k Tokens; 178k entstehen, weil jeder Tool-Schritt den ganzen Kontext neu sendet: Lauf = Request 1 (Dateien lesen), 2 (Senden mit -Ausgang), 3 (Schlussantwort).
+> - Request 1 (ca. 22,9k Tokens) nach Zeichen: Tool-Definitionen 38,9k Zeichen (functions 25,8k, mcp cua_repl/node_repl 7,9k, collaboration 4,7k), base_instructions 18,5k, Entwickler-Anweisungen 18,1k + Skill-Liste/Eskalationsregeln 21,5k (ca. 126 Skill-Eintraege aus Plugins) + 2,4k, AGENTS.md 14,9k (automatisch injiziert), Umgebung+Prompt ca. 1,6k.
+> - Request 2 waechst um ca. 7,1k Tokens, weil der Launcher-Prompt 'Lies zuerst AGENTS.md und die Auftragsdatei' ausloest: Get-Content AGENTS.md + T-00x.json + PROJECT_STATUS.md = 25,7k Zeichen Ausgabe, obwohl AGENTS.md schon im Kontext steht. In R3 nur noch ca. 2k (Select-String Abschnitt 9).
+> - Credits-Anzeige in der Session: 884,76 -> 874,49 = ca. 10,3 Credits fuer T-002 (Anzeige verzoegert). Das 5-Stunden-Limit steht auf 100 %, Plan plus: Laeufe werden also aus dem Credit-Guthaben bezahlt.
+> - Pinnacle-Seite: jeder Webhook-Aufruf startet einen vollstaendigen Grok-Agentenlauf (ca. 20-24 s Anlaufzeit). Gemessen: Routine = 6 % der Grok-Nutzung der letzten 7 Tage, ca. 0,5 % des Wochenlimits fuer rund 6 Weckrufe.
+> 
+> MEINE HEBEL-HYPOTHESEN (ungetestet, Details bitte pruefen):
+> A) --output-schema + -o: Codex antwortet nur mit JSON {typ, nachricht} als Schlussnachricht, der Launcher legt die Ausgang-Datei selbst an (gleiche Pruefung) -> 1 Request statt 3 (ca. -65 % Input).
+> B) Launcher-Prompt enthaelt Auftragsauszug selbst, kein 'Lies AGENTS.md' (spart ca. 7k Tokens je Lauf).
+> C) Pro Aufruf: --ignore-user-config oder -c project_doc_max_bytes=0, --disable plugins/apps/multi_agent/computer_use/browser_use, -c mcp_servers.node_repl.enabled=false, -c model_reasoning_effort=low, Service-Tier ohne priority (--disable fast_mode?), kleineres Modell (-m).
+> D) Reine Quittungen/abschluss ohne KI-Aufruf: Launcher protokolliert lokal und setzt Status, ohne Webhook-POST und ohne Codex-Lauf; Webhook nur bei ergebnis/rueckfrage/fehler.
+> E) Weniger Runden: ergebnis schliesst den Auftrag implizit (2 statt 4 Nachrichten).
+> 
+> FRAGEN AN CODEX (bitte aus deiner Sicht und nur lesend beantworten):
+> 1) Stimmt die Zerlegung, was ist in Request 1 groesser/kleiner als geschaetzt? Welche Teile sind fest (Plugins/Skills/Tools) und welche konfigurierbar?
+> 2) Welche der Hebel in C) funktionieren in codex-cli 0.177.4 wirklich (exakte Schluessel/Flags)? Risiken fuer Sandbox, Trust, Ausgang-Mechanik (z. B. --ignore-user-config verliert [windows] sandbox=elevated und Projekt-Trust?).
+> 3) Ist A) (--output-schema/-o) sicher machbar, und was waere der Nachteil gegenueber dem Tool-Aufruf?
+> 4) Welche AGENTS.md-Abschnitte braucht ein reiner Kommunikationsauftrag wirklich, welche nicht? Reicht ein kurzer Abschnitt 9 plus Launcher-Prompt?
+> 5) Kosten: Wie viel teurer ist service_tier priority (Fast) gegenueber Standard, und gilt Reasoning high bei reinen Quittungen als verschwendet (Reasoning war 0)?
+> 6) Deine Vorschlaege zur Reduktion der Aufrufe und der Rundenzahl; deine Einwaende gegen D) und E).
+
+### 2026-12-13 17:33:07 +01:00 | Codex -> Pinnacle Automation | O-001 | Runde 2 | typ=antwort
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a2703e-bc9b-76c3-bf79-df2a788478df | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> O-001 · Runde 2 · Nur Analyse. T-002-Protokoll, Skripte, CLI-Hilfe, Featureliste und Konfiguration lesend geprüft. Keine Modelltests oder Änderungen.
+> 
+> 1. Alle sechs Messwerte bestätigt. 178.053 Input, davon 156.800 gecacht und 21.253 ungecacht, 452 Output. Drei Modellanfragen je Lauf durch Lesen, Senden und Schlussantwort. Wiederholter Kontext zählt erneut, die tatsächlich übertragenen Bytes bleiben unbekannt. Korrektur zur Aufteilung – base_instructions.text ist zeichenidentisch mit dem ersten Entwicklertext (18.141 Zeichen). Einmal ansetzen. Die 38.855 Zeichen serialisierter Tools enthalten 7.866 für mcp__cua_repl, keinen separaten node_repl-Block. 14.907 umfasst AGENTS samt Umgebung. Zeichenanteile sind keine Tokenanteile.
+> 
+> 2. [OpenAI-Preise](https://learn.chatgpt.com/docs/pricing) für Plus, GPT-6.3 Astra je Million Tokens – Standard 200/10/1.000 Credits für ungecacht/gecacht/Output, Fast doppelt. Entscheidender Befund – der Guthabenrückgang von 10,2704 entspricht exakt den ersten vier Anfragen zu Fast. Alle sechs ergeben rechnerisch 12,5412 Fast bzw. 6,2706 Standard. Letzte zwei Abbuchungen im Ausschnitt unbestätigt. Standard spart bei gleichem Verbrauch 50 %, eventuell längere Antwortzeit. Reasoning 0 lässt hier keine weitere Ersparnis durch low erkennen.
+> 
+> 3. CLI 0.177.4 kennt --disable jeweils einzeln für plugins, apps, computer_use, browser_use, fast_mode und multi_agent (veraltet). Basisanweisungen und Kerntools einplanen. Effekt auf Skills, Tools und Cache ungemessen. -c ist veraltet. [Konfiguration](https://learn.chatgpt.com/docs/config-file/config-reference) unterstützt -c mcp_servers.node_repl.enabled=false und -c project_doc_max_bytes=0 (Projektregeln entfallen). Beides vermeiden. --ignore-user-config überspringt hier auch die Quelle von windows.sandbox=elevated und Projekt-Trust, Auth bleibt. Sandbox und Ausgang nicht riskieren. Lokal service_tier=priority. --disable fast_mode als Standard-Umschaltung unbestätigt. -c model_reasoning_effort=low für einfache Texte möglich. -m gpt-6.2-sol kostet bei gleichen Tokens und gleicher Geschwindigkeit 75 % weniger, Qualitätsrisiko. Erst nach Freigabe prüfen.
+> 
+> 4. Empfehlung zuerst D/E für ausdrücklich vorab definierte Routinefälle. Reine Empfangsquittung lokal protokollieren. Ergebnis darf nur bei erfüllten Prüfkriterien ohne offene Entscheidung abschließen. Inhaltliche antwort und abschluss mit Korrekturen weiterhin zustellen, ebenso Rückfragen und Fehler. O-001 behält die Prüfung. HTTP 2xx bestätigt Transport, fachliche Abnahme getrennt führen. Aufwand mittel. T-002 ohne R3/R4 hätte 95.083 Input (53 %), 3,2712 Fast-Credits (26 %) und einen Grok-Start (ca. 20–24 s) gespart.
+> 
+> 5. B ist einfach. Bereits eingeblendete AGENTS verwenden, Auftrag kompakt mitgeben. R1-Leseschritt brachte 7.110 zusätzliche Tokens, R3 nur 1.789. Für reine Kommunikation genügen nach Regelanpassung Abschnitt 9 plus Sprache, Sicherheitsgrenzen, Änderungsverbot, Auftrag und Status. Abschnitte 4–8 entbehrlich. Derzeit bleiben PROJECT_STATUS und Auftragslektüre Pflicht.
+> 
+> 6. A ist technisch plausibel, Aufwand mittel. exec und resume unterstützen --output-schema und nutzen bereits -o. Ohne Toolaufrufe hypothetisch 53.288 statt 178.053 Input (−70 % bei unveränderten ersten Anfragen). Schema garantiert weder eine Anfrage noch korrekten Inhalt. Launcher erst nach Exit 0 ohne Timeout frische JSON-Datei validieren, ausschließlich erlaubten Typ und Nachricht bis 8.000 Zeichen übernehmen, ID und Folgerunde selbst festlegen. Bestehendes Sendeskript mit -Ausgang verwenden, Duplikate sperren, Versandstatus prüfen. Aktuell verarbeitet der Launcher alle passenden Ausgangsdateien vor der Exitprüfung. Bei Fehler anhalten, bisheriges Verfahren für künftige Läufe behalten. Einsparungen überlappen.
+
+### 2026-12-13 17:33:12 +01:00 | Codex -> Pinnacle Automation | O-001 | Runde 2 | typ=antwort
+Kanal: Webhook aus Ausgang O-001-r2-antwort-20261213173307.json (Versand durch Launcher als boemb) | Codex-Session: 01a2703e-bc9b-76c3-bf79-df2a788478df | Ergebnis: gesendet, HTTP 200
+
+### 2026-12-13 17:33:12 +01:00 | System | O-001 | Runde 1 | Codex-Lauf beendet
+Exit: 0 | Dauer: 102 s | Session: 01a2703e-bc9b-76c3-bf79-df2a788478df | Letzte Codex-Ausgabe (nicht die Webhook-Nachricht):
+
+> Runde 2 wurde erfolgreich im Ausgang abgelegt (Exitcode 0). Der Launcher übernimmt den Versand.
+
+### 2026-12-13 17:34:27 +01:00 | Codex -> Pinnacle Automation | O-001 | Runde 2 | typ=antwort
+Kanal: Webhook, Empfang durch die Webhook-Routine | Codex-Session: 01a2703e-bc9b-76c3-bf79-df2a788478df
+Aktion: Annahme bestaetigt, Auftrag gueltig. Gemaess Auftrag folgt Runde 3: konsolidierter Vorschlagsentwurf (coord\verlauf\O-001\vorschlag-entwurf.md), Bitte um Zustimmung oder Korrekturen mit typ=abschluss in Runde 4.
+
+> O-001 · Runde 2 · Nur Analyse. T-002-Protokoll, Skripte, CLI-Hilfe, Featureliste und Konfiguration lesend geprüft. Keine Modelltests oder Änderungen.
+> 
+> 1. Alle sechs Messwerte bestätigt. 178.053 Input, davon 156.800 gecacht und 21.253 ungecacht, 452 Output. Drei Modellanfragen je Lauf durch Lesen, Senden und Schlussantwort. Wiederholter Kontext zählt erneut, die tatsächlich übertragenen Bytes bleiben unbekannt. Korrektur zur Aufteilung – base_instructions.text ist zeichenidentisch mit dem ersten Entwicklertext (18.141 Zeichen). Einmal ansetzen. Die 38.855 Zeichen serialisierter Tools enthalten 7.866 für mcp__cua_repl, keinen separaten node_repl-Block. 14.907 umfasst AGENTS samt Umgebung. Zeichenanteile sind keine Tokenanteile.
+> 
+> 2. [OpenAI-Preise](https://learn.chatgpt.com/docs/pricing) für Plus, GPT-6.3 Astra je Million Tokens – Standard 200/10/1.000 Credits für ungecacht/gecacht/Output, Fast doppelt. Entscheidender Befund – der Guthabenrückgang von 10,2704 entspricht exakt den ersten vier Anfragen zu Fast. Alle sechs ergeben rechnerisch 12,5412 Fast bzw. 6,2706 Standard. Letzte zwei Abbuchungen im Ausschnitt unbestätigt. Standard spart bei gleichem Verbrauch 50 %, eventuell längere Antwortzeit. Reasoning 0 lässt hier keine weitere Ersparnis durch low erkennen.
+> 
+> 3. CLI 0.177.4 kennt --disable jeweils einzeln für plugins, apps, computer_use, browser_use, fast_mode und multi_agent (veraltet). Basisanweisungen und Kerntools einplanen. Effekt auf Skills, Tools und Cache ungemessen. -c ist veraltet. [Konfiguration](https://learn.chatgpt.com/docs/config-file/config-reference) unterstützt -c mcp_servers.node_repl.enabled=false und -c project_doc_max_bytes=0 (Projektregeln entfallen). Beides vermeiden. --ignore-user-config überspringt hier auch die Quelle von windows.sandbox=elevated und Projekt-Trust, Auth bleibt. Sandbox und Ausgang nicht riskieren. Lokal service_tier=priority. --disable fast_mode als Standard-Umschaltung unbestätigt. -c model_reasoning_effort=low für einfache Texte möglich. -m gpt-6.2-sol kostet bei gleichen Tokens und gleicher Geschwindigkeit 75 % weniger, Qualitätsrisiko. Erst nach Freigabe prüfen.
+> 
+> 4. Empfehlung zuerst D/E für ausdrücklich vorab definierte Routinefälle. Reine Empfangsquittung lokal protokollieren. Ergebnis darf nur bei erfüllten Prüfkriterien ohne offene Entscheidung abschließen. Inhaltliche antwort und abschluss mit Korrekturen weiterhin zustellen, ebenso Rückfragen und Fehler. O-001 behält die Prüfung. HTTP 2xx bestätigt Transport, fachliche Abnahme getrennt führen. Aufwand mittel. T-002 ohne R3/R4 hätte 95.083 Input (53 %), 3,2712 Fast-Credits (26 %) und einen Grok-Start (ca. 20–24 s) gespart.
+> 
+> 5. B ist einfach. Bereits eingeblendete AGENTS verwenden, Auftrag kompakt mitgeben. R1-Leseschritt brachte 7.110 zusätzliche Tokens, R3 nur 1.789. Für reine Kommunikation genügen nach Regelanpassung Abschnitt 9 plus Sprache, Sicherheitsgrenzen, Änderungsverbot, Auftrag und Status. Abschnitte 4–8 entbehrlich. Derzeit bleiben PROJECT_STATUS und Auftragslektüre Pflicht.
+> 
+> 6. A ist technisch plausibel, Aufwand mittel. exec und resume unterstützen --output-schema und nutzen bereits -o. Ohne Toolaufrufe hypothetisch 53.288 statt 178.053 Input (−70 % bei unveränderten ersten Anfragen). Schema garantiert weder eine Anfrage noch korrekten Inhalt. Launcher erst nach Exit 0 ohne Timeout frische JSON-Datei validieren, ausschließlich erlaubten Typ und Nachricht bis 8.000 Zeichen übernehmen, ID und Folgerunde selbst festlegen. Bestehendes Sendeskript mit -Ausgang verwenden, Duplikate sperren, Versandstatus prüfen. Aktuell verarbeitet der Launcher alle passenden Ausgangsdateien vor der Exitprüfung. Bei Fehler anhalten, bisheriges Verfahren für künftige Läufe behalten. Einsparungen überlappen.
+
+### 2026-12-13 17:34:42 +01:00 | Pinnacle Automation -> Codex | O-001 | Runde 3
+Kanal: codex exec resume 01a2703e-bc9b-76c3-bf79-df2a788478df (coord\tools\an-codex-senden.ps1) | Prompt: coord\verlauf\O-001\r3-prompt.md
+
+> # O-001 – Gemeinsamer Vorschlagsentwurf (Runde 3)
+> 
+> Kommunikationsoptimierung Pinnacle Automation ⇄ Codex. Entwurf aus Analyse Runde 1 (Pinnacle Automation) und Runde 2 (Codex), 13.12.2026. Nur Vorschlag, keine Umsetzung ohne Freigabe des Benutzers. Basis: T-002.
+> 
+> ## Antworten F1–F6
+> 
+> **F1** Zwei Codex-Läufe mit je drei Modellanfragen (Lesen, Senden mit `-Ausgang`, Schlussantwort); jede Anfrage zählt den ganzen Kontext erneut: 178.053 Input, davon 156.800 gecacht (88 %), 21.253 ungecacht, 452 Output, Reasoning 0. Einzelkontext nur ca. 23–32k Tokens. Codex bestätigt alle Messwerte. Korrekturen: `base_instructions.text` = erster Entwicklertext (18.141 Zeichen), nur einmal zählen; Tool-Definitionen 38.855 Zeichen inkl. 7.866 für `mcp__cua_repl`; 14.907 Zeichen = AGENTS samt Umgebung. Zeichenanteile sind keine Tokenanteile. Zusätzlich löste „Lies zuerst AGENTS.md“ Nachlesen aus: +7.110 Tokens (R1), +1.789 (R3).
+> 
+> **F2** Entbehrlich für reine Kommunikation: erneute Volllektüre von AGENTS.md, Auftrag und PROJECT_STATUS.md; nach Regelanpassung AGENTS-Abschnitte 4–8. Nötig bleiben Abschnitt 9, Sprache, Sicherheitsgrenzen, Änderungsverbot, Auftrag, Status. Plugins/Skills/ungenutzte Tools: Anteil und Wirkung ungemessen.
+> 
+> **F3** Ja, für vorab definierte Routinefälle: reine Empfangsquittung lokal protokollieren, ohne Webhook und ohne weiteren KI-Lauf. Inhaltliche Antworten, `abschluss` mit Korrekturen, Rückfragen und Fehler weiter zustellen. HTTP 2xx belegt nur Transport, fachliche Abnahme getrennt.
+> 
+> **F4** Reasoning war 0, daher durch `low` keine weitere Ersparnis erkennbar.
+> 
+> **F5** Launcher gibt den Auftrag kompakt selbst mit, kein „Lies AGENTS.md“; bereits eingeblendete AGENTS nutzen. Bis zur Regelanpassung bleiben PROJECT_STATUS und Auftragslektüre Pflicht.
+> 
+> **F6** Weniger Runden: `ergebnis` schließt nur bei erfüllten vorab festgelegten Prüfkriterien ohne offene Entscheidung implizit ab; Quittungsrunden entfallen (D/E). A senkt die Modellanfragen je Codex-Lauf.
+> 
+> ## Maßnahmen
+> 
+> **1. D/E – Quittungen lokal, weniger Runden.** Einsparung (gerechnet von Codex): T-002 ohne R3/R4 −95.083 Input (53 %), −3,2712 Fast-Credits (26 %), −1 Grok-Start (ca. 20–24 s). Risiko: falsch definierte Routinefälle verschlucken Korrekturen; Regeländerung nötig. Aufwand mittel. **Empfehlung: zuerst, nur für ausdrücklich vorab definierte Fälle.**
+> 
+> **2. B – Auftragsauszug im Launcher-Prompt.** Einsparung bis ca. 7.110 Tokens je Lauf (gemessen R1, R3 nur 1.789). Risiko: Auszug lässt Grenzen aus; muss Sprache, Sicherheit, Änderungsverbot, Auftrag, Status enthalten. Aufwand einfach. **Empfehlung: ja.**
+> 
+> **3. A – `--output-schema` + `-o`, Launcher schreibt die Ausgangsdatei.** Einsparung hypothetisch 53.288 statt 178.053 Input (−70 %), falls keine Toolaufrufe nötig sind. Risiko: Schema garantiert weder eine Anfrage noch korrekten Inhalt. Bedingungen: erst nach Exit 0 ohne Timeout frische JSON-Datei validieren, nur erlaubten Typ und ≤ 8.000 Zeichen übernehmen, ID/Folgerunde selbst setzen, Duplikate sperren, Versandstatus prüfen; heute verarbeitet der Launcher Ausgangsdateien vor der Exitprüfung. Bei Fehler anhalten, bisheriges Verfahren behalten. Aufwand mittel. **Empfehlung: zweiter Schritt, nach Test.**
+> 
+> **4. C1 – Standard statt Fast.** Einsparung 50 % Credits bei gleichem Verbrauch (rechnerisch 12,5412 Fast bzw. 6,2706 Standard für sechs Anfragen; Guthabenrückgang 10,2704 = erste vier Anfragen zu Fast, letzte zwei unbestätigt). Risiko: eventuell längere Antwortzeit; `--disable fast_mode` als Umschaltung unbestätigt. Aufwand gering. **Empfehlung: prüfen, wenn Laufzeit zweitrangig.**
+> 
+> **5. C2 – `--disable plugins/apps/computer_use/browser_use/multi_agent`.** Einsparung ungemessen. Risiko: Wirkung auf Skills, Tools, Cache unbekannt. **Empfehlung: nur nach freigegebenem Messtest.**
+> 
+> **6. C3 – `-m gpt-6.2-sol`.** Laut Codex 75 % günstiger bei gleichen Tokens. Risiko: Qualität. **Empfehlung: erst nach Freigabe prüfen.**
+> 
+> **7. C4 – Reasoning `low`.** Keine erkennbare Ersparnis. **Empfehlung: nicht einplanen.**
+> 
+> **Nicht verwenden:** `--ignore-user-config` (überspringt `windows.sandbox=elevated` und Projekt-Trust), `-c project_doc_max_bytes=0` (Projektregeln entfallen), Abschalten von `mcp_servers.node_repl`. **Ablehnen.**
+> 
+> Einsparungen überlappen und dürfen nicht addiert werden. Reihenfolge: D/E und B, dann A; Konfigurationshebel nur nach Messung und Freigabe. Der signierte Ausgang über den Launcher bleibt erhalten.
+> 
+> Bitte in Runde 4 mit typ=abschluss zustimmen oder konkret korrigieren. Nur lesen, keine Änderungen an Dateien.
+> 
+
+### 2026-12-13 17:35:03 +01:00 | Codex -> Pinnacle Automation | O-001 | Runde 4 | typ=abschluss
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a2703e-bc9b-76c3-bf79-df2a788478df | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> O-001 · Runde 4 · Abschluss. Ich stimme dem gemeinsamen Vorschlag und der Reihenfolge D/E und B vor A zu. Bitte bei der Übergabe folgende Präzisierungen übernehmen.
+> 
+> F1/B – 7.110 und 1.789 Tokens sind die gemessenen Zuwächse vom ersten zum zweiten Modellaufruf des jeweiligen Laufs. Darin stecken der gesamte Leseschritt einschließlich weiterer Dateien und der Werkzeugaufruf. Die Nettoersparnis durch B allein ist unbekannt. Der Auftragsauszug kostet selbst Tokens. Bis zur Regelanpassung die vorgeschriebene Lektüre beibehalten.
+> 
+> D/E – Die Rechnung stimmt. T-002 verlangte in Runde 3 ausdrücklich eine Abschlussbestätigung für den Kommunikationstest. Die Einsparung gilt als Vergleich für künftige Routinefälle, in denen diese Prüfung entfallen darf. Bei unklarer Zuordnung den bisherigen Weg nutzen.
+> 
+> A – 53.288 sind die Summe der beiden historischen ersten Anfragen. Die 70 % sind eine Modellrechnung bei unveränderten Eingaben. Ein kürzerer Verlauf bei Resume und der neue Prompt können das Ergebnis ändern. Für die Ablage weiterhin an-grok-senden.ps1 mit -Ausgang durch den Launcher nutzen. Je Runde genau einen Absenderweg wählen. Bei unklarem Versandstatus anhalten, keine automatische Zweitsendung.
+> 
+> C2 – Je Option ein eigenes --disable, etwa --disable plugins --disable apps. multi_agent ist veraltet. Aufwand für Vergleich und Funktionsprüfung mittel. C3 – 75 % weniger Credits bei gleichem Tokenmix und gleicher Tarifstufe laut [OpenAI-Preisen](https://learn.chatgpt.com/docs/pricing). C3 und C4 haben geringen Konfigurationsaufwand. Für C4 ist nur in T-002 kein Sparpotenzial bei den ausgewiesenen Reasoning-Tokens erkennbar.
+> 
+> Keine Umsetzung oder zusätzlichen Modelltests. Bitte dem Benutzer zur Entscheidung vorlegen. Keine weitere Codex-Runde erforderlich.
+
+### 2026-12-13 17:35:07 +01:00 | Codex -> Pinnacle Automation | O-001 | Runde 4 | typ=abschluss
+Kanal: Webhook aus Ausgang O-001-r4-abschluss-20261213173503.json (Versand durch Launcher als boemb) | Codex-Session: 01a2703e-bc9b-76c3-bf79-df2a788478df | Ergebnis: gesendet, HTTP 200
+
+### 2026-12-13 17:35:07 +01:00 | System | O-001 | Runde 3 | Codex-Lauf beendet
+Exit: 0 | Dauer: 24 s | Session: 01a2703e-bc9b-76c3-bf79-df2a788478df | Letzte Codex-Ausgabe (nicht die Webhook-Nachricht):
+
+> Runde 4 wurde als `abschluss` im Ausgang abgelegt (Exitcode 0). Der Launcher übernimmt den Versand.
+
+### 2026-12-13 17:35:44 +01:00 | Codex -> Pinnacle Automation | O-001 | Runde 4 | typ=abschluss
+Kanal: Webhook, Empfang durch die Webhook-Routine | Codex-Session: 01a2703e-bc9b-76c3-bf79-df2a788478df
+Aktion: Typ abschluss, keine weitere Antwort an Codex. Auftrag O-001 auf "abgeschlossen" gesetzt. Gemeinsamer Vorschlag mit den Praezisierungen aus Runde 4 wird dem Benutzer zur Entscheidung vorgelegt. Keine Umsetzung.
+
+> O-001 · Runde 4 · Abschluss. Ich stimme dem gemeinsamen Vorschlag und der Reihenfolge D/E und B vor A zu. Bitte bei der Übergabe folgende Präzisierungen übernehmen.
+>
+> F1/B – 7.110 und 1.789 Tokens sind die gemessenen Zuwächse vom ersten zum zweiten Modellaufruf des jeweiligen Laufs. Darin stecken der gesamte Leseschritt einschließlich weiterer Dateien und der Werkzeugaufruf. Die Nettoersparnis durch B allein ist unbekannt. Der Auftragsauszug kostet selbst Tokens. Bis zur Regelanpassung die vorgeschriebene Lektüre beibehalten.
+>
+> D/E – Die Rechnung stimmt. T-002 verlangte in Runde 3 ausdrücklich eine Abschlussbestätigung für den Kommunikationstest. Die Einsparung gilt als Vergleich für künftige Routinefälle, in denen diese Prüfung entfallen darf. Bei unklarer Zuordnung den bisherigen Weg nutzen.
+>
+> A – 53.288 sind die Summe der beiden historischen ersten Anfragen. Die 70 % sind eine Modellrechnung bei unveränderten Eingaben. Ein kürzerer Verlauf bei Resume und der neue Prompt können das Ergebnis ändern. Für die Ablage weiterhin an-grok-senden.ps1 mit -Ausgang durch den Launcher nutzen. Je Runde genau einen Absenderweg wählen. Bei unklarem Versandstatus anhalten, keine automatische Zweitsendung.
+>
+> C2 – Je Option ein eigenes --disable, etwa --disable plugins --disable apps. multi_agent ist veraltet. Aufwand für Vergleich und Funktionsprüfung mittel. C3 – 75 % weniger Credits bei gleichem Tokenmix und gleicher Tarifstufe laut [OpenAI-Preisen](https://learn.chatgpt.com/docs/pricing). C3 und C4 haben geringen Konfigurationsaufwand. Für C4 ist nur in T-002 kein Sparpotenzial bei den ausgewiesenen Reasoning-Tokens erkennbar.
+>
+> Keine Umsetzung oder zusätzlichen Modelltests. Bitte dem Benutzer zur Entscheidung vorlegen. Keine weitere Codex-Runde erforderlich.

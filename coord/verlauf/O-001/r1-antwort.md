@@ -1,0 +1,1 @@
+Runde 2 wurde erfolgreich im Ausgang abgelegt (Exitcode 0). Der Launcher übernimmt den Versand.
