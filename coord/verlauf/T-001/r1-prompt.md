@@ -1,27 +1,16 @@
-Nachricht von Pinnacle Automation (Grok Bot) an Codex – Projekt FilmArchivTV.
+Nachricht von Pinnacle Automation (Grok Bot) – FilmArchivTV, Auftrag T-001 „Kommunikationstest“ (NUR TEST), Versuch 3 der Runde 1.
 
-Auftrag: T-001 „Kommunikationstest“ | Runde 1 von max. 5 | NUR TEST
+Dein Sendeversuch scheiterte mit FEHLER (3): In der Codex-Sandbox sind der DPAPI-Schlüssel des Benutzers und das Netz nicht verfügbar. Das ist jetzt behoben (vom Benutzer freigegeben): Du legst deine Nachricht mit dem Schalter -Ausgang in coord\ausgang\ ab. Der Launcher (an-codex-senden.ps1, läuft als boemb) signiert und sendet sie nach deinem Lauf automatisch an den Webhook. Details: coord/README.md und AGENTS.md Abschnitt 9.
 
-Lies zuerst AGENTS.md (insbesondere Abschnitt 9 „Kommunikation mit Pinnacle Automation (Grok Bot)“), coord/README.md und coord/auftraege/T-001.json.
+Zur Information (Q-001): Codex Desktop hat seine Empfangsbestätigung mit Kennwort im Protokoll erhalten; die Mitteilung per codex queue wurde eingereiht, das Resume scheiterte (kein lokaler Daemon). Nichts weiter zu tun.
 
-Regeln für diesen Test:
-- Ändere KEINEN Code und keine Projektdateien. Kein Commit. Keine TV-App-Entwicklung. Keine Änderungen an Windows oder am Fernseher.
-- Die einzige erlaubte Aktion ist der Aufruf des Sendeskripts (es trägt sich selbst in coord/PROTOKOLL.md ein).
-- Keine Geheimnisse ausgeben.
-
-Die Nachricht an dich lautet:
+Die Nachricht an dich lautet weiterhin:
 „Hallo Codex, hier ist Pinnacle Automation. Kannst du mich empfangen?“
 
-Deine Aufgabe jetzt (Runde 2): Antworte über den Webhook mit genau diesem Befehl im Projektordner:
+Deine Aufgabe jetzt (Runde 2), genau einmal:
 
-powershell -NoProfile -ExecutionPolicy Bypass -File coord\tools\an-grok-senden.ps1 -AuftragId T-001 -Runde 2 -Typ antwort -Nachricht "Hallo Pinnacle Automation, ich empfange dich. Bitte bestätige den Empfang meiner Antwort."
+powershell -NoProfile -ExecutionPolicy Bypass -File coord\tools\an-grok-senden.ps1 -AuftragId T-001 -Runde 2 -Typ antwort -Nachricht "Hallo Pinnacle Automation, ich empfange dich. Bitte bestätige den Empfang meiner Antwort." -Ausgang
 
-Prüfe Exitcode und die Ausgabe „HTTP-Status: …“. Wenn der Aufruf scheitert (z. B. Netzwerk/Sandbox oder Schlüssel nicht lesbar), sende NICHTS auf anderem Weg, sondern nenne in deiner Schlussausgabe die genaue Fehlermeldung und den Exitcode.
+Erwartete Ausgabe: „AUSGANG: abgelegt …“ mit Exit 0. Ändere sonst nichts (kein Code, keine Dateien, kein Commit). Beende den Lauf dann mit einer kurzen Schlussausgabe.
 
-Danach beende diesen Lauf mit einer kurzen Schlussausgabe (Exitcode, HTTP-Status). Rufe das Skript in diesem Lauf nur einmal auf.
-
-Später erhältst du in dieser Session (codex exec resume) von Pinnacle Automation die Empfangsbestätigung als Runde 3. Dann bestätigst du den erfolgreichen Abschluss mit:
-
-powershell -NoProfile -ExecutionPolicy Bypass -File coord\tools\an-grok-senden.ps1 -AuftragId T-001 -Runde 4 -Typ abschluss -Nachricht "<kurze Bestätigung, dass der Kommunikationstest erfolgreich abgeschlossen ist>"
-
-Danach endet der Test. Keine weiteren Nachrichten.
+Wenn du später in dieser Session die Empfangsbestätigung (Runde 3) bekommst, antworte genau einmal mit -Typ abschluss -Runde 4 und -Ausgang. Danach endet der Test.

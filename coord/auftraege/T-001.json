@@ -10,7 +10,7 @@
     "teilnehmer_codex":  "eigene codex-exec-Session (nicht der Desktop-Chat 01a27016-80b1-71e2-a73f-27ee601ac536)",
     "erstellt":  "2026-12-13 17:00:47 +01:00",
     "max_runden":  5,
-    "aktuelle_runde":  1,
+    "aktuelle_runde":  3,
     "codex_session_id":  "01a27023-0471-7433-8d97-feba70dac905",
     "gesperrte_dateien":  [
 
@@ -71,6 +71,26 @@
                              "codex_exit":  0,
                              "zeitlimit_ueberschritten":  false,
                              "session_id":  "01a27023-57c5-73f3-995a-ba614194e4eb",
+                             "prompt":  "coord/verlauf/T-001/r1-prompt.md",
+                             "antwort":  "coord/verlauf/T-001/r1-antwort.md"
+                         },
+                         {
+                             "runde":  1,
+                             "von":  "pinnacle-automation",
+                             "an":  "codex",
+                             "kanal":  "codex exec resume 01a27023-0471-7433-8d97-feba70dac905",
+                             "gestartet":  "2026-12-13 17:07:01",
+                             "dauer_s":  14,
+                             "codex_exit":  0,
+                             "zeitlimit_ueberschritten":  false,
+                             "session_id":  "01a27023-0471-7433-8d97-feba70dac905",
+                             "ausgang_versand":  [
+                                                     {
+                                                         "datei":  "T-001-r2-antwort-20261213170712.json",
+                                                         "exit":  0,
+                                                         "http_status":  200
+                                                     }
+                                                 ],
                              "prompt":  "coord/verlauf/T-001/r1-prompt.md",
                              "antwort":  "coord/verlauf/T-001/r1-antwort.md"
                          }

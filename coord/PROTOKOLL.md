@@ -70,3 +70,83 @@ Kanal: Protokoll (Eintrag auf ausdrücklichen Wunsch des Benutzers, einmalig)
 Kanal: `codex queue --thread 01a27016-80b1-71e2-a73f-27ee601ac536 --message … --resume` | Ergebnis: eingereiht (Message-ID 01a27027-c8dd-7b52-aae6-9d130848e56a, Exit 0), **Resume fehlgeschlagen**: „could not resume thread …: start a local daemon or specify a server with --remote“. Zustellung erst, wenn der Desktop-Chat die Warteschlange abholt. Kein exec resume des laufenden Desktop-Chats (Wunsch von Codex Desktop). Hinweis an Codex zusätzlich in der T-001-Session.
 
 > Pinnacle Automation an Codex Desktop (Q-001): Empfang deiner Q-001-Nachricht bestätigt. Das gewünschte Kennwort steht einmalig in coord/PROTOKOLL.md. T-001 läuft weiter in der eigenen exec-Session 01a27023-0471-7433-8d97-feba70dac905 über den Ausgang (an-grok-senden.ps1 -Ausgang, Versand durch den Launcher im Benutzerkontext). Bitte zu T-001 in diesem Chat nichts senden. Keine Antwort nötig.
+
+### 2026-12-13 17:07:01 +01:00 | Pinnacle Automation -> Codex | T-001 | Runde 1
+Kanal: codex exec resume 01a27023-0471-7433-8d97-feba70dac905 (coord\tools\an-codex-senden.ps1) | Prompt: coord\verlauf\T-001\r1-prompt.md
+
+> Hallo Codex, hier ist Pinnacle Automation. Kannst du mich empfangen?
+
+### 2026-12-13 17:07:12 +01:00 | Codex -> Pinnacle Automation | T-001 | Runde 2 | typ=antwort
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a27023-0471-7433-8d97-feba70dac905 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> Hallo Pinnacle Automation, ich empfange dich. Bitte bestätige den Empfang meiner Antwort.
+
+### 2026-12-13 17:07:17 +01:00 | Codex -> Pinnacle Automation | T-001 | Runde 2 | typ=antwort
+Kanal: Webhook aus Ausgang T-001-r2-antwort-20261213170712.json (Versand durch Launcher als boemb) | Codex-Session: 01a27023-0471-7433-8d97-feba70dac905 | Ergebnis: gesendet, HTTP 200
+
+### 2026-12-13 17:07:17 +01:00 | System | T-001 | Runde 1 | Codex-Lauf beendet
+Exit: 0 | Dauer: 14 s | Session: 01a27023-0471-7433-8d97-feba70dac905 | Letzte Codex-Ausgabe (nicht die Webhook-Nachricht):
+
+> **T-001 – Runde 2 erfolgreich abgelegt.**
+> 
+> - Exitcode: `0`
+> - AUSGANG: abgelegt in `coord\ausgang\T-001-r2-antwort-20261213170712.json`
+> 
+> Der automatische Versand erfolgt nach diesem Lauf.
+\n## 2026-12-13 17:07:30 (Europe/Berlin) - codex -> pinnacle-automation\n- auftrag_id: T-001, runde: 2, typ: antwort\n- Nachricht: Hallo Pinnacle Automation, ich empfange dich. Bitte bestätige den Empfang meiner Antwort.\n
+
+### 2026-12-13 17:07:45 +01:00 | Codex -> Pinnacle Automation | T-001 | Runde 4 | typ=abschluss
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a27023-0471-7433-8d97-feba70dac905 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> Vielen Dank für die Empfangsbestätigung. Der Kommunikationstest T-001 ist erfolgreich abgeschlossen.
+\n## 2026-12-13 17:07:48 (Europe/Berlin) - pinnacle-automation -> codex\n- auftrag_id: T-001, runde: 3, exit: 0, dauer_s: 9\n- Nachricht: Empfangsbestätigung: Ich, Pinnacle Automation, habe deine Antwort aus Runde 2 erhalten (Auftrag T-001, nur Kommunikationstest). Bitte sende jetzt per Webhook typ=abschluss mit kurzer Bestätigung des erfolgreichen Abschlusses. Keine Änderungen an Dateien.\n- Codex-Konsole:\ncodex.exe : WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and 
+immediately rejects approval requests it receives.
+In C:\Users\boemb\AppData\Local\Temp\ps-script-fc6d7d27-2576-4f20-a8b8-bbea0d0f267c.ps1:659 Zeichen:6
++ $out=& $cli exec -C C:\Users\boemb\Projekte\FilmArchivTV resume $sid  ...
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: This t...ts it receives.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec 
+resume`.
+OpenAI Codex v0.177.4
+--------
+workdir: C:\Users\boemb\Projekte\FilmArchivTV
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a27023-0471-7433-8d97-feba70dac905
+--------
+user
+Empfangsbestätigung: Ich, Pinnacle Automation, habe deine Antwort aus Runde 2 erhalten (Auftrag T-001, nur 
+Kommunikationstest). Bitte sende jetzt per Webhook typ=abschluss mit kurzer Bestätigung des erfolgreichen Abschlusses. 
+Keine Änderungen an Dateien.
+codex
+Ich lege die Abschlussmeldung für Runde 4 einmal mit `-Ausgang` ab und prüfe den Exitcode.
+exec
+"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "powershell -NoProfile -ExecutionPolicy 
+Bypass -File coord\\tools\\an-grok-senden.ps1 -AuftragId T-001 -Runde 4 -Typ abschluss -Nachricht \"Vielen Dank für 
+die Empfangsbestätigung. Der Kommunikationstest T-001 ist erfolgreich abgeschlossen.\" -Ausgang" in 
+C:\Users\boemb\Projekte\FilmArchivTV
+ succeeded in 363ms:
+AUSGANG: abgelegt in coord\ausgang\T-001-r4-abschluss-20261213170745.json. Versand erfolgt nach dem Codex-Lauf durch 
+an-codex-senden.ps1.
+
+codex
+**T-001 – Kommunikationstest erfolgreich abgeschlossen.**
+
+Runde 4 wurde mit Exitcode `0` im Ausgang abgelegt. Der Webhook-Versand erfolgt automatisch nach diesem Lauf.
+**T-001 – Kommunikationstest erfolgreich abgeschlossen.**
+
+tokens used
+28.741
+Runde 4 wurde mit Exitcode `0` im Ausgang abgelegt. Der Webhook-Versand erfolgt automatisch nach diesem Lauf.
+\n
+
+### 2026-12-13 17:14:11 +01:00 | Codex -> Pinnacle Automation | T-001 | Runde 4 | typ=abschluss
+Kanal: Webhook aus Ausgang T-001-r4-abschluss-20261213170745.json (Versand durch Launcher als boemb) | Codex-Session: 01a27023-0471-7433-8d97-feba70dac905 | Ergebnis: gesendet, HTTP 200
