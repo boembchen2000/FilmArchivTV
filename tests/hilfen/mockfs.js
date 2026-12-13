@@ -31,7 +31,18 @@ function mockfs(storages) {
             return { writeData(b) { log.push({ op: "writeData", pfad: p }); teile.push(Buffer.from(b)); }, close() { legeDatei(p, Buffer.concat(teile)); } };
         },
         createDirectory(p, eltern, ok) { log.push({ op: "createDirectory", pfad: p }); legeOrdner(p); ok(); },
-        moveFile(a, b, ueber, ok) { log.push({ op: "moveFile", pfad: a, ziel: b }); dateien.set(b, dateien.get(a)); dateien.delete(a); merke(b); ok(); },
+        rename(p, neuerName, ok, err) {
+            const ziel = eltern(p) + "/" + neuerName;
+            log.push({ op: "rename", pfad: p, ziel: ziel });
+            if (typeof neuerName !== "string" || /[\/]/.test(neuerName)) return err(new Error("InvalidValuesError"));
+            if (!dateien.has(p)) return err(new Error("NotFoundError"));
+            if (dateien.has(ziel)) return err(new Error("IOError: conflicting name"));       // wie Tizen: rename überschreibt nicht
+            dateien.set(ziel, dateien.get(p)); dateien.delete(p); merke(ziel); ok(ziel);
+        },
+        deleteFile(p, ok, err) { log.push({ op: "deleteFile", pfad: p }); if (!dateien.has(p)) return err(new Error("NotFoundError")); dateien.delete(p); ok(p); },
+        moveFile(a, b, ueber, ok, err) {
+            // Tizen >= 5.0: Ziel von moveFile ist ein ORDNER
+            if (!ordner.has(b)) return err ? err(new Error("Given path does not point to directory.")) : undefined; log.push({ op: "moveFile", pfad: a, ziel: b }); dateien.set(b, dateien.get(a)); dateien.delete(a); merke(b); ok(); },
         pathExists(p) { return ordner.has(p) || dateien.has(p); }
     };
     return { fs, log, dateien, legeDatei, legeOrdner };

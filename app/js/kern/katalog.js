@@ -94,7 +94,10 @@
         try { c = sp.leseJson(CACHE_PFAD); } catch (e) { c = null; }
         if (gueltig(c)) return c;
         try { n = sp.leseJson(CACHE_PFAD + ".neu"); } catch (e) { n = null; }
-        return gueltig(n) ? n : null;
+        if (gueltig(n)) return n;
+        var a = null;   // .alt = vorheriger Stand, falls zwischen "Ziel sichern" und "umbenennen" beendet wurde
+        try { a = sp.leseJson(CACHE_PFAD + ".alt"); } catch (e) { a = null; }
+        return gueltig(a) ? a : null;
     }
 
     function laden(sp) { return ladeStand(sp); }

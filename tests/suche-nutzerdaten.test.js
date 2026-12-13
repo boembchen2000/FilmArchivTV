@@ -57,7 +57,7 @@ test("Nutzerdaten: speichern und wieder laden, nur in wgt-private, atomar über 
   const schreib = f.log.filter((l) => l.op === "writeData" || l.op === "moveFile" || l.op === "createDirectory" || (l.op === "openFile" && l.modus !== "r"));
   assert.ok(schreib.length > 0);
   for (const l of schreib) { assert.match(l.pfad, /^wgt-private\//); if (l.ziel) assert.match(l.ziel, /^wgt-private\//); }
-  assert.ok(f.log.some((l) => l.op === "moveFile" && l.pfad === DATEIEN.verlauf + ".neu" && l.ziel === DATEIEN.verlauf));
+  assert.ok(f.log.some((l) => l.op === "rename" && l.pfad === DATEIEN.verlauf + ".neu" && l.ziel === DATEIEN.verlauf));
 });
 
 test("Nutzerdaten: schnell hintereinander gespeichert – der neueste Stand gewinnt", async () => {

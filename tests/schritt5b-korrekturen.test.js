@@ -176,9 +176,9 @@ test("P2-6: eine gültige .neu wird erst in die Hauptdatei überführt und nie d
   assert.strictEqual(nd.laden().verlauf[0].position, 99);
   nd.speichereVerlauf([V("a.mp4", 120, 3)]); const r = await nd.fertig();
   assert.strictEqual(r.ok, true);
-  const ops = f.log.filter((l) => l.op === "moveFile" || l.op === "writeData");
-  assert.strictEqual(ops[0].op, "moveFile"); assert.strictEqual(ops[0].pfad, DATEIEN.verlauf + ".neu"); assert.strictEqual(ops[0].ziel, DATEIEN.verlauf);
-  assert.ok(ops.slice(1).every((o, i, a) => true) && ops[1].op === "writeData");
+  const ops = f.log.filter((l) => l.op === "rename" || l.op === "writeData");
+  assert.strictEqual(ops[0].op, "rename"); assert.strictEqual(ops[0].pfad, DATEIEN.verlauf); assert.strictEqual(ops[0].ziel, DATEIEN.verlauf + ".alt", "vorhandenes Ziel wird zuerst gesichert");
+  assert.ok(ops.some((o) => o.op === "rename" && o.pfad === DATEIEN.verlauf + ".neu" && o.ziel === DATEIEN.verlauf), ".neu wird auf den Zielnamen umbenannt");
   assert.strictEqual(nutzerdaten(speicher(f.fs)).laden().verlauf[0].position, 120);
   // .neu einziger gültiger Stand (Hauptdatei fehlt) -> ebenfalls überführt
   const g = mockfs([]); g.legeDatei(DATEIEN.liste + ".neu", stand([{ schluessel: "F|x.mp4", art: "film", titel: "X", zeit: 1 }], 5));
@@ -186,13 +186,13 @@ test("P2-6: eine gültige .neu wird erst in die Hauptdatei überführt und nie d
   assert.ok(g.dateien.has(DATEIEN.liste) && !g.dateien.has(DATEIEN.liste + ".neu"));
   // scheitert moveFile: Überführung über den Ersatzweg (lesen, direkt ins Ziel schreiben) – Daten gehen nicht verloren
   const h = mockfs([]); h.legeDatei(DATEIEN.verlauf + ".neu", stand([V("a.mp4", 7, 1)], 5));
-  h.fs.moveFile = (a, b, o, ok, err) => err(new Error("kein Platz"));
+  h.fs.rename = (a, n, ok, err) => err(new Error("kein Platz"));
   const nd3 = nutzerdaten(speicher(h.fs)); assert.strictEqual(nd3.laden().verlauf[0].position, 7); nd3.speichereVerlauf([V("a.mp4", 8, 2)]); const r3 = await nd3.fertig();
   assert.strictEqual(r3.ok, true);
   assert.strictEqual(nutzerdaten(speicher(h.fs)).laden().verlauf[0].position, 8);
   // scheitert auch das direkte Schreiben ins Ziel: Fehler gemeldet, die .neu bleibt erhalten
   const h2 = mockfs([]); h2.legeDatei(DATEIEN.verlauf + ".neu", stand([V("a.mp4", 7, 1)], 5));
-  h2.fs.moveFile = (a, b, o, ok, err) => err(new Error("kein Platz"));
+  h2.fs.rename = (a, n, ok, err) => err(new Error("kein Platz"));
   const echt = h2.fs.openFile; h2.fs.openFile = (p, m) => { if (m === "w" && p === DATEIEN.verlauf) throw new Error("kein Zugriff"); return echt.call(h2.fs, p, m); };
   const nd4 = nutzerdaten(speicher(h2.fs)); nd4.laden(); nd4.speichereVerlauf([]); const r4 = await nd4.fertig();
   assert.strictEqual(r4.ok, false); assert.ok(h2.dateien.has(DATEIEN.verlauf + ".neu"));

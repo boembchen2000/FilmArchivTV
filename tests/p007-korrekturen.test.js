@@ -49,7 +49,7 @@ const DATEI_NAMEN = Array.from({ length: 6 }, (_, i) => "Abenteuer/Film " + (i +
 test("moveFile schlägt fehl -> Index wird per Ersatzweg gespeichert (lesen + direkt schreiben), danach kein moveFile mehr", async () => {
     const m = mockfs([]);
     let versuche = 0;
-    m.fs.moveFile = (a, b, o, ok, err) => { versuche++; err(new Error("moveFile nicht unterstützt")); };
+    m.fs.rename = (a, n, ok, err) => { versuche++; err(new Error("rename nicht unterstützt")); };
     const sp = speicher(m.fs);
     await sp.schreibeJson("wgt-private/katalog/index-v1.json", { a: 1 });
     assert.deepStrictEqual(JSON.parse(m.dateien.get("wgt-private/katalog/index-v1.json").bytes.toString()), { a: 1 });
@@ -65,7 +65,7 @@ test("moveFile schlägt fehl -> Index wird per Ersatzweg gespeichert (lesen + di
 test("moveFile antwortet nie -> nach der Frist Ersatzweg; antwortet es spät, geschieht nichts mehr", async () => {
     const m = mockfs([]);
     let spaet = null;
-    m.fs.moveFile = (a, b, o, ok) => { spaet = ok; };
+    m.fs.rename = (a, n, ok) => { spaet = ok; };
     const sp = speicher(m.fs, { moveMs: 40 });
     const t0 = Date.now();
     await sp.schreibeJson("wgt-private/x.json", { z: 5 });
@@ -156,7 +156,7 @@ test("moveFile unbrauchbar: Einlesen speichert trotzdem den Index; Anzeige nennt
     const m = mockfs(["removable_sda2"]);
     const e = DATEI_NAMEN.map((n, i) => ({ schluessel: "filme|" + n, b: 400, h: 600, fuell: 60 + i }));
     paket(m, e); filmplatte(m, DATEI_NAMEN);
-    m.fs.moveFile = (a, b, o, ok, err) => err(new Error("InvalidValuesError"));
+    m.fs.rename = (a, n, ok, err) => err(new Error("InvalidValuesError"));
     const texte = [];
     const vorab = await cv.laden(cv.paketleser(m.fs, null));
     const erg = await einlesen(tizenquelle(m.fs), speicher(m.fs), { vorab, zwischenspeicher: true, fortschritt: (t) => texte.push(t) });
@@ -171,7 +171,7 @@ test("moveFile unbrauchbar: Einlesen speichert trotzdem den Index; Anzeige nennt
 test("Ersatzweg: scheitert das Schreiben ins Ziel (halbe Datei), bleibt die vollständige .neu und der Katalog liest sie; Prüflesen erkennt Abweichungen", async () => {
     const m = mockfs([]);
     const sp = speicher(m.fs);
-    m.fs.moveFile = (a, b, o, ok, err) => err(new Error("nope"));
+    m.fs.rename = (a, n, ok, err) => err(new Error("nope"));
     const alt = { version: 1, platten: { A: { id: "A", art: "filme", ordner: "x", dateien: [{ pfad: "alt.mp4" }] } } };
     await sp.schreibeJson(katalog.CACHE_PFAD, alt);
     const neu = { version: 1, platten: { A: { id: "A", art: "filme", ordner: "x", dateien: [{ pfad: "neu.mp4" }, { pfad: "neu2.mp4" }] } } };
@@ -186,7 +186,7 @@ test("Ersatzweg: scheitert das Schreiben ins Ziel (halbe Datei), bleibt die voll
     assert.ok(m.dateien.has(katalog.CACHE_PFAD + ".neu"), "vollständige .neu bleibt erhalten");
     assert.deepStrictEqual(katalog.laden(speicher(m.fs)), neu, "Hauptdatei halb -> .neu gilt");
     // stilles Verkürzen wird erkannt (Prüflesen)
-    const m2 = mockfs([]); m2.fs.moveFile = (a, b, o, ok, err) => err(new Error("nope"));
+    const m2 = mockfs([]); m2.fs.rename = (a, n, ok, err) => err(new Error("nope"));
     const e2 = m2.fs.openFile;
     m2.fs.openFile = (p, modus) => { const h = e2.call(m2.fs, p, modus); if (modus === "w" && p === "wgt-private/x.json") { const wd = h.writeData.bind(h); h.writeData = (b) => wd(b.slice(0, b.length - 3)); } return h; };
     await assert.rejects(speicher(m2.fs).schreibeJson("wgt-private/x.json", { a: "langer Text" }), /Prüflesen/);
@@ -220,7 +220,7 @@ test("Vorab-Lesen: kaputte Wege werden nach drei Fehlern nicht mehr versucht; re
 test("Verlauf und Liste sind nach nd.fertig() gespeichert (auch mit unbrauchbarem moveFile) und beim nächsten Start vorhanden", async () => {
     for (const moveKaputt of [false, true]) {
         const m = mockfs([]);
-        if (moveKaputt) m.fs.moveFile = (a, b, o, ok, err) => err(new Error("nope"));
+        if (moveKaputt) m.fs.rename = (a, n, ok, err) => err(new Error("nope"));
         const nd = nutzerdaten(speicher(m.fs));
         nd.laden();
         nd.speichereVerlauf([{ schluessel: "F|Abenteuer/x.mp4", position: 321, dauer: 5000, zeit: 10 }]);

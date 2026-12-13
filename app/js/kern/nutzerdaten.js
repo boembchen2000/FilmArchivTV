@@ -51,6 +51,10 @@
         function lies(art) {
             var pfad = DATEIEN[art];
             var haupt = lese(pfad), neu = lese(pfad + ".neu");
+            if (!haupt.vorhanden) {          // Hauptdatei fehlt (Beenden zwischen "Ziel sichern" und "umbenennen"): gesicherter Vorgänger .alt zählt als Hauptdatei
+                var altStand = lese(pfad + ".alt");
+                if (altStand.vorhanden) haupt = altStand;
+            }
             var hp = haupt.vorhanden && haupt.lesbar && haupt.text !== null ? pruefeText(haupt.text) : { gueltig: false };
             var np = neu.vorhanden && neu.lesbar && neu.text !== null ? pruefeText(neu.text) : { gueltig: false };
             var quelle = null;
