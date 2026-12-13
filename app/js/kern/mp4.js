@@ -113,7 +113,7 @@
     /** analysiere(leser, {cover: bool}) -> { video, dauer, tags, cover: {mime, bytes}|null, fehler } */
     function analysiere(leser, optionen) {
         optionen = optionen || {};
-        var erg = { video: null, dauer: null, tags: {}, cover: null, fehler: null };
+        var erg = { video: null, audio: [], dauer: null, tags: {}, cover: null, fehler: null };
         var boxen = obersteBoxen(leser);
         var m = null;
         for (var i = 0; i < boxen.length; i++) if (boxen[i].typ === "moov") m = boxen[i];
@@ -123,6 +123,7 @@
         var moov = { inhalt: m.kopf, ende: b.length };
         var spuren = kinder(b, moov.inhalt, moov.ende).filter(function (x) { return x.typ === "trak"; }).map(function (t) { return spur(b, t); });
         erg.video = hauptvideo(spuren);
+        erg.audio = spuren.filter(function (x) { return x.handler === "soun" && x.codec; }).map(function (x) { return x.codec; });
         var mvhd = finde(b, moov, "mvhd");
         if (mvhd) {
             var v = b[mvhd.inhalt];

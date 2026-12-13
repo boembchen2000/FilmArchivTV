@@ -247,7 +247,18 @@
         var zustand = { seite: "rechts", g: Math.min(p.staffel || 0, gruppen.length - 1), i: 0 };
         function eintragE(g, x) { return g.staffel ? { art: "folge", serie: se, staffel: g.staffel, folge: x.folge, datei: x.datei } : { art: "datei", serie: se, datei: x.datei }; }
         var mVerlauf = app.modell.verlauf;
-        gruppen[zustand.g].eintraege.forEach(function (x, i) { if (mVerlauf.some(function (v) { return v.schluessel === x.datei.schluessel; }) && !zustand.gesetzt) { zustand.i = i; zustand.gesetzt = true; } });
+        // Vorauswahl: zuletzt angesehene Folge dieser Staffel (Verlauf ist neueste zuerst); ist sie fertig gesehen, die nächste Folge
+        (function () {
+            var es = gruppen[zustand.g].eintraege;
+            for (var k = 0; k < mVerlauf.length; k++) {
+                var v = mVerlauf[k];
+                for (var i = 0; i < es.length; i++) if (es[i].datei.schluessel === v.schluessel) {
+                    var fertig = v.dauer && v.position / v.dauer > 0.95;
+                    zustand.i = fertig ? Math.min(i + 1, es.length - 1) : i;
+                    return;
+                }
+            }
+        }());
         function liste() {
             var g = gruppen[zustand.g];
             return g.eintraege.map(function (x, i) {

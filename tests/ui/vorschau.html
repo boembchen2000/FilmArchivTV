@@ -2,7 +2,8 @@
 <html lang="de"><head><meta charset="utf-8"><title>FilmArchiv TV – Vorschau mit Testdaten</title>
 <link rel="stylesheet" href="../../app/css/app.css"></head>
 <body><div id="app"></div>
-<script>window.FATV_VORSCHAU = true;</script>
+<script>window.FATV_VORSCHAU = true; document.documentElement.classList.add("vorschau");</script>
+<style>html.vorschau.player-aktiv, html.vorschau.player-aktiv body { background: #000 !important; } /* am TV liegt hier die AVPlay-Videoebene */</style>
 <script src="testdaten.js"></script>
 <script src="../../app/js/kern/serienerkennung.js"></script>
 <script src="../../app/js/kern/katalog.js"></script>
@@ -10,7 +11,13 @@
 <script src="../../app/js/ui/fokus.js"></script>
 <script src="../../app/js/ui/modell.js"></script>
 <script src="../../app/js/ui/ansichten.js"></script>
+<script src="../../app/js/player/spulen.js"></script>
+<script src="../../app/js/player/letterbox.js"></script>
+<script src="../../app/js/player/formate.js"></script>
+<script src="../../app/js/player/steuerung.js"></script>
+<script src="../../app/js/player/playeransicht.js"></script>
 <script src="../../app/js/ui/app.js"></script>
+<script src="attrappe.js"></script>
 <script>
 /* Vorschau: #ansicht=<name>&ziel=<Text>&tasten=unten,rechts,... ; Fehler werden in #fehler geschrieben (Rendertest). */
 (function () {
@@ -18,10 +25,20 @@
   var p = {}; location.hash.replace(/^#/, "").split("&").forEach(function (x) { var t = x.split("="); if (t[0]) p[t[0]] = decodeURIComponent(t[1] || ""); });
   var leer = p.leer === "1";
   var m = FATV.modell.baue(leer ? { platten: {} } : FATV_TESTDATEN.cache, leer ? [] : FATV_TESTDATEN.verlauf);
-  var ui = FATV.oberflaeche(document.getElementById("app"), m, {});
+  var ui = FATV.oberflaeche(document.getElementById("app"), m, { playerQuelle: FATV_ATTRAPPE.quelle({ fehler: p.fehler === "1" }) });
   var a = p.ansicht || "start";
   if (a === "filmdetails") { var f = null; m.genres.forEach(function (g) { g.filme.forEach(function (x) { if (x.titel.indexOf(p.ziel) >= 0) f = x; }); }); ui.oeffne("filmdetails", { film: f }); }
   else if (a === "serie" || a === "folgen") { var se = m.serien.filter(function (x) { return x.name === p.ziel; })[0]; if (a === "serie") ui.oeffne("serie", { serie: se }); else ui.oeffne("folgen", { serie: se, staffel: +(p.staffel || 0) }); }
+  else if (a === "player") {
+    var film = null; m.genres.forEach(function (g) { g.filme.forEach(function (x) { if (x.titel.indexOf(p.ziel) >= 0) film = x; }); });
+    if (p.codec) film.video = Object.assign({}, film.video, { codec: p.codec });
+    if (p.audio) film.audio = [p.audio];
+    ui.oeffne("filmdetails", { film: film });
+    ui.abspielen({ art: "film", film: film }, +(p.pos || 0));
+    if (p.spaeter) setTimeout(function () { p.spaeter.split(",").forEach(function (t) { ui.taste(t, "down"); }); }, 600);
+    if (p.halten) { var t0 = Date.now(), dauerH = +p.halten.split(":")[1], rich = p.halten.split(":")[0];
+      setTimeout(function () { ui.taste(rich, "down"); var iv = setInterval(function () { if (Date.now() - t0 < dauerH + 200) ui.taste(rich, "down"); }, 80); }, 200); }
+  }
   else if (a !== "start") ui.wurzelAnsicht(a);
   (p.tasten ? p.tasten.split(",") : []).forEach(function (t) { ui.taste(t); });
   document.querySelectorAll("img[data-src]").forEach(function (i) { i.src = i.getAttribute("data-src"); });

@@ -69,9 +69,23 @@
                 ["Abbrechen", function () {}], ["Beenden", function () { if (optionen.beenden) optionen.beenden(); }]]);
         };
         app.setzeFokus = function (z, s) { fz.z = z; fz.s = s; zeigeFokus(); };
+        var player = null;
+        /** Startet die Wiedergabe – nur nach ausdrücklichem OK des Benutzers (kein Autostart). */
         app.abspielen = function (eintrag, position) {
-            if (optionen.abspielen) optionen.abspielen(eintrag, position);
-            else app.meldung("Der Player folgt in Schritt 3" + (position ? " (Start ab " + fm.zeit(position) + ")." : "."));
+            if (!optionen.playerQuelle) { app.meldung("Wiedergabe ist in dieser Vorschau nicht verfügbar."); return; }
+            player = F.playeransicht.oeffne(app, wurzel.querySelector(".screen"), eintrag, position || 0, optionen.playerQuelle);
+        };
+        /** Nach dem Player: Verlauf (vorerst nur im Speicher, Sichern folgt in Schritt 4) und Ansicht auffrischen. */
+        app.playerBeendet = function (eintrag, position, dauer, grund) {
+            player = null;
+            var d = F.playeransicht.dateiVon(eintrag);
+            if (d && d.schluessel && position > 0) {
+                app.modell.verlauf = app.modell.verlauf.filter(function (v) { return v.schluessel !== d.schluessel; });
+                app.modell.verlauf.unshift({ schluessel: d.schluessel, position: position, dauer: dauer || d.dauer || 0, zeit: Date.now() });
+                if (optionen.verlaufGeaendert) optionen.verlaufGeaendert(app.modell.verlauf);
+            }
+            zeichne();
+            if (grund === "tv-aus") app.meldung("Wiedergabe beendet. Mit OK auf „Fortsetzen“ geht es an derselben Stelle weiter.");
         };
         app.meldung = function (text) {
             var alt = wurzel.querySelector(".meldung"); if (alt) alt.remove();
@@ -99,8 +113,11 @@
             }
         }
 
-        app.taste = function (r) {
+        app.taste = function (r, art) {
             if (!r) return false;
+            if (player) return player.taste(r, art);
+            if (art === "up") return false;
+            if (["links", "rechts", "oben", "unten", "ok", "zurueck"].indexOf(r) < 0) return false; // Medientasten nur im Player
             if (dialog) { dialogTaste(r); return true; }
             if (r === "zurueck") { app.zurueck(); return true; }
             if (fz.z !== -1 && ansicht.taste) {
@@ -121,7 +138,10 @@
         };
 
         document.addEventListener("keydown", function (ev) {
-            if (app.taste(F.fokus.TASTEN[ev.keyCode])) ev.preventDefault();
+            if (app.taste(F.fokus.TASTEN[ev.keyCode], "down")) ev.preventDefault();
+        });
+        document.addEventListener("keyup", function (ev) {
+            if (app.taste(F.fokus.TASTEN[ev.keyCode], "up")) ev.preventDefault();
         });
         setInterval(function () { var u = document.getElementById("uhr"); if (u) u.textContent = uhrzeit(); }, 20000);
         stapel = [{ name: optionen.startAnsicht || "start" }];

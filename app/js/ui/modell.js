@@ -17,7 +17,7 @@
             if (p.art === "filme") {
                 m.platten.filme = true;
                 m.genres = m.genres.concat(katalog.baueFilme(dateien).map(function (g) {
-                    g.filme.forEach(function (f, i) { var d = dateien.find(function (x) { return x.pfad === f.pfad; }); Object.assign(f, { platte: id, schluessel: d.schluessel, bild: d.bild, video: d.video, dauer: d.dauer }); });
+                    g.filme.forEach(function (f, i) { var d = dateien.find(function (x) { return x.pfad === f.pfad; }); Object.assign(f, { platte: id, schluessel: d.schluessel, bild: d.bild, video: d.video, audio: d.audio, dauer: d.dauer }); });
                     return g;
                 }));
                 m.anzahlFilme += dateien.length;
@@ -32,13 +32,13 @@
                     serie.staffeln.forEach(function (st) {
                         st.folgen.forEach(function (f) {
                             anz++;
-                            f.dateien = f.dateien.map(function (x) { var d = index[x.pfad]; return Object.assign({}, x, { schluessel: d.schluessel, bild: d.bild, video: d.video, dauer: d.dauer }); });
+                            f.dateien = f.dateien.map(function (x) { var d = index[x.pfad]; return Object.assign({}, x, { schluessel: d.schluessel, bild: d.bild, video: d.video, audio: d.audio, dauer: d.dauer }); });
                             if (!st.bild) st.bild = f.dateien[0].bild;
                             if (!serie.bild && st.staffel >= 1) serie.bild = f.dateien[0].bild;
                         });
                     });
                     serie.ohne = s.nichtZugeordnet.filter(function (x) { return x.serie && x.serie.toLowerCase() === serie.name.toLowerCase(); })
-                        .map(function (x) { var d = index[x.pfad]; return Object.assign({}, x, { schluessel: d.schluessel, bild: d.bild, video: d.video, dauer: d.dauer }); });
+                        .map(function (x) { var d = index[x.pfad]; return Object.assign({}, x, { schluessel: d.schluessel, bild: d.bild, video: d.video, audio: d.audio, dauer: d.dauer }); });
                     serie.anzahlFolgen = anz + serie.ohne.length;
                     serie.video = (serie.staffeln[0] && serie.staffeln[0].folgen[0].dateien[0].video) || null;
                     m.anzahlFolgen += serie.anzahlFolgen;
@@ -49,7 +49,7 @@
                     if (s.serien.some(function (se) { return se.name.toLowerCase() === x.serie.toLowerCase(); })) return;
                     var neu = s.serien.find(function (se) { return se.nurOhne && se.name.toLowerCase() === x.serie.toLowerCase(); });
                     var d = index[x.pfad];
-                    var e = Object.assign({}, x, { schluessel: d.schluessel, bild: d.bild, video: d.video, dauer: d.dauer });
+                    var e = Object.assign({}, x, { schluessel: d.schluessel, bild: d.bild, video: d.video, audio: d.audio, dauer: d.dauer });
                     if (!neu) { neu = { name: x.serie, staffeln: [], ohne: [], nurOhne: true, platte: id, bild: e.bild, anzahlFolgen: 0 }; s.serien.push(neu); }
                     neu.ohne.push(e); neu.anzahlFolgen++; m.anzahlFolgen++;
                 });

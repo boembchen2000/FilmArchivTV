@@ -9,7 +9,7 @@
 
     /**
      * einlesen(tq, sp, optionen) – tq: tizenquelle (oder Test-Ersatz), sp: speicher.
-     * optionen: { cover: true, abbruch(), fortschritt(text), verkleinern }
+     * optionen: { cover: true, abbruch(), fortschritt(text), verkleinern, zuordnung([{label,id,art}]) – sofort nach der Erkennung }
      * Ergebnis: { platten: [{label,id,art,anzahl,neu}], cache }
      */
     function einlesen(tq, sp, optionen) {
@@ -24,9 +24,10 @@
         }).then(function (gefunden) {
             gefunden = gefunden.filter(function (g) { return g.klasse.art !== "unbekannt"; });
             var zuordnung = F.plattenerkennung.zuordnen(gefunden, bekannte);
+            if (optionen.zuordnung) optionen.zuordnung(zuordnung.map(function (z) { return { label: z.label, id: z.id, art: z.art }; }));
             var ergebnis = [];
             var kette = Promise.resolve();
-            zuordnung.forEach(function (z, i) {
+            zuordnung.forEach(function (z) {
                 kette = kette.then(function () {
                     melde("Lese " + (z.art === "filme" ? "Filmplatte" : "Serienplatte") + " …");
                     return F.scanner.scanne(tq.quelle(z.label), { abbruch: optionen.abbruch }).then(function (scan) {
@@ -44,7 +45,7 @@
                         });
                         return c.then(function () {
                             if (scan.abgebrochen) return; // Teilscan nie als gültigen Stand speichern
-                            return F.katalog.speichern(sp, { id: z.id, art: z.art, ordner: gefunden[i].klasse.ordner }, scan.dateien);
+                            return F.katalog.speichern(sp, { id: z.id, art: z.art, ordner: gefunden.filter(function (g) { return g.label === z.label; })[0].klasse.ordner }, scan.dateien);
                         }).then(function () {
                             ergebnis.push({ label: z.label, id: z.id, art: z.art, anzahl: scan.dateien.length, neu: z.neu,
                                             fehler: scan.fehler, abgebrochen: scan.abgebrochen });

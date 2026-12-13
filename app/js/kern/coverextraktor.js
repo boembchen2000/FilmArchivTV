@@ -19,7 +19,7 @@
         var leser = oeffneLeser(datei);
         var erg;
         try { erg = mp4.analysiere(leser, { cover: true }); } finally { if (leser.schliessen) leser.schliessen(); }
-        datei.video = erg.video; datei.dauer = erg.dauer; datei.tags = erg.tags;
+        datei.video = erg.video; datei.audio = erg.audio; datei.dauer = erg.dauer; datei.tags = erg.tags;
         if (!erg.cover) { datei.cover = null; return Promise.resolve(datei); }
         var zwischen = optionen.verkleinern ? optionen.verkleinern(erg.cover.bytes, erg.cover.mime) : Promise.resolve(erg.cover);
         return zwischen.then(function (c) {

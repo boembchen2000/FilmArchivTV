@@ -1,0 +1,92 @@
+/* FilmArchiv TV – Player-Oberfläche: Bildfläche (Letterbox), Fortschrittsbalken mit wanderndem Positionspunkt, Zeitanzeige, Meldungen. */
+(function () {
+    "use strict";
+    var F = window.FATV, fm = F.format;
+
+    function dateiVon(e) { return e.art === "film" ? e.film : e.datei; }
+    function titelVon(e) {
+        if (e.art === "film") return { ober: "Film", titel: e.film.titel };
+        var d = e.datei, nr = e.folge ? "S" + e.staffel.staffel + " · F" + e.folge.folge : "";
+        return { ober: fm.serienName(e.serie.name) + (nr ? " · " + nr : ""), titel: d.titel || (e.folge ? "Folge " + e.folge.folge : d.pfad.split("/").pop().replace(/\.mp4$/i, "")) };
+    }
+
+    /** oeffne(app, bildschirm, eintrag, position, quelle) – quelle: { backend(), uri(eintrag) -> Promise<uri> }. Gibt { taste(r, art), schliessen() } zurück. */
+    function oeffne(app, bildschirm, eintrag, position, quelle) {
+        var d = dateiVon(eintrag), t = titelVon(eintrag);
+        var r = F.letterbox.rechteck(d.video && d.video.seitenverhaeltnis, 1920, 1080);
+        var pruefung = F.formate.pruefe(d);
+        var el = document.createElement("div");
+        el.className = "player";
+        el.innerHTML = '<div class="bildflaeche" style="left:' + r.x + "px;top:" + r.y + "px;width:" + r.b + "px;height:" + r.h + 'px"></div>' +
+            '<div class="p-oben"><div class="eyebrow">' + fm.html(t.ober) + '</div><div class="p-titel">' + fm.html(t.titel) + '</div>' +
+            '<div class="p-tags">' + (d.video ? '<span class="tag">' + fm.html(fm.format(d.video)) + '</span><span class="tag">' + fm.html(fm.qualitaet(d.video)) + "</span>" : "") +
+            (r.art === "letterbox" ? '<span class="tag">Letterbox</span>' : r.art === "pillarbox" ? '<span class="tag">Seitenbalken</span>' : "") + "</div></div>" +
+            '<div class="p-mitte"></div><div class="p-hinweis"></div>' +
+            '<div class="p-unten"><div class="p-blase"></div><div class="p-balken"><i class="p-fuell"></i><i class="p-ziel"></i><b class="p-punkt"></b></div>' +
+            '<div class="p-zeiten"><span class="p-pos">0:00</span><span class="p-dauer"></span></div>' +
+            '<div class="keys"><span><span class="key">OK</span>Pause / Weiter</span><span><span class="key">◀ ▶</span>Spulen (halten = schneller)</span><span><span class="key">↩</span>Beenden</span></div></div>' +
+            '<div class="p-fehler"></div>';
+        bildschirm.appendChild(el);
+        document.documentElement.classList.add("player-aktiv");
+        var q = function (s) { return el.querySelector(s); };
+        var ausblenden = null, uhr = null, offen = true;
+
+        function zeigeLeiste(dauerhaft) {
+            el.classList.remove("ruhig");
+            clearTimeout(ausblenden);
+            if (!dauerhaft) ausblenden = setTimeout(function () { if (st.status().zustand === "spielt") el.classList.add("ruhig"); }, 5000);
+        }
+        function zeichne(s) {
+            if (!offen) return;
+            var dauer = s.dauer || d.dauer || 0;
+            var anzeige = s.ziel !== null && s.ziel !== undefined ? s.ziel : s.position;
+            var anteil = dauer ? Math.max(0, Math.min(1, anzeige / dauer)) : 0, gespielt = dauer ? Math.max(0, Math.min(1, s.position / dauer)) : 0;
+            q(".p-fuell").style.width = (gespielt * 100) + "%";
+            var spult = s.zustand === "spult";
+            q(".p-ziel").style.left = (Math.min(anteil, gespielt) * 100) + "%";
+            q(".p-ziel").style.width = (spult ? Math.abs(anteil - gespielt) * 100 : 0) + "%";
+            q(".p-punkt").style.left = (anteil * 100) + "%";
+            q(".p-pos").textContent = fm.zeit(anzeige);
+            q(".p-dauer").textContent = dauer ? fm.zeit(dauer) : "";
+            var blase = q(".p-blase");
+            blase.style.left = "calc(" + (anteil * 100) + "% + 96px)";
+            blase.style.display = spult ? "block" : "none";
+            blase.innerHTML = spult ? "<b>" + fm.zeit(anzeige) + "</b>" + (s.stufe ? "<span>" + fm.html(s.stufe) + "</span>" : "") : "";
+            q(".p-mitte").innerHTML = s.zustand === "pausiert" ? '<div class="p-symbol">❚❚</div>' : s.zustand === "laedt" || s.puffert ? '<div class="p-laedt"></div>' : "";
+            q(".p-hinweis").textContent = s.hinweis || "";
+            q(".p-hinweis").style.display = s.hinweis && s.zustand !== "fehler" ? "block" : "none";
+            if (s.zustand === "fehler") {
+                q(".p-fehler").innerHTML = '<div class="dialog"><h2>Kann nicht abgespielt werden</h2><p>' + fm.html(s.fehler || "") + '</p><p class="p-datei">' + fm.html(d.pfad) +
+                    '</p><div class="btns"><div class="btn f">Zurück</div></div></div>';
+                el.classList.add("hat-fehler");
+            }
+            if (s.zustand !== "spielt") zeigeLeiste(true);
+        }
+        var st = F.steuerung.steuerung(quelle.backend(), {
+            melden: zeichne,
+            beendet: function (pos, dauer, grund) { schliessen(); app.playerBeendet(eintrag, pos, dauer, grund); }
+        });
+        function sichtbar() { st.sichtbarkeit(!document.hidden); }
+        document.addEventListener("visibilitychange", sichtbar);
+        uhr = setInterval(function () { st.tick(Date.now()); }, 100);
+        function schliessen() {
+            if (!offen) return; offen = false;
+            clearInterval(uhr); clearTimeout(ausblenden);
+            document.removeEventListener("visibilitychange", sichtbar);
+            document.documentElement.classList.remove("player-aktiv");
+            if (el.parentNode) el.parentNode.removeChild(el);
+        }
+        zeigeLeiste(true);
+        zeichne(st.status());
+        if (!pruefung.abspielbar) st.starten(null, position, r, pruefung);
+        else Promise.resolve().then(function () { return quelle.uri(eintrag); }).then(function (uri) { if (offen) st.starten(uri, position || 0, r, pruefung); },
+            function (f) { if (offen) st.starten(null, 0, r, { abspielbar: false, fehlertext: String(f && f.message || f) }); });
+        return {
+            taste: function (richtung, art) { if (art !== "up") zeigeLeiste(false); return st.taste(richtung, art); },
+            steuerung: st,
+            schliessen: function () { st.beenden("stopp"); }
+        };
+    }
+
+    window.FATV.playeransicht = { oeffne: oeffne, dateiVon: dateiVon };
+}());

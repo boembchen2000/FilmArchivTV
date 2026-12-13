@@ -34,7 +34,7 @@
         return alt;
     }
 
-    var TASTEN = { 37: "links", 38: "oben", 39: "rechts", 40: "unten", 13: "ok", 10009: "zurueck", 27: "zurueck", 8: "zurueck" };
+    var TASTEN = { 37: "links", 38: "oben", 39: "rechts", 40: "unten", 13: "ok", 10009: "zurueck", 27: "zurueck", 8: "zurueck" , 10252: "playpause", 415: "play", 19: "pause", 413: "stopp", 412: "ruecklauf", 417: "vorlauf"};
     var api = { neu: neu, bewege: bewege, versatz: versatz, TASTEN: TASTEN };
     if (typeof window !== "undefined") { window.FATV = window.FATV || {}; window.FATV.fokus = api; }
     if (typeof module !== "undefined" && module.exports) module.exports = api;
