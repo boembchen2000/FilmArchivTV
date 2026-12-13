@@ -36,3 +36,12 @@ TV-Test von 2ac8750: Lesepfad filesystem ok, moveFile versagt (Ersatzweg greift)
 - Fokusfarben: im CSS keine unbekannte Syntax gefunden (keine Variablen, keine :is/:where/:has, keine Listen in :not, keine Transition auf Farben); zusaetzlich Inline-Stil mit !important beim Fokussieren und Diagnosezeile unten rechts (berechnete Farben). Ursache auf dem Geraet nicht bewiesen.
 - Ersatzweg: .neu wird vollstaendig geschrieben, Ziel direkt geschrieben und zurueckgelesen (Groesse), Fehler -> .neu bleibt, katalog.laden/nutzerdaten lesen die .neu.
 - Tests: 120 gruen (neu: css-chromium69.test.js, Erweiterungen in p007-korrekturen.test.js).
+
+## Nachtrag P-009 (Commit ed94161, 13.12.2026, Europe/Berlin) – NICHT installiert
+Ursache "Speichern per Ersatzweg (Given path does not point to directory.)": speicher.js verschiebe (Stand 3cf5661, Z. 87) rief fs.moveFile(von, nach, true, …) mit dem Zieldateinamen auf.
+Tizen-5.5-Doku (Filesystem API, moveFile, seit 5.0): "destinationPath: A destination directory path to move the file to." rename(path, newName) benennt um, meldet aber IOError, wenn der neue Name schon existiert.
+Umstellung: .neu schreiben; vorhandenes Ziel per rename als <ziel>.alt sichern; .neu per rename auf den Zielnamen; .alt löschen. Schlägt rename fehl oder antwortet es nicht (3 s), bleibt der Ersatzweg.
+Laden: katalog.laden liest nach Hauptdatei und .neu auch .alt; nutzerdaten.lies nimmt .alt als Hauptdatei, wenn diese fehlt.
+covr-Cover werden direkt mit schreibeBytes geschrieben (kein Umbenennen), daher nicht betroffen.
+Tests: 126 grün. Paket SHA256 7B0C60A96214067F145599DB09A443B1521C1DC282BA74BDB3B28E29DCEEE739, 35 943 534 B, 2206 Dateien ohne Abweichung.
+Installation auf Wunsch des Nutzers zurückgestellt, bis das laufende Einlesen am TV fertig ist.
