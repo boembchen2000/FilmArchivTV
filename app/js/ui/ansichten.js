@@ -68,7 +68,7 @@
             heroHtml = '<div class="eyebrow">Weiterschauen · zuletzt gesehen</div>' +
                 '<div style="font-size:' + (titel.length > 24 ? 80 : 112) + 'px;font-weight:800;letter-spacing:-3px;line-height:1.05;margin-top:10px">' + h(titel) + "</div>" +
                 '<div style="font-size:36px;font-weight:600;margin-top:6px">' + h(unter) + "</div>" +
-                '<div style="display:flex;align-items:center;gap:20px;margin-top:26px"><div class="bar" style="width:420px"><i style="width:' + prozent(v) + '%"></i></div><span style="font-size:24px;color:#d6d6dd">' +
+                '<div class="fx-r" style="display:flex;align-items:center;margin-top:26px"><div class="bar" style="width:420px"><i style="width:' + prozent(v) + '%"></i></div><span style="font-size:24px;color:#d6d6dd">' +
                 fm.zeit(v.position) + " von " + fm.zeit(v.dauer) + " · " + fm.restMin(v.position, v.dauer) + "</span></div>";
         } else {
             var neu = m.zuletzt[0];
@@ -127,9 +127,9 @@
         var m = app.modell, ansicht = { modus: "zeilen", nav: 1 };
         if (!m.platten.filme) { ansicht.html = leer("Filmplatte nicht angeschlossen", "Bitte die Filmplatte an der One Connect Box anschließen. Sobald sie erkannt ist, erscheinen hier alle Filme."); ansicht.laengen = function () { return []; }; return ansicht; }
         var gs = m.genres.filter(function (g) { return g.filme.length; });
-        ansicht.html = '<div style="position:absolute;left:96px;top:150px;right:96px;display:flex;align-items:center;gap:16px"><div style="font-size:52px;font-weight:800;margin-right:20px">Filme</div>' +
+        ansicht.html = '<div class="fx-r16" style="position:absolute;left:96px;top:150px;right:96px;display:flex;align-items:center;"><div style="font-size:52px;font-weight:800;margin-right:20px">Filme</div>' +
             '<span class="chip">Genre-Ordner · Plattenreihenfolge</span><span style="font-size:23px;color:#a9a9b3;margin-left:auto">' + fm.mehrzahl(m.anzahlFilme, "Video", "Videos") + " · " + fm.mehrzahl(gs.length, "Genre", "Genres") + "</span></div>" +
-            '<div style="position:absolute;left:96px;top:234px;right:0;overflow:hidden;height:64px"><div class="reihe" data-reihe="0" style="gap:14px">' +
+            '<div style="position:absolute;left:96px;top:234px;right:0;overflow:hidden;height:64px"><div class="reihe fx-r14" data-reihe="0">' +
             gs.map(function (g, s) { return '<span class="chip" data-f="0-' + s + '">' + h(g.genre || "Ohne Genre") + "</span>"; }).join("") + "</div></div>" +
             '<div style="position:absolute;left:0;right:0;top:318px;bottom:0;overflow:hidden"><div class="zeilen" id="zeilen" style="top:0">' + gs.map(function (g, i) {
                 return '<div class="zeile" data-zeile="' + (i + 1) + '"><div class="rowlabel" style="display:flex">' + h(g.genre || "Ohne Genre") + " <small>" + fm.mehrzahl(g.filme.length, "Film", "Filme") +
@@ -166,12 +166,12 @@
             fm.qualitaet(f.video) && '<span class="tag">' + h(fm.qualitaet(f.video)) + (fm.qualitaet(f.video) === "SD" ? " " + vid.breite + "×" + vid.hoehe : "") + "</span>",
             f.geaendert && "hinzugefügt " + fm.datum(f.geaendert)].filter(Boolean);
         ansicht.html = (f.bild ? '<div style="position:absolute;right:0;top:0;width:1300px;height:760px;overflow:hidden"><img data-src="' + h(f.bild) + '" style="width:100%;height:100%;object-fit:cover;filter:blur(14px) brightness(.6);transform:scale(1.1)"></div>' : "") +
-            '<div style="position:absolute;inset:0;background:linear-gradient(90deg,#0b0b0e 0%,#0b0b0e 30%,rgba(11,11,14,.8) 48%,rgba(11,11,14,.05) 80%),linear-gradient(0deg,#0b0b0e 30%,rgba(11,11,14,0) 55%)"></div>' +
-            '<div style="position:absolute;left:96px;top:170px;display:flex;gap:48px"><div class="poster" style="width:280px;height:420px;box-shadow:0 20px 60px rgba(0,0,0,.7)">' +
+            '<div style="position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,#0b0b0e 0%,#0b0b0e 30%,rgba(11,11,14,.8) 48%,rgba(11,11,14,.05) 80%),linear-gradient(0deg,#0b0b0e 30%,rgba(11,11,14,0) 55%)"></div>' +
+            '<div class="fx-r48" style="position:absolute;left:96px;top:170px;display:flex;"><div class="poster" style="width:280px;height:420px;box-shadow:0 20px 60px rgba(0,0,0,.7)">' +
             (f.bild ? bildTag(f.bild) : '<div class="ph" style="background:linear-gradient(160deg,' + fm.farbe(f.titel) + ')"><div class="t">' + h(f.titel) + "</div></div>") + "</div>" +
             '<div style="width:1400px"><div class="eyebrow">Film' + (f.genre ? " · " + h(f.genre) : "") + '</div><div style="font-size:' + (f.titel.length > 34 ? 60 : 72) + 'px;font-weight:800;letter-spacing:-1.5px;line-height:1.05;margin-top:10px;max-width:1100px">' + h(f.titel) + "</div>" +
             '<div class="meta" style="margin-top:22px">' + tags.join('<span class="sep">·</span>') + "</div>" +
-            (v ? '<div style="display:flex;align-items:center;gap:18px;margin-top:24px"><div class="bar" style="width:360px"><i style="width:' + prozent(v) + '%"></i></div><span style="font-size:24px;color:#d6d6dd">' + fm.zeit(v.position) + " von " + fm.zeit(v.dauer) + "</span></div>" : "") +
+            (v ? '<div class="fx-r18" style="display:flex;align-items:center;margin-top:24px"><div class="bar" style="width:360px"><i style="width:' + prozent(v) + '%"></i></div><span style="font-size:24px;color:#d6d6dd">' + fm.zeit(v.position) + " von " + fm.zeit(v.dauer) + "</span></div>" : "") +
             '<div class="btns" style="margin-top:34px">' + knoepfe.map(function (k, s) { return '<div class="btn" data-f="0-' + s + '">' + k.t + "</div>"; }).join("") + "</div>" +
             '<div style="font-size:22px;color:#8f8f99;margin-top:28px">' + h("Filme › " + f.pfad.split("/").join(" › ")) + " · " + h(fm.bytes(f.bytes)) + "</div>" +
             '<div id="technik" style="display:none;font-size:22px;color:#c4c4cc;margin-top:12px">' + (f.video ? h("Video " + vid.codec + " " + vid.breite + "×" + vid.hoehe + ", Bildpunkte " + vid.par + ", Bildformat " + vid.dar + " (wird seitenrichtig mit schwarzen Balken gezeigt)") : "Videodaten noch nicht gelesen") + "</div>" +
@@ -190,7 +190,7 @@
         var ss = m.serien;
         var erster = function (se) { var c = fm.serienName(se.name).charAt(0).toUpperCase(); c = c.normalize ? c.normalize("NFD").charAt(0) : c; return /[A-Z]/.test(c) ? c : "#"; };
         var buchstaben = []; ss.forEach(function (se) { var b = erster(se); if (buchstaben.indexOf(b) < 0) buchstaben.push(b); });
-        ansicht.html = '<div style="position:absolute;left:96px;top:150px;right:96px;display:flex;align-items:center;gap:16px"><div style="font-size:52px;font-weight:800;margin-right:20px">Serien</div><span class="chip">Sortierung: A–Z</span>' +
+        ansicht.html = '<div class="fx-r16" style="position:absolute;left:96px;top:150px;right:96px;display:flex;align-items:center;"><div style="font-size:52px;font-weight:800;margin-right:20px">Serien</div><span class="chip">Sortierung: A–Z</span>' +
             '<span style="font-size:23px;color:#a9a9b3;margin-left:auto">' + fm.mehrzahl(ss.length, "Serie", "Serien") + " · " + fm.mehrzahl(m.anzahlFolgen, "Folge", "Folgen") + "</span></div>" +
             '<div class="buchstaben">' + buchstaben.map(function (b) { return '<div data-b="' + b + '">' + b + "</div>"; }).join("") + "</div>" +
             '<div style="position:absolute;left:200px;right:0;top:250px;bottom:0;overflow:hidden"><div class="zeilen" id="zeilen" style="left:0;top:12px"><div class="raster">' +
@@ -226,12 +226,12 @@
         if (se.ohne && se.ohne.length) karten.push({ titel: "Weitere Folgen", unter: fm.mehrzahl(se.ohne.length, "Datei", "Dateien") + " ohne Staffelangabe", bild: se.ohne[0].bild, info: "Staffel/Folge nicht eindeutig im Dateinamen", staffel: se.staffeln.length });
         var q = fm.qualitaet(se.video), fo = fm.format(se.video);
         ansicht.html = (se.bild ? '<img class="hero-bild" data-src="' + h(se.bild) + '" style="width:1300px;height:731px" alt="">' : "") +
-            '<div style="position:absolute;inset:0;background:linear-gradient(90deg,#0b0b0e 0%,#0b0b0e 28%,rgba(11,11,14,.75) 50%,rgba(11,11,14,.1) 85%),linear-gradient(0deg,#0b0b0e 38%,rgba(11,11,14,0) 66%)"></div>' +
+            '<div style="position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,#0b0b0e 0%,#0b0b0e 28%,rgba(11,11,14,.75) 50%,rgba(11,11,14,.1) 85%),linear-gradient(0deg,#0b0b0e 38%,rgba(11,11,14,0) 66%)"></div>' +
             '<div style="position:absolute;left:96px;top:170px;width:1100px"><div class="eyebrow">Serie</div><div style="font-size:' + (se.name.length > 22 ? 76 : 104) + 'px;font-weight:800;letter-spacing:-3px;line-height:1.05;margin-top:8px">' + h(fm.serienName(se.name)) + "</div>" +
             '<div class="meta" style="margin-top:18px">' + [se.staffeln.length ? fm.mehrzahl(se.staffeln.length, "Staffel", "Staffeln") : "", fm.mehrzahl(se.anzahlFolgen, "Folge", "Folgen") + " auf der Platte",
                 q && '<span class="tag">' + h(q) + "</span>", fo && '<span class="tag">' + h(fo) + "</span>", '<span class="tag" style="border-color:#8f8f99;color:#d6d6dd">Vollständigkeit unbekannt</span>'].filter(Boolean).join('<span class="sep">·</span>') + "</div>" +
             '<div class="btns" style="margin-top:34px">' + knoepfe.map(function (k, s) { return '<div class="btn" data-f="0-' + s + '">' + k.t + "</div>"; }).join("") + "</div></div>" +
-            '<div class="zeilen" style="top:600px"><div class="rowlabel">Staffeln</div><div class="reihe" data-reihe="1" style="gap:40px">' + karten.map(function (k, s) {
+            '<div class="zeilen" style="top:600px"><div class="rowlabel">Staffeln</div><div class="reihe fx-r40" data-reihe="1">' + karten.map(function (k, s) {
                 return '<div style="width:500px">' + kachel(k.titel, k.unter, k.bild, 1, s, 500, 281) + '<div style="font-size:23px;color:#b9b9c2;margin-top:28px;padding-left:4px">' + h(k.info) + "</div></div>";
             }).join("") + "</div></div>";
         ansicht.laengen = function () { return [knoepfe.length, karten.length]; };
@@ -269,13 +269,13 @@
                 var status = v ? (v.dauer && v.position / v.dauer > 0.95 ? '<span style="color:#46c46e;font-weight:700">✓ Gesehen</span>' : '<span style="color:#f2b33d;font-weight:700">Weiter ab ' + fm.zeit(v.position) + " · " + fm.restMin(v.position, v.dauer) + "</span>") : "";
                 return '<div class="liste-eintrag" data-i="' + i + '"><div class="tile" style="width:288px;height:162px">' + (d.bild ? bildTag(d.bild) : '<div class="ph" style="background:linear-gradient(135deg,' + fm.farbe(se.name) + ')"></div>') +
                     (v ? '<div class="prog"><i style="width:' + prozent(v) + '%"></i></div>' : "") + '</div><div style="flex:1;min-width:0"><div style="font-size:30px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + h(titel) +
-                    '</div><div style="font-size:23px;color:#b9b9c2;margin-top:10px;display:flex;gap:22px"><span>' + h(fm.dauer(d.dauer)) + "</span>" + status + "</div></div></div>";
+                    '</div><div style="font-size:23px;color:#b9b9c2;margin-top:10px;display:flex;" class="fx-r22"><span>' + h(fm.dauer(d.dauer)) + "</span>" + status + "</div></div></div>";
             }).join("");
         }
         ansicht.html = '<div style="position:absolute;left:96px;top:160px;width:420px"><div style="font-size:' + (se.name.length > 14 ? 44 : 64) + 'px;font-weight:800;letter-spacing:-1.5px;line-height:1.1">' + h(fm.serienName(se.name)) + "</div>" +
-            '<div style="font-size:23px;color:#a9a9b3;margin-top:6px">' + h(serienUnter(se)) + '</div><div id="staffelliste" style="margin-top:40px;display:flex;flex-direction:column;gap:12px">' +
+            '<div style="font-size:23px;color:#a9a9b3;margin-top:6px">' + h(serienUnter(se)) + '</div><div id="staffelliste" style="margin-top:40px;display:flex;flex-direction:column;" class="fx-c12">' +
             gruppen.map(function (g, i) { return '<div class="staffel-knopf" data-g="' + i + '">' + h(g.name) + "<span>" + fm.mehrzahl(g.eintraege.length, "Folge", "Folgen") + "</span></div>"; }).join("") + "</div></div>" +
-            '<div style="position:absolute;left:600px;top:150px;width:1224px;bottom:0;overflow:hidden"><div id="folgenliste" style="display:flex;flex-direction:column;gap:6px;transition:transform .18s;padding:6px"></div></div>' +
+            '<div style="position:absolute;left:600px;top:150px;width:1224px;bottom:0;overflow:hidden"><div id="folgenliste" class="fx-c6" style="display:flex;flex-direction:column;transition:transform .18s;padding:6px"></div></div>' +
             '<div class="keys"><span><span class="key">◀</span>Staffeln</span><span><span class="key">OK</span>Abspielen</span><span><span class="key">↩</span>Zurück</span></div>';
         function zeichne(neuListe) {
             var fl = document.getElementById("folgenliste");
@@ -429,7 +429,7 @@
             if (e.art === "film") { var x = F.modell.findeEintrag(m, e.schluessel); if (x && x.art === "film") filme.push(x.film); else fehlen++; }
             else { var se = m.serien.filter(function (s) { return serienSchluessel(s) === e.schluessel; })[0]; if (se) serien.push(se); else fehlen++; }
         });
-        var kopf = '<div style="position:absolute;left:96px;top:150px;right:96px;display:flex;align-items:center;gap:16px"><div style="font-size:52px;font-weight:800;margin-right:20px">Meine Liste</div>' +
+        var kopf = '<div class="fx-r16" style="position:absolute;left:96px;top:150px;right:96px;display:flex;align-items:center;"><div style="font-size:52px;font-weight:800;margin-right:20px">Meine Liste</div>' +
             '<span class="chip">Zuletzt gemerkt zuerst</span><span style="font-size:23px;color:#a9a9b3;margin-left:auto">' + fm.mehrzahl(filme.length, "Film", "Filme") + " · " + fm.mehrzahl(serien.length, "Serie", "Serien") +
             (fehlen ? " · " + fehlen + " auf nicht angeschlossener Platte" : "") + "</span></div>";
         if (!filme.length && !serien.length) {

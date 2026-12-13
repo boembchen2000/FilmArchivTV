@@ -1,5 +1,10 @@
 /* FilmArchiv TV – Gestaltung nach freigegebenem Entwurf M2 (coord/verlauf/M2). */
-@font-face{font-family:"Inter";src:url("../fonts/Inter.ttf") format("truetype");font-weight:100 900;font-style:normal}
+/* Statische Schnitte von Inter (die Datei Inter.ttf ist eine variable Schrift; aeltere Chromium-Versionen waehlen daraus sonst nicht das passende Gewicht). */
+@font-face{font-family:"Inter";src:url("../fonts/Inter-Regular.ttf") format("truetype");font-weight:400;font-style:normal}
+@font-face{font-family:"Inter";src:url("../fonts/Inter-Medium.ttf") format("truetype");font-weight:500;font-style:normal}
+@font-face{font-family:"Inter";src:url("../fonts/Inter-SemiBold.ttf") format("truetype");font-weight:600;font-style:normal}
+@font-face{font-family:"Inter";src:url("../fonts/Inter-Bold.ttf") format("truetype");font-weight:700;font-style:normal}
+@font-face{font-family:"Inter";src:url("../fonts/Inter-ExtraBold.ttf") format("truetype");font-weight:800;font-style:normal}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:1920px;height:1080px;overflow:hidden;background:#0b0b0e;color:#fff;font-family:"Inter","Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .screen{position:relative;width:1920px;height:1080px;overflow:hidden;background:#0b0b0e}
@@ -7,23 +12,23 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#0b0b0e;color:#f
 .top{position:absolute;left:96px;right:96px;top:44px;height:64px;display:flex;align-items:center;z-index:20}
 .logo{font-weight:800;font-size:34px;letter-spacing:-.5px;margin-right:64px}
 .logo b{color:#f2b33d;font-weight:800}
-.nav{display:flex;gap:44px;font-size:28px;font-weight:600;color:#a9a9b3}
+.nav{display:flex;font-size:28px;font-weight:600;color:#a9a9b3}
 .nav .on{color:#fff;position:relative}
 .nav .on:after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:4px;border-radius:2px;background:#f2b33d}
-.status{margin-left:auto;display:flex;gap:28px;align-items:center;font-size:22px;color:#c9c9d1;font-weight:500}
+.status{margin-left:auto;display:flex;align-items:center;font-size:22px;color:#c9c9d1;font-weight:500}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#46c46e;margin-right:10px;vertical-align:1px}
 .clock{font-size:26px;color:#fff;font-weight:600;margin-left:8px}
 /* Buttons */
-.btns{display:flex;gap:22px}
-.btn{height:72px;padding:0 34px;white-space:nowrap;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;gap:14px;border:3px solid transparent}
+.btns{display:flex}
+.btn{height:72px;padding:0 34px;white-space:nowrap;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;border:3px solid transparent}
 .btn.f{background:#fff;color:#0b0b0e;box-shadow:0 0 0 4px #0b0b0e,0 0 0 8px rgba(255,255,255,.55),0 12px 40px rgba(0,0,0,.6);transform:scale(1.04)}
 .ico{font-size:26px;line-height:1}
-.hint{font-size:24px;color:#c4c4cc;display:flex;align-items:center;gap:12px}
+.hint{font-size:24px;color:#c4c4cc;display:flex;align-items:center}
 .key{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:36px;padding:0 10px;border:2px solid #8d8d97;border-radius:8px;font-size:20px;font-weight:700;color:#fff}
 /* Zeilen und Kacheln */
-.rowlabel{font-size:30px;font-weight:700;margin-bottom:18px;display:flex;align-items:baseline;gap:18px}
+.rowlabel{font-size:30px;font-weight:700;margin-bottom:18px;display:flex;align-items:baseline}
 .rowlabel small{font-size:22px;font-weight:500;color:#a9a9b3}
-.row{display:flex;gap:24px;position:relative}
+.row{display:flex;position:relative}
 .poster{flex:0 0 auto;width:210px;height:315px;border-radius:10px;overflow:hidden;background:#1c1c22;position:relative}
 .poster img{width:100%;height:100%;object-fit:cover;display:block}
 .tile{flex:0 0 auto;border-radius:10px;overflow:hidden;background:#1c1c22;position:relative}
@@ -39,42 +44,43 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#0b0b0e;color:#f
 .fb .m{font-size:19px;color:rgba(255,255,255,.75);margin-top:8px;font-weight:600}
 .focuslabel{position:absolute;font-size:26px;font-weight:700;white-space:nowrap}
 .focuslabel small{display:block;font-size:22px;color:#b9b9c2;font-weight:500;margin-top:4px}
-.chip{height:52px;padding:0 24px;border-radius:26px;background:rgba(255,255,255,.1);font-size:23px;font-weight:600;color:#d6d6dd;display:inline-flex;align-items:center;gap:10px;border:2px solid rgba(255,255,255,.12)}
+.chip{height:52px;padding:0 24px;border-radius:26px;background:rgba(255,255,255,.1);font-size:23px;font-weight:600;color:#d6d6dd;display:inline-flex;align-items:center;border:2px solid rgba(255,255,255,.12)}
 .chip.on{background:#fff;color:#0b0b0e;border-color:#fff}
-.meta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:25px;color:#d6d6dd;font-weight:500}
+.meta{display:flex;flex-wrap:wrap;align-items:center;font-size:25px;color:#d6d6dd;font-weight:500}
 .meta .tag{border:2px solid rgba(255,255,255,.35);border-radius:6px;padding:2px 10px;font-size:21px;font-weight:700;color:#fff}
 .sep{color:#6f6f7a}
 .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden}
 .bar i{display:block;height:100%;background:#f2b33d}
-.keys{position:absolute;left:96px;right:96px;bottom:40px;display:flex;gap:40px;font-size:22px;color:#b4b4bd;align-items:center;z-index:20}
-.keys span{display:flex;align-items:center;gap:10px}
+.keys{position:absolute;left:96px;right:96px;bottom:40px;display:flex;font-size:22px;color:#b4b4bd;align-items:center;z-index:20}
+.keys span{display:flex;align-items:center}
 
 
 /* ===== App-Ergänzungen (Schritt 2) ===== */
 .screen{position:absolute;left:0;top:0}
-.ansicht{position:absolute;inset:0;overflow:hidden}
-.nav span{padding:6px 2px;border-radius:8px}
-.nav span.fn{color:#0b0b0e;background:#fff;padding:6px 16px;margin:0 -14px}
+.ansicht{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden}
+.nav span{padding:8px 20px;border-radius:10px}
+.nav span + span{margin-left:8px}
+.nav span.fn{color:#0b0b0e;background:#fff;padding:8px 20px}
 .nav .on.fn:after{display:none}
 .platte-aus .dot{background:#6b6b75}
 .hero-bild{position:absolute;right:0;top:0;width:1500px;height:844px;object-fit:cover}
-.hero-verlauf{position:absolute;inset:0;background:linear-gradient(90deg,#0b0b0e 0%,#0b0b0e 26%,rgba(11,11,14,.85) 42%,rgba(11,11,14,.1) 75%),linear-gradient(0deg,#0b0b0e 22%,rgba(11,11,14,0) 52%),linear-gradient(180deg,rgba(11,11,14,.8),rgba(11,11,14,0) 18%)}
+.hero-verlauf{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,#0b0b0e 0%,#0b0b0e 26%,rgba(11,11,14,.85) 42%,rgba(11,11,14,.1) 75%),linear-gradient(0deg,#0b0b0e 22%,rgba(11,11,14,0) 52%),linear-gradient(180deg,rgba(11,11,14,.8),rgba(11,11,14,0) 18%)}
 .eyebrow{font-size:24px;font-weight:800;letter-spacing:3px;color:#f2b33d;text-transform:uppercase}
 .zeilen{position:absolute;left:96px;right:0;transition:transform .18s ease-out}
 .zeile{margin-bottom:46px;position:relative}
-.reihe{display:flex;gap:24px;transition:transform .18s ease-out;will-change:transform}
+.reihe{display:flex;transition:transform .18s ease-out;will-change:transform}
 .fenster{overflow:visible}
-.poster .ph,.tile .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:20px}
+.poster .ph,.tile .ph{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:flex-end;padding:20px}
 .poster .ph .t{font-size:25px;font-weight:800;line-height:1.15}
 .poster .ph .m,.tile .ph .m{font-size:18px;color:rgba(255,255,255,.75);margin-top:8px;font-weight:600}
 .tile .ph .t{font-size:30px;font-weight:800;line-height:1.12}
 .fokusinfo{font-size:24px;color:#c9c9d1;font-weight:500;margin-left:auto;padding-right:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1100px}
 .fokusinfo b{color:#fff;font-weight:700}
 .raster{display:grid;grid-template-columns:repeat(4,384px);column-gap:34px;row-gap:40px}
-.buchstaben{position:absolute;left:96px;top:250px;width:56px;display:flex;flex-direction:column;gap:2px;align-items:center}
+.buchstaben{position:absolute;left:96px;top:250px;width:56px;display:flex;flex-direction:column;align-items:center}
 .buchstaben div{font-size:19px;font-weight:600;color:#9a9aa4;height:30px;line-height:30px}
 .buchstaben div.on{font-size:24px;font-weight:800;color:#0b0b0e;background:#f2b33d;border-radius:6px;padding:0 8px}
-.liste-eintrag{display:flex;gap:30px;align-items:center;padding:14px;border-radius:14px}
+.liste-eintrag{display:flex;align-items:center;padding:14px;border-radius:14px}
 .liste-eintrag.f{background:#24242c;box-shadow:0 0 0 4px #fff,0 16px 40px rgba(0,0,0,.6)}
 .staffel-knopf{height:76px;border-radius:12px;padding:0 26px;display:flex;align-items:center;justify-content:space-between;font-size:28px;font-weight:700;color:#c4c4cc}
 .staffel-knopf.on{background:rgba(255,255,255,.14);border-left:6px solid #f2b33d;color:#fff}
@@ -84,7 +90,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#0b0b0e;color:#f
 .leer h1{font-size:56px;font-weight:800}
 .leer p{font-size:28px;color:#c4c4cc;margin-top:20px;line-height:1.45}
 .meldung{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);background:#24242c;border:2px solid rgba(255,255,255,.25);border-radius:12px;padding:18px 32px;font-size:26px;z-index:50;box-shadow:0 12px 40px rgba(0,0,0,.6)}
-.dialog-hg{position:absolute;inset:0;background:rgba(0,0,0,.7);z-index:60;display:flex;align-items:center;justify-content:center}
+.dialog-hg{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:60;display:flex;align-items:center;justify-content:center}
 .dialog{background:#1a1a20;border-radius:18px;padding:48px 56px;min-width:760px;box-shadow:0 24px 80px rgba(0,0,0,.8)}
 .dialog h2{font-size:40px;font-weight:800}
 .dialog p{font-size:26px;color:#c4c4cc;margin:16px 0 34px}
@@ -106,7 +112,7 @@ html.player-aktiv .screen > :not(.player) { visibility: hidden; }
 .player.ruhig .p-oben, .player.ruhig .p-unten { opacity: 0; }
 .p-oben { position: absolute; left: 0; top: 0; right: 0; padding: 56px 96px 120px; background: linear-gradient(180deg, rgba(0,0,0,.78), rgba(0,0,0,0)); }
 .p-titel { font-size: 52px; font-weight: 800; letter-spacing: -1px; margin-top: 6px; }
-.p-tags { display: flex; gap: 12px; margin-top: 14px; }
+.p-tags { display: flex; margin-top: 14px; }
 .p-tags .tag { font-size: 22px; padding: 4px 12px; border: 2px solid rgba(255,255,255,.55); border-radius: 6px; background: rgba(0,0,0,.35); }
 .p-unten { position: absolute; left: 0; right: 0; bottom: 0; padding: 140px 96px 44px; background: linear-gradient(0deg, rgba(0,0,0,.86), rgba(0,0,0,0)); }
 .p-balken { position: relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.25); }
@@ -124,7 +130,7 @@ html.player-aktiv .screen > :not(.player) { visibility: hidden; }
 @keyframes p-dreh { to { transform: rotate(360deg); } }
 .p-hinweis { position: absolute; right: 96px; top: 230px; max-width: 760px; background: rgba(20,20,24,.9); border-left: 6px solid #F2B33D; padding: 18px 24px; font-size: 26px; border-radius: 8px; display: none; }
 .p-fehler { display: none; }
-.player.hat-fehler .p-fehler { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; background: rgba(11,11,14,.94); }
+.player.hat-fehler .p-fehler { display: flex; position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background: rgba(11,11,14,.94); }
 .player.hat-fehler .p-unten, .player.hat-fehler .p-mitte { display: none; }
 .p-datei { font-size: 22px; color: #9a9aa5; word-break: break-all; }
 
@@ -138,5 +144,30 @@ html.player-aktiv .screen > :not(.player) { visibility: hidden; }
 .such-hinweis { font-size: 28px; color: #a9a9b3; line-height: 1.5; margin-top: 18px; max-width: 860px; }
 .such-reihe { margin-bottom: 26px; }
 .such-reihe .poster { width: 186px; height: 279px; }
-.such-reihe .reihe { gap: 24px; padding: 14px 18px; }
+.such-reihe .reihe { padding: 14px 18px; }
 .such-reihe .rowlabel { padding-left: 18px; }
+
+/* ===== Abstaende statt Flex-gap (Tizen 5.5 / Chromium 69 kennt gap nur im Grid) ===== */
+.status > * + * { margin-left: 28px; }
+.btns > * + * { margin-left: 22px; }
+.btn > * + * { margin-left: 14px; }
+.hint > * + * { margin-left: 12px; }
+.rowlabel > * + * { margin-left: 18px; }
+.row > * + * { margin-left: 24px; }
+.chip > * + * { margin-left: 10px; }
+.meta > * { margin-right: 12px; margin-bottom: 6px; }
+.keys > * + * { margin-left: 40px; }
+.keys span > * + * { margin-left: 10px; }
+.reihe > * + * { margin-left: 24px; }
+.buchstaben > * + * { margin-top: 2px; }
+.liste-eintrag > * + * { margin-left: 30px; }
+.p-tags > * + * { margin-left: 12px; }
+.fx-r > * + * { margin-left: 20px; }
+.fx-r16 > * + * { margin-left: 16px; }
+.fx-r48 > * + * { margin-left: 48px; }
+.fx-r18 > * + * { margin-left: 18px; }
+.fx-r22 > * + * { margin-left: 22px; }
+.fx-c12 > * + * { margin-top: 12px; }
+.fx-c6 > * + * { margin-top: 6px; }
+.fx-r14 > * + * { margin-left: 14px; }
+.fx-r40 > * + * { margin-left: 40px; }
