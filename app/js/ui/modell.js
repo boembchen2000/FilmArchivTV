@@ -13,7 +13,7 @@
         if (/[^A-Za-z0-9._\/:-]/.test(u)) return null;                    // schließt %, Leerraum, Steuerzeichen, Umlaute usw. aus; ":" nur als Teil von "file:///"
         if ((u.match(/:/g) || []).length > (u.indexOf("file:///") === 0 ? 1 : 0)) return null;   // keine weiteren Doppelpunkte
         var rest = u.indexOf("file:///") === 0 ? u.slice(8) : u;              // "file:///" selbst enthält "//"; danach ist "//" verboten
-        if (rest.indexOf("//") >= 0 || /(^|\/)\.\.(\/|$)/.test(u)) return null;
+        if (rest.indexOf("//") >= 0 || rest.indexOf("..") >= 0) return null;   // jede Zeichenfolge ".." wird abgelehnt
         if (/^wgt-private\/cover\/[A-Za-z0-9._-]+$/.test(u)) return u;
         if (/^file:\/\/\/(?:[A-Za-z0-9._-]+\/)*wgt-private\/cover\/[A-Za-z0-9._-]+$/.test(u)) return u;
         return null;

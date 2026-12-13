@@ -1,0 +1,86 @@
+{
+    "auftrag_id":  "P-005",
+    "titel":  "Delta-Pruefung FilmArchiv TV: Korrekturen aus P-004 (Diff f581a74..6ccd024, nur Ordner app/)",
+    "art":  "pruefung",
+    "nur_test":  false,
+    "entwicklung":  false,
+    "ziel":  "Reine Lesepruefung NUR des Diffs \"git diff f581a74 6ccd024 -- app\": Sind die Befunde aus P-004 behoben, gibt es neue Fehler, bleiben USB strikt nur lesend, Schreiben nur nach wgt-private, keine Secrets, keine Netzzugriffe? KEINE Dateien aendern oder anlegen.",
+    "hinweis":  "Budget: max. 8 Credits (gesamt Haupt-App max. 40). Nur git diff/show lesen. Keine Installation, kein TV-/USB-Zugriff, kein Netz. Secrets nicht lesen. Nur Befunde melden.",
+    "freigabe":  {
+                     "datum":  "2026-12-13",
+                     "quelle":  "Benutzer-Freigabe: zwei Punkte beheben, noch einmal pruefen, bei Freigabe installieren",
+                     "bedingungen":  "max. 8 Credits; nur neue Diffs"
+                 },
+    "status":  "abgeschlossen",
+    "besitzer":  "pinnacle-automation",
+    "erstellt":  "2026-12-13 21:24:59 +01:00",
+    "max_runden":  3,
+    "aktuelle_runde":  2,
+    "erlaubte_dateien":  [
+                             "keine (reine Leseprüfung)"
+                         ],
+    "gesperrte_dateien":  [
+                              "alle Dateien (nichts ändern, nichts anlegen)"
+                          ],
+    "erwarteter_typ":  "ergebnis",
+    "quittung_lokal":  true,
+    "routine_faelle":  [
+                           "empfangsbestaetigung",
+                           "abschlussbestaetigung"
+                       ],
+    "abschluss_an_grok":  false,
+    "ergebnis_schliesst":  true,
+    "kein_versand":  false,
+    "gestartet":  "2026-12-13 21:25:00 +01:00",
+    "codex_session_id":  "01a27114-8638-71d1-b98f-68dd0c2e6510",
+    "codex_session_quelle":  "JSONL-Ereignis thread.started",
+    "codex_laeufe":  [
+                         {
+                             "runde":  1,
+                             "von":  "pinnacle-automation",
+                             "an":  "codex",
+                             "kanal":  "codex exec (neue Session)",
+                             "modus":  "schema",
+                             "gestartet":  "2026-12-13 21:25:00",
+                             "dauer_s":  36,
+                             "codex_exit":  0,
+                             "zeitlimit_ueberschritten":  false,
+                             "session_id":  "01a27114-8638-71d1-b98f-68dd0c2e6510",
+                             "service_tier_angefordert":  "default",
+                             "service_tier_wirksam":  "default",
+                             "tokens":  {
+                                            "input":  185446,
+                                            "cached_input":  150784,
+                                            "output":  986,
+                                            "reasoning_output":  36,
+                                            "modellaufrufe":  6
+                                        },
+                             "credits_vorher":  {
+                                                    "stand":  666.4486,
+                                                    "zeit_utc":  "2026-12-13T20:18:55.352Z",
+                                                    "quelle":  "rollout-2026-12-13T21-18-14-01a2710e-5517-73d0-9940-cacd18646505.jsonl"
+                                                },
+                             "credits_nachher":  {
+                                                     "stand":  666.4486,
+                                                     "zeit_utc":  "2026-12-13T20:25:34.768Z",
+                                                     "quelle":  "rollout-2026-12-13T21-25-00-01a27114-8638-71d1-b98f-68dd0c2e6510.jsonl"
+                                                 },
+                             "credits_verbrauch":  0,
+                             "antwort_typ":  "ergebnis",
+                             "weg":  "webhook",
+                             "weg_grund":  "typ=ergebnis wird immer per Webhook gemeldet",
+                             "versand_status":  "gesendet",
+                             "ausgang_versand":  [
+                                                     {
+                                                         "datei":  "P-005-r2-ergebnis-20261213212536.json",
+                                                         "exit":  0,
+                                                         "http_status":  200
+                                                     }
+                                                 ],
+                             "prompt":  "coord/verlauf/P-005/r1-prompt.md",
+                             "antwort":  "coord/verlauf/P-005/r1-antwort.md"
+                         }
+                     ],
+    "abgeschlossen":  "2026-12-13 21:25:37 +01:00",
+    "abgeschlossen_durch":  "typ=ergebnis in Runde 2 (Launcher, gesendet)"
+}

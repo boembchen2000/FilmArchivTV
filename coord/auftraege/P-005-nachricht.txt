@@ -1,0 +1,9 @@
+DELTA-PRUEFUNG (nur lesen, nichts aendern). Grundlage: dein Bericht P-004 zu f581a74. Behoben in Commit 6ccd024: git diff f581a74 6ccd024 -- app ; Nachweis: tests/schritt5c-korrekturen.test.js (node --test tests/*.test.js: 69/69 gruen). Pruefe NUR diesen Diff und direkt betroffene Stellen; knapp halten.
+
+Zu pruefen:
+1 ui/ansichten.js: der Dateititel im Fortsetzen-Knopf der Serienansicht wird mit h() maskiert. Pruefe auch die uebrigen Stellen, an denen Text aus Datei-/Titelnamen in HTML gelangt (innerHTML/ansicht.html), auf fehlende Maskierung.
+2 ui/modell.js lokaleUri(): strenge Whitelist. Erlaubt nur "wgt-private/cover/<Name>" oder "file:///[sichere Segmente/]wgt-private/cover/<Name>"; kein %, kein weiterer Doppelpunkt, kein "//" nach "file:///", kein "..", kein Leerraum/Steuerzeichen. Hinweis: Cover werden per tizen.filesystem.toURI("wgt-private/cover/...") gebildet; pruefe, ob echte Cover-URIs dadurch faelschlich verworfen werden koennten (nur Hinweis).
+3 start.js beenden(): Abschlussprotokoll wird hoechstens einmal geschrieben; Kommentar aktualisiert.
+Sicherheit: USB nur lesend, Schreiben nur wgt-private, keine Secrets, keine Netzzugriffe.
+
+Antwort: genau ein JSON mit typ "ergebnis"; nachricht (Deutsch, max. 3000 Zeichen): zuerst ein Satz "FREIGABE" oder "KEINE FREIGABE" fuer die Installation (Sicherheit + Funktion), dann je Punkt 1-3 ein Kurzurteil (BEHOBEN / TEILWEISE / NICHT BEHOBEN), dann neue Befunde (SICHERHEIT / FEHLER / HINWEIS, Datei:Zeile, Begruendung, Korrekturvorschlag).

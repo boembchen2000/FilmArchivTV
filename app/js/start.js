@@ -36,18 +36,19 @@
         listeGeaendert: function (l) { nd.speichereListe(l); },
         beenden: function () {   // ausstehende Schreibvorgänge abschließen (höchstens 3 s), dann beenden
             var weg = function () { try { tizen.application.getCurrentApplication().exit(); } catch (e) { /* nichts */ } };
-            var fertig = false, protokolliert = false, einmal = function () { if (!fertig) { fertig = true; weg(); } };
+            var fertig = false, protokollPromise = null, einmal = function () { if (!fertig) { fertig = true; weg(); } };
             // Ergebnis EINMAL protokollieren (Konsole + wgt-private/beenden-log.txt) und das Schreiben abwarten (höchstens weitere 0,5 s);
-            // beendet wird nach Abschluss ODER nach höchstens 3 s. Beenden und Protokoll sind je nur einmal möglich.
+            // beendet wird nach Abschluss ODER nach höchstens 3 s; die Gesamtwartezeit beträgt höchstens 3,5 s. Beenden und Protokoll sind je nur einmal möglich.
             var protokoll = function (text) {
                 try { console.log("[FilmArchiv TV] Beenden: " + text); } catch (e) { /* keine Konsole */ }
                 try { return sp.schreibeText("wgt-private/beenden-log.txt", new Date().toISOString() + " " + text + "\n").then(function () { /* geschrieben */ }, function () { /* nur Protokoll */ }); } catch (e) { return Promise.resolve(); }
             };
             // Das Protokoll wird abgewartet (höchstens weitere 0,5 s), danach wird beendet
             var mitProtokoll = function (text) {          // schreibt das Protokoll höchstens einmal
-                if (protokolliert) return Promise.resolve();
-                protokolliert = true;
-                var p = protokoll(text); setTimeout(einmal, 500); return p;
+                if (protokollPromise) return protokollPromise;      // weitere Aufrufe warten auf das erste (laufende) Schreiben
+                protokollPromise = Promise.resolve().then(function () { return protokoll(text); });
+                setTimeout(einmal, 500);
+                return protokollPromise;
             };
             setTimeout(function () { if (!fertig) mitProtokoll("Zeitüberschreitung nach 3 s – ausstehende Schreibvorgänge evtl. unvollständig").then(einmal); }, 3000);
             nd.fertig().then(function (r) { if (!fertig) mitProtokoll(r && r.ok ? "alle Daten gesichert" : "beendet MIT Fehlern: " + ((r && r.meldungen) || []).join(" | ")).then(einmal); },
