@@ -188,7 +188,6 @@
                            { t: '<span class="ico">↺</span>Von vorn', a: function () { app.abspielen({ art: "film", film: f }, 0); } }]
                         : [{ t: '<span class="ico">▶</span>Abspielen', a: function () { app.abspielen({ art: "film", film: f }, 0); } }];
         knoepfe.push(listenKnopf(app, { schluessel: f.schluessel, art: "film", titel: f.titel }, knoepfe.length));
-        knoepfe.push({ t: '<span class="ico">ⓘ</span>Technik', a: function () { var t = document.getElementById("technik"); t.style.display = t.style.display === "none" ? "block" : "none"; } });
         var vid = f.video || {};
         var tags = [fm.dauer(f.dauer), fm.format(f.video) && '<span class="tag">' + h(fm.format(f.video)) + (vid.seitenverhaeltnis >= 2.2 ? " Kinoformat" : "") + "</span>",
             fm.qualitaet(f.video) && '<span class="tag">' + h(fm.qualitaet(f.video)) + (fm.qualitaet(f.video) === "SD" ? " " + vid.breite + "×" + vid.hoehe : "") + "</span>",
@@ -202,7 +201,6 @@
             (v ? '<div class="fx-r18" style="display:flex;align-items:center;margin-top:24px"><div class="bar" style="width:360px"><i style="width:' + prozent(v) + '%"></i></div><span style="font-size:24px;color:#d6d6dd">' + fm.zeit(v.position) + " von " + fm.zeit(v.dauer) + "</span></div>" : "") +
             '<div class="btns" style="margin-top:34px">' + knoepfe.map(function (k, s) { return '<div class="btn" data-f="0-' + s + '">' + k.t + "</div>"; }).join("") + "</div>" +
             '<div style="font-size:22px;color:#8f8f99;margin-top:28px">' + h("Filme › " + f.pfad.split("/").join(" › ")) + " · " + h(fm.bytes(f.bytes)) + "</div>" +
-            '<div id="technik" style="display:none;font-size:22px;color:#c4c4cc;margin-top:12px">' + (f.video ? h("Video " + vid.codec + " " + vid.breite + "×" + vid.hoehe + ", Bildpunkte " + vid.par + ", Bildformat " + vid.dar + " (wird seitenrichtig mit schwarzen Balken gezeigt)") : "Videodaten noch nicht gelesen") + "</div>" +
             "</div></div>" +
             (mehr.length ? '<div class="zeilen" style="top:735px"><div class="zeile"><div class="rowlabel">Mehr aus ' + h(f.genre) + '</div><div class="reihe" data-reihe="1">' + mehr.map(function (x, s) { return poster(x, 1, s); }).join("") + "</div></div></div>" : "");
         ansicht.laengen = function () { return mehr.length ? [knoepfe.length, mehr.length] : [knoepfe.length]; };

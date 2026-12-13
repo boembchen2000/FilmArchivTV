@@ -10,6 +10,18 @@
         return { ober: fm.serienName(e.serie.name) + (nr ? " · " + nr : ""), titel: d.titel || (e.folge ? "Folge " + e.folge.folge : d.pfad.split("/").pop().replace(/\.mp4$/i, "")) };
     }
 
+    /**
+     * zeitPlatz(anteil, balkenBreite, textBreite) – linke Kante (px, relativ zum Balken) der aktuellen Zeit: rechts neben dem Abspielkopf;
+     * passt sie dort nicht mehr in den Balken, links neben den Kopf. Rein, ohne DOM.
+     */
+    var KOPF_ABSTAND = 26;   // halber Punkt (14 px) + Ring (6 px) + Luft (6 px)
+    function zeitPlatz(anteil, balkenBreite, textBreite) {
+        var b = balkenBreite > 0 ? balkenBreite : 1728, w = textBreite > 0 ? textBreite : 140;
+        var kopf = Math.max(0, Math.min(1, anteil || 0)) * b;
+        if (kopf + KOPF_ABSTAND + w <= b) return { left: Math.round(kopf + KOPF_ABSTAND), seite: "rechts" };
+        return { left: Math.round(Math.max(0, kopf - KOPF_ABSTAND - w)), seite: "links" };
+    }
+
     /** oeffne(app, bildschirm, eintrag, position, quelle) – quelle: { backend(), uri(eintrag) -> Promise<uri> }. Gibt { taste(r, art), schliessen() } zurück. */
     function oeffne(app, bildschirm, eintrag, position, quelle) {
         var d = dateiVon(eintrag), t = titelVon(eintrag);
@@ -22,8 +34,8 @@
             '<div class="p-tags">' + (d.video ? '<span class="tag">' + fm.html(fm.format(d.video)) + '</span><span class="tag">' + fm.html(fm.qualitaet(d.video)) + "</span>" : "") +
             (r.art === "letterbox" ? '<span class="tag">Letterbox</span>' : r.art === "pillarbox" ? '<span class="tag">Seitenbalken</span>' : "") + "</div></div>" +
             '<div class="p-mitte"></div><div class="p-hinweis"></div>' +
-            '<div class="p-unten"><div class="p-blase"></div><div class="p-balken"><i class="p-fuell"></i><i class="p-ziel"></i><b class="p-punkt"></b></div>' +
-            '<div class="p-zeiten"><span class="p-pos">0:00</span><span class="p-dauer"></span></div>' +
+            '<div class="p-unten"><div class="p-blase"></div><div class="p-balken"><i class="p-fuell"></i><i class="p-ziel"></i><b class="p-punkt"></b><span class="p-pos">0:00</span></div>' +
+            '<div class="p-zeiten"><span class="p-dauer"></span></div>' +
             '<div class="keys"><span><span class="key">OK</span>Pause / Weiter</span><span><span class="key">◀ ▶</span>Spulen (halten = schneller)</span><span><span class="key">↩</span>Beenden</span></div></div>' +
             '<div class="p-fehler"></div>';
         bildschirm.appendChild(el);
@@ -49,7 +61,11 @@
             q(".p-ziel").style.left = (Math.min(anteil, gespielt) * 100) + "%";
             q(".p-ziel").style.width = (spult ? Math.abs(anteil - gespielt) * 100 : 0) + "%";
             q(".p-punkt").style.left = (anteil * 100) + "%";
-            q(".p-pos").textContent = fm.zeit(anzeige);
+            var pos = q(".p-pos"), balken = q(".p-balken");
+            pos.textContent = fm.zeit(anzeige);
+            var platz = zeitPlatz(anteil, balken.offsetWidth, pos.offsetWidth || (pos.textContent.length * 18 + 24));   // wandert mit dem Kopf (auch mit dem Spulziel)
+            pos.style.left = platz.left + "px";
+            pos.className = "p-pos " + platz.seite;
             q(".p-dauer").textContent = dauer ? fm.zeit(dauer) : "";
             var blase = q(".p-blase");
             blase.style.left = "calc(" + (anteil * 100) + "% + 96px)";
@@ -96,5 +112,5 @@
         };
     }
 
-    window.FATV.playeransicht = { oeffne: oeffne, dateiVon: dateiVon };
+    window.FATV.playeransicht = { oeffne: oeffne, dateiVon: dateiVon, zeitPlatz: zeitPlatz, KOPF_ABSTAND: KOPF_ABSTAND };
 }());

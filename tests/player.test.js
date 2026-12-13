@@ -7,14 +7,14 @@ const { steuerung } = require("../app/js/player/steuerung.js");
 
 test("Spulen: Antippen = kleiner Schritt 1–3 s, Halten wird stufenweise schneller", () => {
   assert.ok(sp.strecke(0) >= 1 && sp.strecke(0) <= 3);
-  assert.ok(sp.strecke(400) <= 3, "unter 0,5 s Halten bleibt es ein kleiner Schritt");
+  assert.ok(sp.strecke(400) <= 3, "bis 0,4 s Halten bleibt es ein kleiner Schritt");
   let vorher = 0, tempoVorher = 0;
   for (let t = 0; t <= 12000; t += 500) {
     const s = sp.strecke(t); assert.ok(s >= vorher); vorher = s;
     const tempo = sp.strecke(t + 100) - sp.strecke(t); assert.ok(tempo >= tempoVorher - 1e-9, "Tempo nimmt nie ab"); tempoVorher = tempo;
   }
   assert.ok(sp.strecke(10000) > 600, "langes Halten spult viele Minuten");
-  assert.strictEqual(sp.stufe(200), null); assert.strictEqual(sp.stufe(6000), "×180");
+  assert.strictEqual(sp.stufe(200), null); assert.strictEqual(sp.stufe(6000), "×900"); assert.strictEqual(sp.stufe(3000), "×250");
 });
 
 test("Spuler: mehrfaches Antippen summiert, Grenzen 0 und Ende", () => {

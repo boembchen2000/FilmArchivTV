@@ -121,7 +121,8 @@ html.player-aktiv .screen > :not(.player) { visibility: hidden; }
 .p-fuell { position: absolute; left: 0; top: 0; bottom: 0; background: #F2B33D; border-radius: 4px; }
 .p-ziel { position: absolute; top: 0; bottom: 0; background: rgba(242,179,61,.45); }
 .p-punkt { position: absolute; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(242,179,61,.55), 0 2px 10px rgba(0,0,0,.6); }
-.p-zeiten { display: flex; justify-content: space-between; font-size: 30px; font-weight: 700; margin-top: 20px; font-variant-numeric: tabular-nums; }
+.p-pos { position: absolute; top: 50%; height: 44px; margin-top: -22px; line-height: 44px; padding: 0 12px; border-radius: 8px; background: rgba(11,11,14,.82); color: #fff; font-size: 30px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.p-zeiten { display: flex; justify-content: flex-end; font-size: 30px; font-weight: 700; margin-top: 20px; font-variant-numeric: tabular-nums; }
 .p-dauer { color: #c9c9d1; }
 .p-unten .keys { position: static; margin-top: 22px; }
 .p-blase { position: absolute; bottom: 150px; transform: translateX(-50%); background: rgba(20,20,24,.92); border: 2px solid #F2B33D; border-radius: 12px; padding: 10px 20px; font-size: 32px; white-space: nowrap; }

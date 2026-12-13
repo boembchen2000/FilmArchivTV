@@ -5,6 +5,8 @@
     var sp = knoten ? require("./spulen.js") : window.FATV.spulen;
 
     var SPRUNG_FRIST = 10000;   // ms: so lange wartet ein seekTo auf seinen Rückruf
+    var NOTBREMSE = 2000;       // ms ohne Tastenwiederholung = losgelassen, solange im Player noch nie ein keyup kam
+    var FESTLEGEN = 500;        // ms nach dem Loslassen bis zum (einzigen) Sprung; weitere Antipper summieren sich
     /**
      * steuerung(backend, optionen) – backend: { oeffne(uri, rechteck, rueckrufe), spiele(), pause(), springe(sek, ok, fehler), schliesse() }
      * rueckrufe: { bereit(dauerSek), zeit(sek), ende(), fehler(text), puffert(bool) }
@@ -16,9 +18,10 @@
         var jetzt = o.jetzt || Date.now;
         var uhr = o.uhr || { setTimeout: function (f, ms) { return setTimeout(f, ms); }, clearTimeout: function (id) { clearTimeout(id); } }; // nicht als Methode binden (Illegal invocation im Browser)
         var spuler = sp.spuler();
-        var SUCHLAUF = [8, 20, 60, 180];          // Sekunden Film je Sekunde bei Vorlauf/Rücklauf-Taste (Stufe 1–4)
+        var SUCHLAUF = [20, 60, 180, 480];        // Sekunden Film je Sekunde bei Vorlauf/Rücklauf-Taste (Stufe 1–4), Start mit ×20
         var s = { zustand: "leer", position: 0, dauer: 0, ziel: null, stufe: null, puffert: false, fehler: null, hinweis: null };
         var warSpielend = false, festlegen = null, suchlauf = null, letzteTaste = 0, sucht = false, laedtFrist = null, aus = false, gespielt = false;
+        var keyupVerlaesslich = false;            // einmal ein keyup im Player empfangen: dann gilt keyup als verlässlich, keine Zeitgrenze
         var gen = 0;                              // Generationszähler: Rückrufe älterer Läufe/Zustände werden ignoriert
         var sprungFrist = null;
         var letzteZeit = null, fortschritt = 0;   // echter Wiedergabefortschritt (nur natürliche Zeitschritte, keine Sprungweiten)
@@ -121,8 +124,8 @@
             if (s.zustand !== "spult" || sucht) return;
             if (suchlauf) { setze({ ziel: zielSuchlauf(t), stufe: (suchlauf.richtung > 0 ? "▸▸ ×" : "◂◂ ×") + SUCHLAUF[suchlauf.stufe] }); return; }
             if (spuler.aktiv()) {
-                // Rückfall, falls das Gerät kein keyup schickt: nach 700 ms ohne Wiederholung gilt die Taste als losgelassen
-                if (letzteTaste && t - letzteTaste > 700 && spuler.ziel(t) !== null) loslassen(letzteTaste);
+                // Notbremse, falls das Gerät kein keyup schickt: nach 2 s ohne Wiederholung gilt die Taste als losgelassen (entfällt nach dem ersten keyup)
+                if (!keyupVerlaesslich && letzteTaste && t - letzteTaste > NOTBREMSE && spuler.ziel(t) !== null) loslassen(letzteTaste);
                 var st = spuler.stufe(t);
                 setze({ ziel: spuler.ziel(t), stufe: st ? (spuler.richtung() > 0 ? "▸▸ " : "◂◂ ") + st : null });
             }
@@ -132,12 +135,13 @@
             spuler.loslassen(t); letzteTaste = 0;
             setze({ ziel: spuler.ziel(t), stufe: null });
             uhr.clearTimeout(festlegen);
-            festlegen = uhr.setTimeout(zielAnwenden, 900); // weitere Antipper summieren sich
+            festlegen = uhr.setTimeout(zielAnwenden, FESTLEGEN); // weitere Antipper summieren sich
         }
 
         function taste(r, art) {
             var t = jetzt();
             if (aus) return true;
+            if (art === "up") keyupVerlaesslich = true;
             if (s.zustand === "fehler") { if (art !== "up" && (r === "ok" || r === "zurueck" || r === "stopp")) beenden("fehler"); return true; }
             if (r === "zurueck" || r === "stopp") { if (art !== "up") beenden("stopp"); return true; }
             if (s.zustand === "laedt" || s.zustand === "leer" || sucht) return true;
@@ -188,7 +192,7 @@
 
         return { starten: starten, taste: taste, tick: aktualisiere, sichtbarkeit: sichtbarkeit, beenden: beenden, status: function () { return Object.assign({}, s); } };
     }
-    var api = { steuerung: steuerung, SPRUNG_FRIST: SPRUNG_FRIST };
+    var api = { steuerung: steuerung, SPRUNG_FRIST: SPRUNG_FRIST, NOTBREMSE: NOTBREMSE, FESTLEGEN: FESTLEGEN };
 
     if (typeof window !== "undefined") { window.FATV = window.FATV || {}; window.FATV.steuerung = api; }
     if (knoten) module.exports = api;

@@ -116,7 +116,7 @@ test("Befund 7b: Fortsetzen – misslingt der Sprung zur gespeicherten Stelle, s
 
 test("Befund 8a: nach einem Wiedergabefehler ruft ein geplanter Sprung AVPlay nicht erneut auf", () => {
   const a = aufbau({ seek: "ok" }); bereit(a, 7000, 600);
-  a.st.taste("rechts", "down"); a.lauf(50); a.st.taste("rechts", "up");   // Sprung in 900 ms geplant
+  a.st.taste("rechts", "down"); a.lauf(50); a.st.taste("rechts", "up");   // Sprung in 500 ms geplant
   a.cb().fehler("PLAYER_ERROR");
   const n = a.log.length; a.lauf(5000);
   assert.strictEqual(a.st.status().zustand, "fehler"); assert.strictEqual(a.log.length, n, "keine weiteren AVPlay-Aufrufe");

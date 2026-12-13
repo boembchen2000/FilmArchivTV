@@ -4,10 +4,11 @@
     var knoten = typeof module !== "undefined" && module.exports;
 
     var SCHRITT = 2;            // Sekunden pro Antippen (Vorgabe: 1–3 s)
-    var VERZOEGERUNG = 500;     // ms, ab dann gilt die Taste als gehalten
-    // Stufen beim Halten: ab gehaltenMs gilt tempo (Sekunden Film pro Sekunde Halten)
-    var STUFEN = [{ ab: 500, tempo: 8, name: "×8" }, { ab: 1500, tempo: 20, name: "×20" }, { ab: 3000, tempo: 60, name: "×60" },
-                  { ab: 5000, tempo: 180, name: "×180" }, { ab: 8000, tempo: 480, name: "×480" }];
+    var VERZOEGERUNG = 400;     // ms, ab dann gilt die Taste als gehalten
+    // Stufen beim Halten: ab gehaltenMs gilt tempo (Sekunden Film pro Sekunde Halten).
+    // P-012: schneller – nach 2 s Halten ca. 66 s, nach 4 s ca. 7,9 min, nach 6 s ca. 25 min Film.
+    var STUFEN = [{ ab: 400, tempo: 20, name: "×20" }, { ab: 1200, tempo: 60, name: "×60" }, { ab: 2500, tempo: 250, name: "×250" },
+                  { ab: 4000, tempo: 520, name: "×520" }, { ab: 6000, tempo: 900, name: "×900" }];
 
     /** Strecke in Sekunden nach gehaltenMs Halten (einschließlich des ersten kleinen Schritts). Stetig und monoton. */
     function strecke(gehaltenMs) {
