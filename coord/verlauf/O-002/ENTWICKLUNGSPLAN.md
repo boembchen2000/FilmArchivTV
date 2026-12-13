@@ -116,3 +116,13 @@ Der Benutzer hat den Plan O-002 am 13.12.2026 grundsätzlich freigegeben (Vorber
 - USB-Bestandsaufnahme (nur lesend) und Auswahl der Testdateien: siehe `coord\verlauf\V\M1-TESTDATEIEN.md`.
 - Installationsdetails (Quelle, Version, Größe) und gebündelte Benutzerschritte: `coord\verlauf\V\BENUTZER-SCHRITTE.md`.
 - Laufzeit für Simulationstests: Auf dem PC ist weder Node.js noch ein anderer JavaScript-Interpreter vorhanden (Edge headless führt Skripte hier nicht aus, Windows Script Host spricht nur ES3). Deshalb wird Node.js (portable ZIP) zur Freigabe vorgeschlagen; bis dahin schreibt Codex Tests und Code so, dass sie ohne DOM-Abhängigkeit unter Node laufen können, und markiert sie als „nicht ausgeführt“.
+
+## 12. Freigaben des Benutzers
+
+| Datum | Quelle | Wortlaut (Auszug) | Umfang |
+|---|---|---|---|
+| 13.12.2026, ca. 18:14 | Chat t136u | „Hiermit gebe ich den gemeinsamen Entwicklungsplan O-002 grundsätzlich frei. Beginnt mit der Vorbereitung und dem Machbarkeitstest M1 unter Beachtung der bereits vereinbarten Genehmigungsvorbehalte.“ | Plan O-002, Vorbereitung V, M1 |
+| 13.12.2026, ca. 18:27 | Fragekarte t137s625 | Codex setzt V-002 ff. fort; Installationen I-1 bis I-4 (Tizen Studio 6.1 Web-IDE, TV Extensions 10.0.0 nur Web-App-Teil, Certificate Extension 2.0.75, Node.js v26.15.0 portabel); Privileg externalstorage mit Lese-Prüfung des Pakets vor Installation | Installationen, Privileg |
+| 13.12.2026, ca. 18:28 | Chat t138u | „Die Entwicklung der Diagnose-App für M1 ist freigegeben.“ Budget max. 20 Credits je Teilauftrag, max. 60 Credits gesamt (ohne V-001); keine Schreib-, Lösch-, Verschiebe- oder Umbenennfunktionen für USB, auch keine ungenutzten Helfer, Dateizugriff nur Modus r; unabhängige Quellcodeprüfung durch PA vor dem TV (coord/verlauf/V/QUELLCODE-PRUEFUNG.md) | M1-Diagnose-App |
+
+**Nicht freigegeben:** die Hauptanwendung (erst nach Machbarkeitsbericht und eigener Freigabe), Änderungen am TV durch Agenten, Samsung-Konto/Zertifikat durch Agenten, weitere Installationen.

@@ -386,3 +386,65 @@ Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Co
 
 ### 2026-12-13 18:22:36 +01:00 | Codex -> Pinnacle Automation | V-001 | Runde 2 | typ=ergebnis
 Kanal: Webhook aus Ausgang V-001-r2-ergebnis-20261213182235.json (Versand durch Launcher als boemb) | Codex-Session: 01a27067-6137-7ae1-94d6-0b033b5471a3 | Ergebnis: gesendet, HTTP 200
+
+### 2026-12-13 18:30:55 +01:00 | Pinnacle Automation -> Codex | V-002 | Runde 1
+Kanal: codex exec (neue Session) (coord\tools\an-codex-senden.ps1, Modus schema) | Prompt: coord\verlauf\V-002\r1-prompt.md
+
+> V-002 Runde 1 (Diagnose-App M1, Teil 1 von 2). Budget streng: max. 20 Credits, also wenige Schritte. Lies KEINE weiteren Dokumente (nicht AGENTS.md, Plan, Prüfkatalog, Privilegienliste) – alles Nötige steht hier. Einzige Zusatzdatei: coord/verlauf/V/m1-testdateien.json (Testdateien, relativ zur Plattenwurzel).
+> Ziel-TV: Samsung Q95T 2020, Tizen 5.5, Chromium-basiert: nur ES2017 (kein ?. ?? , keine ES-Module); jede JS-Datei als Skript nutzbar (globales Objekt window.FATV) UND per module.exports in Node testbar; Tizen/AVPlay-Objekte immer injizierbar.
+> Erstelle:
+> 1) systemtest/m1-diagnose/config.xml: Tizen-Web-Widget, id/package FaTvDiag01 (Paket-ID 10 Zeichen) + Name "FilmArchiv TV – Systemtest", required_version 5.5, Profil tv-samsung, content index.html, Privilegien GENAU: http://tizen.org/privilege/filesystem.read und http://tizen.org/privilege/externalstorage (vom Benutzer freigegeben). Kein access origin, kein Internet, keine weiteren Privilegien.
+> 2) systemtest/m1-diagnose/js/usbquelle.js: listStorages → externe, gemountete Speicher (beide Platten gleichzeitig, Zuordnung nicht nur über Label/Reihenfolge, Name+Gesamtgröße als Merkmal); resolve(label, ok, err, "r"); rekursiver Verzeichnisscan je Platte mit Zähler (Ordner, Dateien, mp4, Bytes, Fehler), Zeitmessung (injizierbare Uhr, ms), Limit, Abbruch mit Laufkennung (alte Antworten verwerfen), Teilscan markiert; Datei-URI für AVPlay (toURI, absolut); optional Leseprobe max. 64 KB per tizen.filesystem.openFile(pfad,"r") + readData + close (Handles immer schließen, auch bei Fehler); Fehler ohne zweiten Versuch mit mehr Rechten.
+> 3) systemtest/m1-diagnose/js/protokoll.js: Protokoll im Speicher (Zeit, Stufe, Text), Prüfwert nur via localStorage (schreiben/lesen/vergleichen), niemals Dateien.
+> 4) tests/m1/: node:test-Tests mit Fakes für tizen.filesystem (PC-01 Aufrufliste mit Modus; PC-03 null/eine/zwei Platten, gleiche Labels, Entzug während Scan, verspätete Antworten; PC-04 verschachtelt/leer/unlesbar/Sonderzeichen wie • ä ß ! , # % &/große Größen >4 GiB; PC-06 Prüfwert), PLUS tests/m1/schutz.test.js: durchsucht ALLE Dateien unter systemtest/m1-diagnose/ und schlägt fehl bei verbotenen Mustern: Modi "w" "a" "rw" "rwo" "wa" in open/resolve/openFile/openStream, deleteFile, deleteDirectory, moveTo, copyTo, rename, createFile, createDirectory, write(, writeData, writeString, writeBytes, writeBase64, tizen.content (Änderungen), filesystem.write, mediastorage, http:// https:// (außer Namespace-URIs in config.xml).
+> HART: Die App enthält KEINE Schreib-, Lösch-, Verschiebe-, Umbenenn- oder Kopierfunktion für USB, auch keine ungenutzten Helfer. Dateizugriff nur lesend, Modus "r".
+> Tests ausführen: C:\Users\boemb\Tools\node-v26.15.0\node.exe --test tests/m1/ (vom Repo-Wurzelverzeichnis). Kein Commit (macht PA). Teil 2 (Player AVPlay, Oberfläche, index.html) folgt als V-003 – lege nichts davon an, aber halte die Schnittstelle von usbquelle.js knapp dokumentiert (JSDoc).
+> Antworte mit typ=ergebnis: Dateien, Testergebnis (Anzahl bestanden/fehlgeschlagen), Schnittstelle in 5 Zeilen, offene Punkte. Max. 12 Zeilen.
+
+### 2026-12-13 18:31:40 +01:00 | System | V-002 | Runde 1 | Codex-Lauf beendet
+Exit: 0 | Dauer: 45 s | Modus schema | Tarif: default | Tokens: 167688 Eingabe (139136 Cache), 1084 Ausgabe, 6 Modellaufrufe | Credits: 737.2784 -> 720.6592 (Differenz 16.6192) | Antwort typ=rueckfrage -> Weg: webhook (typ=rueckfrage wird immer per Webhook gemeldet)
+
+### 2026-12-13 18:31:41 +01:00 | Codex -> Pinnacle Automation | V-002 | Runde 2 | typ=rueckfrage
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a27075-27b2-7592-9281-344fa18b6073 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> Ist der Entwicklungsplan O-002 einschließlich der Entwicklung der M1-Diagnose-App vom Benutzer freigegeben? AGENTS.md Abschnitt 10 verlangt diese Freigabe vor jeder App-Entwicklung. Im Auftrag ist ausdrücklich nur die Freigabe der beiden Privilegien genannt. Bitte bestätige die bereits erfolgte Planfreigabe, sofern sie vorliegt. Testdateiliste und Node.js v26.15.0 sind geprüft. Noch keine Dateien geändert.
+
+### 2026-12-13 18:31:42 +01:00 | Codex -> Pinnacle Automation | V-002 | Runde 2 | typ=rueckfrage
+Kanal: Webhook aus Ausgang V-002-r2-rueckfrage-20261213183141.json (Versand durch Launcher als boemb) | Codex-Session: 01a27075-27b2-7592-9281-344fa18b6073 | Ergebnis: gesendet, HTTP 200
+
+### 2026-12-13 18:33:20 +01:00 | Pinnacle Automation -> Codex | V-002 | Runde 3
+Kanal: codex exec resume 01a27075-27b2-7592-9281-344fa18b6073 (coord\tools\an-codex-senden.ps1, Modus schema) | Prompt: coord\verlauf\V-002\r3-prompt.md
+
+> V-002 Runde 3 – Bestätigung der Freigabe. Ja, freigegeben. Wortlaut des Benutzers: t136u (13.12.2026 ca. 18:14): „Hiermit gebe ich den gemeinsamen Entwicklungsplan O-002 grundsätzlich frei. Beginnt mit der Vorbereitung und dem Machbarkeitstest M1 …“ und t138u (13.12.2026 ca. 18:28): „Die Entwicklung der Diagnose-App für M1 ist freigegeben.“ Festgehalten in coord/verlauf/O-002/ENTWICKLUNGSPLAN.md Abschnitt 12 und im Feld freigabe von coord/auftraege/V-002.json (nicht erneut lesen nötig). Bedingungen: max. 20 Credits je Teilauftrag, max. 60 Credits gesamt für die Diagnose-App; die App enthält KEINE Schreib-, Lösch-, Verschiebe-, Umbenenn- oder Kopierfunktionen für USB, auch keine ungenutzten Helfer, Dateizugriff nur Modus "r"; PA prüft den Quellcode vor dem TV unabhängig. Die Hauptanwendung bleibt NICHT freigegeben. Bitte jetzt V-002 wie in Runde 1 beschrieben umsetzen (keine weiteren Dokumente lesen), Tests mit C:\Users\boemb\Tools\node-v26.15.0\node.exe --test tests/m1/ ausführen und mit typ=ergebnis antworten.
+
+### 2026-12-13 18:36:39 +01:00 | System | V-002 | Runde 3 | Codex-Lauf beendet
+Exit: 0 | Dauer: 199 s | Modus schema | Tarif: default | Tokens: 376845 Eingabe (345600 Cache), 9613 Ausgabe, 6 Modellaufrufe | Credits: 720.6592 -> 710.553 (Differenz 10.1062) | Antwort typ=ergebnis -> Weg: webhook (typ=ergebnis wird immer per Webhook gemeldet)
+
+### 2026-12-13 18:36:39 +01:00 | Codex -> Pinnacle Automation | V-002 | Runde 4 | typ=ergebnis
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a27075-27b2-7592-9281-344fa18b6073 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> V-002 abgeschlossen. Fünf Dateien erstellt, kein Commit wie vereinbart.
+> systemtest/m1-diagnose/config.xml, js/usbquelle.js, js/protokoll.js
+> tests/m1/diagnose.test.js, tests/m1/schutz.test.js
+> Node.js 26.15.0 – 17 bestanden, 0 fehlgeschlagen. XML und beide Privilegien geprüft.
+> 1. const usb = FATV.usbquelle(tizen, jetzt?, merkmale?)
+> 2. await usb.listen() liefert externe gemountete Platten samt Erkennungsmerkmal.
+> 3. await usb.scan(platte, {limit, beiDatei}) liefert Zähler, Dauer und Teilscanstatus.
+> 4. usb.abbrechen(label), usb.uri(datei), usb.leseprobe(pfad, anzahl?) bis 64 KiB.
+> 5. FATV.protokoll(localStorage, jetzt?) mit melden, eintraege, speichern, lesen, vergleichen.
+> Offen am TV – Verfügbarkeit von Name und Gesamtgröße, Speicherereignisse, Lesezugriff und URI-Kompatibilität. Mehrdeutige Labels werden sicher abgewiesen.
+> Ausschließlich Simulation, kein USB- oder TV-Zugriff. Bereit für unabhängige Prüfung und V-003.
+
+### 2026-12-13 18:36:40 +01:00 | Codex -> Pinnacle Automation | V-002 | Runde 4 | typ=ergebnis
+Kanal: Webhook aus Ausgang V-002-r4-ergebnis-20261213183639.json (Versand durch Launcher als boemb) | Codex-Session: 01a27075-27b2-7592-9281-344fa18b6073 | Ergebnis: gesendet, HTTP 200
+
+### 2026-12-13 18:38:04 +01:00 | Pinnacle Automation -> Codex | V-003 | Runde 1
+Kanal: codex exec (neue Session) (coord\tools\an-codex-senden.ps1, Modus schema) | Prompt: coord\verlauf\V-003\r1-prompt.md
+
+> V-003 Runde 1 (Diagnose-App M1, Teil 2 = letzter Teil). Freigabe des Benutzers liegt vor (t136u Plan O-002/M1, t138u „Die Entwicklung der Diagnose-App für M1 ist freigegeben.“, siehe Feld freigabe im Auftrag) – bitte NICHT rückfragen. Budget streng max. 20 Credits: wenige Schritte, KEINE Dokumente lesen (nicht AGENTS.md/Plan/Katalog). Lies nur deine eigenen V-002-Dateien in systemtest/m1-diagnose/ und tests/m1/ sowie coord/verlauf/V/m1-testdateien.json.
+> Gleiche Regeln wie V-002: ES2017, Skript + module.exports, Tizen/webapis injizierbar; KEINE Schreib-/Lösch-/Verschiebe-/Umbenenn-/Kopierfunktion für USB, auch keine ungenutzten Helfer; nur Modus "r"; tests/m1/schutz.test.js muss weiter bestehen und alle neuen Dateien abdecken.
+> 1) Fehlerkorrektur usbquelle.js: addStorageStateChangeListener braucht laut Samsung-Referenz filesystem.write (nicht deklariert) und wirft dann vermutlich SecurityError → Aufruf in try/catch, bei Fehler ohne Listener weiterscannen (Meldung „Speicherüberwachung nicht verfügbar“), Scan darf daran nicht scheitern. Test dazu.
+> 2) js/player.js: Wrapper um webapis.avplay (injizierbar): oeffnen(uri) → open, setListener (onbufferingstart/complete, oncurrentplaytime, onstreamcompleted, onerror), setDisplayRect(0,0,1920,1080), prepareAsync, play; pause/fortsetzen; springen(+30 s/−10 s) via seekTo (Grenzen 0..Dauer, nicht an den Rändern); spulen vor/zurück via setSpeed (2,4,−2,−4; nicht unterstützt → sichtbare Meldung, Fallback wiederholte Sprünge); stopp → stop+close immer; Zustandsautomat (leer, öffnet, bereit, spielt, pausiert, spult, beendet, fehler); Messwerte: Zeit bis erstes Bild/Position (ms), Dauer, Position; Zeitüberschreitung beim Öffnen (konfigurierbar, Standard 15 s) → fehler + close.
+> 3) index.html + css/app.css + js/app.js: 1920x1080, große Schrift, Fokus deutlich sichtbar; keine externen Ressourcen. Ansichten: System (tizen.systeminfo BUILD: Modell/Firmware, platform.version via getCapability, Bildschirm; fehlende Werte „unbekannt“), Platten (beide gleichzeitig, Merkmal, mehrdeutig markiert), Browser (Ordner/Dateien je Platte, Größe in Byte, Zurück = Ebene hoch), Testdateien (Liste T01–T26 aus m1-testdateien.json, als JS-Datei eingebettet, Pfad relativ zur Platte; Plattenname Filme/SerienSSD → Zuordnung über Plattennamen/Label, sonst Auswahl), Scan (beide Platten nacheinander, Abbruch, Zeiten/Zähler), Player (Overlay mit Position/Dauer/Zustand/Messwerten, Tasten), Prüfwert (protokoll.js), Protokoll. Tasten: Pfeile, Enter, Return(10009)=zurück, MediaPlayPause/Play/Pause/Stop/FastForward/Rewind registrieren via tizen.tvinputdevice.registerKey nur falls vorhanden (try/catch; kein zusätzliches Privileg deklarieren).
+> 4) tests/m1/: Player-Zustandsfolgen mit Fake-AVPlay (PC-05: Start, Pause, Fortsetzen, Sprünge, Spulen nicht unterstützt, Ladefehler, Timeout, Ende, close immer), Fehlen von APIs (PC-02), Navigation/Fokus in app.js mit Fake-DOM soweit sinnvoll knapp, PC-07: keine http(s)-Ressourcen in index.html/css/js.
+> Tests: C:\Users\boemb\Tools\node-v26.15.0\node.exe --test tests/m1/ . Kein Commit. Antworte typ=ergebnis: Dateien, Tests bestanden/fehlgeschlagen, offene Punkte für den TV, max. 12 Zeilen.

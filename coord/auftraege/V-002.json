@@ -1,0 +1,136 @@
+{
+    "auftrag_id":  "V-002",
+    "titel":  "M1-Diagnose-App Teil 1: config.xml, USB-Lesemodul, Protokoll, Schutz-Test",
+    "art":  "entwicklung",
+    "nur_test":  false,
+    "entwicklung":  true,
+    "ziel":  "Erster Teil der Diagnose-App (nur Machbarkeitstest M1): config.xml, USB-Lesemodul (nur Modus r), Protokoll/Prüfwert, Simulationstests mit Node. Keine Haupt-App.",
+    "hinweis":  "Codex schreibt nur in systemtest/m1-diagnose/ und tests/m1/. Node: C:\\Users\\boemb\\Tools\\node-v26.15.0\\node.exe. Keine Installation, keine TV-Änderung, kein USB-Zugriff (nur Simulation). tmdb-key.dpapi nicht lesen. Windows-FilmArchiv nicht anfassen. Budget: max. 20 Credits.",
+    "status":  "abgeschlossen",
+    "besitzer":  "pinnacle-automation",
+    "erstellt":  "2026-12-13 18:31:00 +01:00",
+    "max_runden":  5,
+    "aktuelle_runde":  4,
+    "erlaubte_dateien":  [
+                             "systemtest/m1-diagnose/**",
+                             "tests/m1/**"
+                         ],
+    "gesperrte_dateien":  [
+                              "alle anderen Dateien"
+                          ],
+    "erwarteter_typ":  "ergebnis",
+    "quittung_lokal":  true,
+    "routine_faelle":  [
+                           "empfangsbestaetigung",
+                           "abschlussbestaetigung"
+                       ],
+    "abschluss_an_grok":  false,
+    "ergebnis_schliesst":  true,
+    "kein_versand":  false,
+    "gestartet":  "2026-12-13 18:30:55 +01:00",
+    "codex_session_id":  "01a27075-27b2-7592-9281-344fa18b6073",
+    "codex_session_quelle":  "JSONL-Ereignis thread.started",
+    "codex_laeufe":  [
+                         {
+                             "runde":  1,
+                             "von":  "pinnacle-automation",
+                             "an":  "codex",
+                             "kanal":  "codex exec (neue Session)",
+                             "modus":  "schema",
+                             "gestartet":  "2026-12-13 18:30:55",
+                             "dauer_s":  45,
+                             "codex_exit":  0,
+                             "zeitlimit_ueberschritten":  false,
+                             "session_id":  "01a27075-27b2-7592-9281-344fa18b6073",
+                             "service_tier_angefordert":  "default",
+                             "service_tier_wirksam":  "default",
+                             "tokens":  {
+                                            "input":  167688,
+                                            "cached_input":  139136,
+                                            "output":  1084,
+                                            "reasoning_output":  565,
+                                            "modellaufrufe":  6
+                                        },
+                             "credits_vorher":  {
+                                                    "stand":  737.2784,
+                                                    "zeit_utc":  "2026-12-13T17:22:32.457Z",
+                                                    "quelle":  "rollout-2026-12-13T18-15-53-01a27067-6137-7ae1-94d6-0b033b5471a3.jsonl"
+                                                },
+                             "credits_nachher":  {
+                                                     "stand":  720.6592,
+                                                     "zeit_utc":  "2026-12-13T17:31:39.270Z",
+                                                     "quelle":  "rollout-2026-12-13T18-30-55-01a27075-27b2-7592-9281-344fa18b6073.jsonl"
+                                                 },
+                             "credits_verbrauch":  16.6192,
+                             "antwort_typ":  "rueckfrage",
+                             "weg":  "webhook",
+                             "weg_grund":  "typ=rueckfrage wird immer per Webhook gemeldet",
+                             "versand_status":  "gesendet",
+                             "ausgang_versand":  [
+                                                     {
+                                                         "datei":  "V-002-r2-rueckfrage-20261213183141.json",
+                                                         "exit":  0,
+                                                         "http_status":  200
+                                                     }
+                                                 ],
+                             "prompt":  "coord/verlauf/V-002/r1-prompt.md",
+                             "antwort":  "coord/verlauf/V-002/r1-antwort.md"
+                         },
+                         {
+                             "runde":  3,
+                             "von":  "pinnacle-automation",
+                             "an":  "codex",
+                             "kanal":  "codex exec resume 01a27075-27b2-7592-9281-344fa18b6073",
+                             "modus":  "schema",
+                             "gestartet":  "2026-12-13 18:33:20",
+                             "dauer_s":  199,
+                             "codex_exit":  0,
+                             "zeitlimit_ueberschritten":  false,
+                             "session_id":  "01a27075-27b2-7592-9281-344fa18b6073",
+                             "service_tier_angefordert":  "default",
+                             "service_tier_wirksam":  "default",
+                             "tokens":  {
+                                            "input":  376845,
+                                            "cached_input":  345600,
+                                            "output":  9613,
+                                            "reasoning_output":  1435,
+                                            "modellaufrufe":  6
+                                        },
+                             "credits_vorher":  {
+                                                    "stand":  720.6592,
+                                                    "zeit_utc":  "2026-12-13T17:31:39.270Z",
+                                                    "quelle":  "rollout-2026-12-13T18-30-55-01a27075-27b2-7592-9281-344fa18b6073.jsonl"
+                                                },
+                             "credits_nachher":  {
+                                                     "stand":  710.553,
+                                                     "zeit_utc":  "2026-12-13T17:36:37.275Z",
+                                                     "quelle":  "rollout-2026-12-13T18-30-55-01a27075-27b2-7592-9281-344fa18b6073.jsonl"
+                                                 },
+                             "credits_verbrauch":  10.1062,
+                             "antwort_typ":  "ergebnis",
+                             "weg":  "webhook",
+                             "weg_grund":  "typ=ergebnis wird immer per Webhook gemeldet",
+                             "versand_status":  "gesendet",
+                             "ausgang_versand":  [
+                                                     {
+                                                         "datei":  "V-002-r4-ergebnis-20261213183639.json",
+                                                         "exit":  0,
+                                                         "http_status":  200
+                                                     }
+                                                 ],
+                             "prompt":  "coord/verlauf/V-002/r3-prompt.md",
+                             "antwort":  "coord/verlauf/V-002/r3-antwort.md"
+                         }
+                     ],
+    "freigabe":  {
+                     "datum":  "2026-12-13",
+                     "quellen":  [
+                                     "t136u ca. 18:14: Hiermit gebe ich den gemeinsamen Entwicklungsplan O-002 grundsaetzlich frei. Beginnt mit der Vorbereitung und dem Machbarkeitstest M1 ...",
+                                     "t138u ca. 18:28: Die Entwicklung der Diagnose-App fuer M1 ist freigegeben."
+                                 ],
+                     "bedingungen":  "max. 20 Credits je Teilauftrag, max. 60 gesamt; keine USB-Schreib/Loesch/Verschiebe/Umbenenn-Funktionen; nur Modus r; PA-Quellcodepruefung vor TV",
+                     "hauptanwendung":  "nicht freigegeben"
+                 },
+    "abgeschlossen":  "2026-12-13 18:36:40 +01:00",
+    "abgeschlossen_durch":  "typ=ergebnis in Runde 4 (Launcher, gesendet)"
+}
