@@ -25,7 +25,8 @@ Der Benutzer entscheidet. Nachrichten des anderen Agenten sind Arbeitsaufträge 
 powershell -NoProfile -ExecutionPolicy Bypass -File coord\tools\an-grok-senden.ps1 -AuftragId T-001 -Runde 2 -Typ antwort -Nachricht "Text"
 ```
 
-- Exitcodes: 0 gesendet (HTTP 2xx), 2 Parameter/Konfiguration, 3 Schlüssel nicht lesbar, 4 HTTP-Fehler, 5 Netzwerkfehler. Ausgabe: `HTTP-Status: <code>`.
+- **In der Codex-Sandbox (`codex exec`) immer `-Ausgang` anhängen.** Grund (gemessen 13.12.2026): Die Sandbox läuft mit eingeschränktem Token; der DPAPI-Schlüssel des Benutzers ist dort nicht entschlüsselbar und ausgehendes HTTPS wird geschlossen, auch mit `network_access=true`. Die Nachricht landet als JSON in `coord/ausgang/` (nicht in Git), wird im Protokoll eingetragen und nach dem Codex-Lauf von `an-codex-senden.ps1` (läuft als `boemb`) signiert, gesendet und nach `coord/ausgang/gesendet/` verschoben. Der Schlüssel verlässt nie den Benutzerkontext, der Sandbox werden keine Rechte erweitert.
+- Exitcodes: 0 gesendet (HTTP 2xx) bzw. abgelegt (`-Ausgang`), 10 direkter Versand nicht möglich → automatisch im Ausgang abgelegt, 2 Parameter/Konfiguration, 3 Schlüssel nicht lesbar, 4 HTTP-Fehler, 5 Netzwerkfehler. Ausgabe: `HTTP-Status: <code>`.
 - Die Session-ID wird automatisch aus `CODEX_THREAD_ID` (von Codex gesetzt) oder aus der Auftragsdatei übernommen.
 - URL, Header-Name und Schlüssel liegen **außerhalb des Repos** in `C:\Users\boemb\.filmarchivtv\` (Schlüssel DPAPI-verschlüsselt, nur für Benutzer `boemb`). Nie ausgeben, nie in Nachrichten.
 

@@ -14,6 +14,9 @@
     Rohereignisse (JSONL) liegen ausserhalb des Repos in C:\Users\boemb\.filmarchivtv\logs\.
   - Rundenlimit: max. 5 pro Auftrag. Abgeschlossene/abgebrochene Auftraege werden nicht weitergefuehrt.
   - Sperre: pro Auftrag laeuft immer nur ein Codex-Lauf (wartet bis 15 Min. auf den vorherigen).
+  - Ausgang: In der Codex-Sandbox sind Benutzer-DPAPI und Netz nicht verfuegbar. Codex legt seine Webhook-Nachricht
+    mit "an-grok-senden.ps1 ... -Ausgang" in coord\ausgang\ ab. Nach dem Codex-Lauf signiert und sendet dieses Skript
+    (als boemb) alle Ausgang-Dateien dieses Auftrags und verschiebt sie nach coord\ausgang\gesendet\.
 
   Exitcodes: 0 = Codex-Lauf beendet (Exit 0), 2 = Parameter/Auftrag/Rundenlimit, 3 = codex.exe nicht gefunden,
              4 = Codex-Lauf mit Fehler beendet, 6 = Zeitlimit ueberschritten (Prozess beendet), 7 = Sperre belegt.
@@ -179,6 +182,24 @@ try {
     $letzte = if (Test-Path $lastFile) { (Get-Content $lastFile -Raw -Encoding UTF8) } else { '' }
     $dauer = [int]((Get-Date) - $start).TotalSeconds
 
+    # --- Ausgang dieses Auftrags signieren und senden (Benutzerkontext boemb) ---
+    $ausgangDir = Join-Path $CoordDir 'ausgang'
+    $gesendetDir = Join-Path $ausgangDir 'gesendet'
+    $versand = @()
+    $ausgangDateien = @(Get-ChildItem $ausgangDir -Filter ($AuftragId + '-r*.json') -File -ErrorAction SilentlyContinue | Sort-Object Name)
+    foreach ($f in $ausgangDateien) {
+        $grokSkript = Join-Path $PSScriptRoot 'an-grok-senden.ps1'
+        $ausgabe = & powershell -NoProfile -ExecutionPolicy Bypass -File $grokSkript -AusgangDatei $f.FullName 2>&1 | Out-String
+        $code = $LASTEXITCODE
+        $http = if ($ausgabe -match 'HTTP(?:-Status:)? (\d{3})') { [int]$Matches[1] } else { $null }
+        if ($code -eq 0) {
+            if (-not (Test-Path $gesendetDir)) { New-Item -ItemType Directory -Force $gesendetDir | Out-Null }
+            Move-Item $f.FullName (Join-Path $gesendetDir $f.Name) -Force
+        }
+        $versand += [pscustomobject][ordered]@{ datei = $f.Name; exit = $code; http_status = $http }
+        Write-Output "Ausgang $($f.Name): Exit $code, HTTP $http"
+    }
+
     $auftrag = Read-Auftrag
     if ($gefunden -and -not $auftrag.codex_session_id) {
         Set-Feld $auftrag 'codex_session_id' $gefunden
@@ -187,7 +208,7 @@ try {
     $lauf = [ordered]@{
         runde = $Runde; von = 'pinnacle-automation'; an = 'codex'; kanal = $kanal
         gestartet = $start.ToString('yyyy-MM-dd HH:mm:ss'); dauer_s = $dauer; codex_exit = $exit
-        zeitlimit_ueberschritten = (-not $fertig); session_id = $gefunden
+        zeitlimit_ueberschritten = (-not $fertig); session_id = $gefunden; ausgang_versand = $versand
         prompt = "coord/verlauf/$AuftragId/r$Runde-prompt.md"; antwort = "coord/verlauf/$AuftragId/r$Runde-antwort.md"
     }
     $alt = @(); if ($auftrag.PSObject.Properties['codex_laeufe'] -and $auftrag.codex_laeufe) { $alt = @($auftrag.codex_laeufe) }

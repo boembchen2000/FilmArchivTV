@@ -41,3 +41,6 @@ tmp/
 .idea/
 Thumbs.db
 desktop.ini
+
+# Codex-Ausgang (transient, Inhalt steht in coord/PROTOKOLL.md)
+coord/ausgang/
