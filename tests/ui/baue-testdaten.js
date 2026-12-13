@@ -38,5 +38,13 @@ const verlauf = [
   { schluessel: "serien-test|Z/Zoo/Staffel 2/Zoo (2 x 2) - Blutregen.mp4", position: 1394, dauer: 2411.8, zeit: jetzt },
   { schluessel: "filme-test|Abenteuer/Das Vermächtnis des geheimen Buches.mp4", position: 1872, dauer: 7166.9, zeit: jetzt - 3600e3 },
   { schluessel: "serien-test|Z/Zoo/Staffel 2/Zoo (2 x 1) - Der Tag der Bestie.mp4", position: 2400, dauer: 2413.6, zeit: jetzt - 7200e3 }];
-fs.writeFileSync(path.join(__dirname, "testdaten.js"), "/* erzeugt von baue-testdaten.js – echte Pfade (Stichprobe), Bilder aus dem Entwurf M2 */\nwindow.FATV_TESTDATEN = " + JSON.stringify({ cache, verlauf }) + ";\n");
+const liste = [
+  { schluessel: "filme-test|Abenteuer/Das Vermächtnis des geheimen Buches.mp4", art: "film", titel: "Das Vermächtnis des geheimen Buches", zeit: jetzt - 1000 },
+  { schluessel: "serien-test|Zoo", art: "serie", titel: "Zoo", zeit: jetzt - 2000 },
+  { schluessel: "filme-test|NEU/Wicked_ Teil 2.mp4", art: "film", titel: "Wicked: Teil 2", zeit: jetzt - 3000 },
+  { schluessel: "filme-test|Abenteuer/Der Medicus.mp4", art: "film", titel: "Der Medicus", zeit: jetzt - 4000 },
+  { schluessel: "serien-test|American Gods", art: "serie", titel: "American Gods", zeit: jetzt - 5000 },
+  { schluessel: "filme-test|SciFi/Bright.mp4", art: "film", titel: "Bright", zeit: jetzt - 6000 },
+  { schluessel: "serien-test|Blindspot", art: "serie", titel: "Blindspot", zeit: jetzt - 7000 }].map((e) => e.art === "serie" ? Object.assign(e, { schluessel: "serie|" + e.schluessel }) : e);
+fs.writeFileSync(path.join(__dirname, "testdaten.js"), "/* erzeugt von baue-testdaten.js – echte Pfade (Stichprobe), Bilder aus dem Entwurf M2 */\nwindow.FATV_TESTDATEN = " + JSON.stringify({ cache, verlauf, liste }) + ";\n");
 console.log("filme", filme.length, "folgen", serien.length);

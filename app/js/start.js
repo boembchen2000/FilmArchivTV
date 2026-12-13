@@ -4,7 +4,6 @@
     var F = window.FATV;
     var wurzel = document.getElementById("app");
     if (typeof tizen === "undefined") { if (!window.FATV_VORSCHAU) wurzel.textContent = "Kein Tizen-Gerät – bitte tests/ui/vorschau.html verwenden."; return; }
-    var VERLAUF = "wgt-private/verlauf-v1.json";
     var sp = F.speicher(tizen.filesystem), tq = F.tizenquelle(tizen.filesystem);
     var uri = function (p) { try { return tizen.filesystem.toURI(p); } catch (e) { return null; } };
     var platten = null; // [{label, id, art}] nach der Erkennung
@@ -27,15 +26,19 @@
         });
     }
 
-    function modell() { return F.modell.baue(F.katalog.laden(sp), sp.leseJson(VERLAUF) || [], uri); }
-    var ui = F.oberflaeche(wurzel, modell(), {
+    // Verlauf/Positionen und Meine Liste: nur wgt-private, atomar, robust gegen kaputte Dateien (kern/nutzerdaten.js)
+    var nd = F.nutzerdaten.nutzerdaten(sp), daten = nd.laden();
+    function modell(verlauf) { return F.modell.baue(F.katalog.laden(sp), verlauf, uri); }
+    var ui = F.oberflaeche(wurzel, modell(daten.verlauf), {
+        liste: daten.liste,
+        verlaufGeaendert: function (v) { nd.speichereVerlauf(v); },
+        listeGeaendert: function (l) { nd.speichereListe(l); },
         beenden: function () { tizen.application.getCurrentApplication().exit(); },
         playerQuelle: { backend: function () { return F.avplay(window.webapis); }, uri: dateiUri }
     });
     F.einlesen.einlesen(tq, sp, { fortschritt: ui.einlesestatus, verkleinern: F.bilder.verkleinern, zuordnung: function (z) { platten = z; } }).then(function () {
         ui.einlesestatus("");
-        var v = ui.modell.verlauf;           // Verlauf dieser Sitzung behalten (Sichern folgt in Schritt 4)
-        var m = modell(); m.verlauf = v;
-        ui.neuesModell(m);
+        ui.neuesModell(modell(ui.modell.verlauf));
     }, function (f) { ui.einlesestatus("Einlesen fehlgeschlagen: " + (f && f.message || f)); });
+    if (daten.meldungen.length) ui.meldung("Gespeicherte Daten waren teilweise beschädigt – Sicherung in wgt-private/defekt, Rest übernommen.");
 }());

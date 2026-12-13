@@ -127,3 +127,16 @@ html.player-aktiv .screen > :not(.player) { visibility: hidden; }
 .player.hat-fehler .p-fehler { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; background: rgba(11,11,14,.94); }
 .player.hat-fehler .p-unten, .player.hat-fehler .p-mitte { display: none; }
 .p-datei { font-size: 22px; color: #9a9aa5; word-break: break-all; }
+
+/* ---------- Suche & Meine Liste (Schritt 4) ---------- */
+.suchfeld { width: 100%; height: 76px; border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: #17171c; color: #fff; font: 700 34px "Inter", Arial, sans-serif; padding: 0 24px; outline: none; }
+.suchfeld:focus { border-color: #F2B33D; box-shadow: 0 0 0 4px rgba(242,179,61,.35); }
+.suchfeld::placeholder { color: #6f6f7a; font-weight: 500; }
+.taste { position: absolute; height: 74px; border-radius: 10px; background: #1e1e24; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 700; color: #e9e9ee; }
+.taste.breit { font-size: 22px; font-weight: 600; }
+.taste.f { background: #fff; color: #0b0b0e; transform: scale(1.06); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.such-hinweis { font-size: 28px; color: #a9a9b3; line-height: 1.5; margin-top: 18px; max-width: 860px; }
+.such-reihe { margin-bottom: 26px; }
+.such-reihe .poster { width: 186px; height: 279px; }
+.such-reihe .reihe { gap: 24px; padding: 14px 18px; }
+.such-reihe .rowlabel { padding-left: 18px; }

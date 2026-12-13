@@ -68,7 +68,12 @@
         });
         function sichtbar() { st.sichtbarkeit(!document.hidden); }
         document.addEventListener("visibilitychange", sichtbar);
-        uhr = setInterval(function () { st.tick(Date.now()); }, 100);
+        var letzterStand = Date.now();
+        uhr = setInterval(function () {
+            st.tick(Date.now());
+            var s = st.status();
+            if (s.zustand === "spielt" && Date.now() - letzterStand > 30000 && app.playerZwischenstand) { letzterStand = Date.now(); app.playerZwischenstand(eintrag, s.position, s.dauer); }
+        }, 100);
         function schliessen() {
             if (!offen) return; offen = false;
             clearInterval(uhr); clearTimeout(ausblenden);

@@ -75,15 +75,20 @@
             if (!optionen.playerQuelle) { app.meldung("Wiedergabe ist in dieser Vorschau nicht verfügbar."); return; }
             player = F.playeransicht.oeffne(app, wurzel.querySelector(".screen"), eintrag, position || 0, optionen.playerQuelle);
         };
-        /** Nach dem Player: Verlauf (vorerst nur im Speicher, Sichern folgt in Schritt 4) und Ansicht auffrischen. */
+        /** Position merken und dauerhaft sichern (wgt-private, über optionen.verlaufGeaendert). */
+        function merkePosition(eintrag, position, dauer) {
+            var d = F.playeransicht.dateiVon(eintrag);
+            if (!d || !d.schluessel || !(position > 0)) return;
+            app.modell.verlauf = app.modell.verlauf.filter(function (v) { return v.schluessel !== d.schluessel; });
+            app.modell.verlauf.unshift({ schluessel: d.schluessel, position: position, dauer: dauer || d.dauer || 0, zeit: Date.now() });
+            if (optionen.verlaufGeaendert) optionen.verlaufGeaendert(app.modell.verlauf);
+        }
+        /** Während der Wiedergabe regelmäßig sichern (Schutz bei Stromausfall/hartem Ausschalten). */
+        app.playerZwischenstand = function (eintrag, position, dauer) { merkePosition(eintrag, position, dauer); };
+        /** Nach dem Player: Position sichern und Ansicht auffrischen – nie automatisch weiterspielen. */
         app.playerBeendet = function (eintrag, position, dauer, grund) {
             player = null;
-            var d = F.playeransicht.dateiVon(eintrag);
-            if (d && d.schluessel && position > 0) {
-                app.modell.verlauf = app.modell.verlauf.filter(function (v) { return v.schluessel !== d.schluessel; });
-                app.modell.verlauf.unshift({ schluessel: d.schluessel, position: position, dauer: dauer || d.dauer || 0, zeit: Date.now() });
-                if (optionen.verlaufGeaendert) optionen.verlaufGeaendert(app.modell.verlauf);
-            }
+            merkePosition(eintrag, position, dauer);
             zeichne();
             if (grund === "tv-aus") app.meldung("Wiedergabe beendet. Mit OK auf „Fortsetzen“ geht es an derselben Stelle weiter.");
         };
@@ -93,6 +98,19 @@
             wurzel.querySelector(".screen").appendChild(d);
             clearTimeout(meldungUhr); meldungUhr = setTimeout(function () { if (d.parentNode) d.remove(); }, 3500);
         };
+        /* ---------- Meine Liste ---------- */
+        app.meineListe = (optionen.liste || []).slice();
+        app.inListe = function (schluessel) { return app.meineListe.some(function (e) { return e.schluessel === schluessel; }); };
+        /** umschalteListe({ schluessel, art: "film"|"serie", titel }) -> true, wenn danach in der Liste */
+        app.umschalteListe = function (e) {
+            var drin = app.inListe(e.schluessel);
+            if (drin) app.meineListe = app.meineListe.filter(function (x) { return x.schluessel !== e.schluessel; });
+            else app.meineListe.unshift({ schluessel: e.schluessel, art: e.art, titel: e.titel, zeit: Date.now() });
+            if (optionen.listeGeaendert) optionen.listeGeaendert(app.meineListe);
+            app.meldung(drin ? "Aus „Meine Liste“ entfernt." : "Zu „Meine Liste“ hinzugefügt.");
+            return !drin;
+        };
+        app.sucheText = "";
         app.einlesestatus = function (text) { var e = document.getElementById("einlesestatus"); if (e) e.textContent = text || ""; };
         app.neuesModell = function (m) { app.modell = m; stapel.forEach(function (e) { e.fokus = null; }); stapel = [stapel[0]]; zeichne(); };
 
@@ -138,6 +156,12 @@
         };
 
         document.addEventListener("keydown", function (ev) {
+            var aktiv = document.activeElement;
+            if (aktiv && aktiv.tagName === "INPUT") {
+                // TV-Bildschirmtastatur (IME) offen: Pfeile gehören der Tastatur; Fertig 65376, Abbrechen 65385, Zurück, Enter schließen sie
+                if ([65376, 65385, 10009, 13, 27].indexOf(ev.keyCode) >= 0) { ev.preventDefault(); aktiv.blur(); if (ansicht && ansicht.imeFertig) ansicht.imeFertig(); }
+                return;
+            }
             if (app.taste(F.fokus.TASTEN[ev.keyCode], "down")) ev.preventDefault();
         });
         document.addEventListener("keyup", function (ev) {

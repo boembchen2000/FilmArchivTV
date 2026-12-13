@@ -1,4 +1,4 @@
-/* FilmArchiv TV – Ansichten (Startseite, Filme, Filmdetails, Serien A–Z, Serie/Staffeln, Folgen, Platzhalter).
+/* FilmArchiv TV – Ansichten (Startseite, Filme, Filmdetails, Serien A–Z, Serie/Staffeln, Folgen, Suche, Meine Liste).
  * Jede Ansicht liefert: html, laengen() (fokussierbare Elemente je Zeile), modus, aktion(z,s), optional nachFokus/taste/start. */
 (function () {
     "use strict";
@@ -157,7 +157,7 @@
         var knoepfe = v ? [{ t: '<span class="ico">▶</span>Fortsetzen ab ' + fm.zeit(v.position), a: function () { app.abspielen({ art: "film", film: f }, v.position); } },
                            { t: '<span class="ico">↺</span>Von vorn', a: function () { app.abspielen({ art: "film", film: f }, 0); } }]
                         : [{ t: '<span class="ico">▶</span>Abspielen', a: function () { app.abspielen({ art: "film", film: f }, 0); } }];
-        knoepfe.push({ t: '<span class="ico">＋</span>Meine Liste', a: function () { app.meldung("„Meine Liste“ folgt im nächsten Ausbauschritt."); } });
+        knoepfe.push(listenKnopf(app, { schluessel: f.schluessel, art: "film", titel: f.titel }, knoepfe.length));
         knoepfe.push({ t: '<span class="ico">ⓘ</span>Technik', a: function () { var t = document.getElementById("technik"); t.style.display = t.style.display === "none" ? "block" : "none"; } });
         var vid = f.video || {};
         var tags = [fm.dauer(f.dauer), fm.format(f.video) && '<span class="tag">' + h(fm.format(f.video)) + (vid.seitenverhaeltnis >= 2.2 ? " Kinoformat" : "") + "</span>",
@@ -213,7 +213,7 @@
         var knoepfe = [];
         if (letzte) knoepfe.push({ t: '<span class="ico">▶</span>Fortsetzen: S' + letzte.e.staffel.staffel + " · F" + letzte.e.folge.folge, a: function () { app.abspielen(letzte.e, letzte.v.position); } });
         else if (erste) knoepfe.push({ t: '<span class="ico">▶</span>Abspielen: S' + erste.staffel.staffel + " · F" + erste.folge.folge, a: function () { app.abspielen(erste, 0); } });
-        knoepfe.push({ t: '<span class="ico">＋</span>Meine Liste', a: function () { app.meldung("„Meine Liste“ folgt im nächsten Ausbauschritt."); } });
+        knoepfe.push(listenKnopf(app, { schluessel: serienSchluessel(se), art: "serie", titel: se.name }, knoepfe.length));
         var karten = se.staffeln.map(function (st, i) {
             var nums = st.folgen.map(function (f) { return f.folge; });
             var luecke = nums.length && nums[nums.length - 1] !== nums.length;
@@ -308,9 +308,150 @@
         return ansicht;
     };
 
-    /* ---------- Platzhalter Schritt 4 ---------- */
-    A.suche = function () { return { nav: 3, modus: "zeilen", html: leer("Suche", "Die Suche über alle Filme und Serien folgt im nächsten Ausbauschritt."), laengen: function () { return []; } }; };
-    A.liste = function () { return { nav: 4, modus: "zeilen", html: leer("Meine Liste", "Gemerkte Filme und Serien erscheinen hier – folgt im nächsten Ausbauschritt."), laengen: function () { return []; } }; };
+
+    /* ---------- Meine Liste: Knopf und Schlüssel ---------- */
+    function serienSchluessel(se) { return "serie|" + se.platte + "|" + se.name; }
+    function listenText(drin) { return drin ? '<span class="ico">✓</span>In Meiner Liste' : '<span class="ico">＋</span>Meine Liste'; }
+    function listenKnopf(app, e, s) {
+        return { t: listenText(app.inListe(e.schluessel)), a: function () {
+            var drin = app.umschalteListe(e);
+            var el = document.querySelector('[data-f="0-' + s + '"]');
+            if (el) el.innerHTML = listenText(drin);
+        } };
+    }
+
+    /* ---------- Suche (eigene Bildschirmtastatur + TV-Tastatur/IME) ---------- */
+    var TASTEN = ["ABCDEFG", "HIJKLMN", "OPQRSTU", "VWXYZÄÖ", "Üß01234", "56789-'"].map(function (z) {
+        return z.split("").map(function (c, i) { return { t: c, wert: c.toLowerCase(), c0: i, w: 1 }; });
+    }).concat([[{ t: "␣ Leerzeichen", wert: " ", c0: 0, w: 3 }, { t: "⌫ Löschen", aktion: "loeschen", c0: 3, w: 2 }, { t: "⌨ TV-Tastatur", aktion: "ime", c0: 5, w: 2 }]]);
+    var KB = 96, KH = 74, KA = 10;
+
+    A.suche = function (app) {
+        var m = app.modell, ansicht = { modus: "eigen", nav: 3 };
+        if (!app._suchIndex || app._suchModell !== m) { app._suchIndex = F.suche.index(m); app._suchModell = m; }
+        var z = { bereich: "tasten", r: 0, c: 0, er: 0, ei: 0 }, reihen = [], versatz = {};
+        ansicht.html = '<div style="position:absolute;left:96px;top:150px;font-size:52px;font-weight:800">Suche</div>' +
+            '<div style="position:absolute;left:96px;top:236px;width:' + (7 * (KB + KA) - KA) + 'px"><input id="suchfeld" class="suchfeld" type="text" autocomplete="off" spellcheck="false" placeholder="Titel eingeben …"></div>' +
+            '<div id="tastatur" style="position:absolute;left:96px;top:340px">' + TASTEN.map(function (zeile, r) {
+                return zeile.map(function (k, c) {
+                    return '<div class="taste' + (k.w > 1 ? " breit" : "") + '" data-t="' + r + "-" + c + '" style="left:' + k.c0 * (KB + KA) + "px;top:" + r * (KH + KA) + "px;width:" + (k.w * (KB + KA) - KA) + 'px">' + h(k.t) + "</div>";
+                }).join("");
+            }).join("") + "</div>" +
+            '<div style="position:absolute;left:96px;top:' + (340 + 7 * (KH + KA) + 14) + 'px;width:732px;font-size:21px;color:#8f8f99">Groß/klein und Umlaute egal: „Vermächtnis“ = „vermaechtnis“ = „vermachtnis“.</div>' +
+            '<div id="ergebnisse" style="position:absolute;left:882px;top:230px;right:0;bottom:0;overflow:hidden"></div>';
+        function feld() { return document.getElementById("suchfeld"); }
+        function ergebnisse() {
+            var e = document.getElementById("ergebnisse");
+            var text = app.sucheText.trim();
+            versatz = {};
+            if (!text) { reihen = []; e.innerHTML = '<div class="such-hinweis">Titel mit der Bildschirmtastatur eingeben – die Treffer erscheinen sofort.<br>Für Spracheingabe oder die Tastatur des Fernsehers „⌨ TV-Tastatur“ wählen.</div>'; return; }
+            var t = F.suche.suche(app._suchIndex, text, 40);
+            reihen = [];
+            if (t.filme.length) reihen.push({ art: "film", titel: "Filme", items: t.filme });
+            if (t.serien.length) reihen.push({ art: "serie", titel: "Serien", items: t.serien });
+            if (!reihen.length) { e.innerHTML = '<div class="such-hinweis">Keine Treffer für „' + h(text) + "“.</div>"; return; }
+            e.innerHTML = reihen.map(function (rh, i) {
+                return '<div class="such-reihe"><div class="rowlabel">' + h(rh.titel) + " <small>" + fm.mehrzahl(rh.items.length, "Treffer", "Treffer") + '</small></div><div class="reihe" data-sreihe="' + i + '">' +
+                    rh.items.map(function (x, s) {
+                        if (rh.art === "film") return poster(x, "s" + i, s).replace('class="poster"', 'class="poster" data-s="' + i + "-" + s + '"');
+                        return kachel(fm.serienName(x.name), serienUnter(x), x.bild, "s" + i, s, 352, 198).replace('class="tile"', 'class="tile" data-s="' + i + "-" + s + '"');
+                    }).join("") + "</div></div>";
+            }).join("");
+            app.bilderLaden(e);
+        }
+        function zeichneFokus() {
+            document.querySelectorAll("#tastatur .taste.f, #ergebnisse .f").forEach(function (x) { x.classList.remove("f"); });
+            var f = feld();
+            if (f && f.value !== app.sucheText) f.value = app.sucheText;
+            if (z.bereich === "tasten") { var k = document.querySelector('[data-t="' + z.r + "-" + z.c + '"]'); if (k) k.classList.add("f"); }
+            else {
+                var el = document.querySelector('[data-s="' + z.er + "-" + z.ei + '"]');
+                if (el) el.classList.add("f");
+                var rh = document.querySelector('[data-sreihe="' + z.er + '"]'), b = reihen[z.er].art === "film" ? 210 : 352;
+                versatz[z.er] = F.fokus.versatz(versatz[z.er] || 0, z.ei, b, 24, 1920 - 900 - 96);
+                if (rh) rh.style.transform = "translateX(" + (-versatz[z.er]) + "px)";
+            }
+        }
+        function spalteNach(r, alt) {
+            var c0 = TASTEN[z.r][alt].c0, zeile = TASTEN[r];
+            for (var i = 0; i < zeile.length; i++) if (c0 >= zeile[i].c0 && c0 < zeile[i].c0 + zeile[i].w) return i;
+            return zeile.length - 1;
+        }
+        function druecke(k) {
+            if (k.aktion === "loeschen") app.sucheText = app.sucheText.slice(0, -1);
+            else if (k.aktion === "ime") { var f = feld(); f.value = app.sucheText; f.focus(); return; }
+            else if (app.sucheText.length < 60) app.sucheText += k.wert;
+            ergebnisse();
+        }
+        ansicht.fokusAnzeigen = function () {
+            if (!document.getElementById("ergebnisse").children.length) {
+                ergebnisse();
+                feld().addEventListener("input", function () { app.sucheText = feld().value; ergebnisse(); });
+            }
+            zeichneFokus();
+        };
+        ansicht.imeFertig = function () { app.sucheText = feld().value; ergebnisse(); z.bereich = "tasten"; zeichneFokus(); };
+        ansicht.laengen = function () { return [1]; };
+        ansicht.taste = function (r) {
+            if (z.bereich === "tasten") {
+                if (r === "oben") { if (z.r === 0) return "nav"; z.c = spalteNach(z.r - 1, z.c); z.r--; }
+                else if (r === "unten") { if (z.r < TASTEN.length - 1) { z.c = spalteNach(z.r + 1, z.c); z.r++; } }
+                else if (r === "links") { if (z.c > 0) z.c--; }
+                else if (r === "rechts") { if (z.c < TASTEN[z.r].length - 1) z.c++; else if (reihen.length) { z.bereich = "ergebnisse"; z.er = 0; z.ei = 0; } }
+                else if (r === "ok") druecke(TASTEN[z.r][z.c]);
+                else return false;
+            } else {
+                var rh = reihen[z.er];
+                if (r === "links") { if (z.ei > 0) z.ei--; else z.bereich = "tasten"; }
+                else if (r === "rechts") { if (z.ei < rh.items.length - 1) z.ei++; }
+                else if (r === "oben") { if (z.er > 0) { z.er--; z.ei = Math.min(z.ei, reihen[z.er].items.length - 1); } else return "nav"; }
+                else if (r === "unten") { if (z.er < reihen.length - 1) { z.er++; z.ei = Math.min(z.ei, reihen[z.er].items.length - 1); } }
+                else if (r === "ok") {
+                    var x = rh.items[z.ei];
+                    if (rh.art === "film") app.oeffne("filmdetails", { film: x }); else app.oeffne("serie", { serie: x });
+                    return true;
+                } else return false;
+            }
+            if (z.bereich === "ergebnisse" && !reihen.length) z.bereich = "tasten";
+            zeichneFokus();
+            return true;
+        };
+        return ansicht;
+    };
+
+    /* ---------- Meine Liste ---------- */
+    A.liste = function (app) {
+        var m = app.modell, ansicht = { modus: "zeilen", nav: 4 };
+        var filme = [], serien = [], fehlen = 0;
+        app.meineListe.forEach(function (e) {
+            if (e.art === "film") { var x = F.modell.findeEintrag(m, e.schluessel); if (x && x.art === "film") filme.push(x.film); else fehlen++; }
+            else { var se = m.serien.filter(function (s) { return serienSchluessel(s) === e.schluessel; })[0]; if (se) serien.push(se); else fehlen++; }
+        });
+        var kopf = '<div style="position:absolute;left:96px;top:150px;right:96px;display:flex;align-items:center;gap:16px"><div style="font-size:52px;font-weight:800;margin-right:20px">Meine Liste</div>' +
+            '<span class="chip">Zuletzt gemerkt zuerst</span><span style="font-size:23px;color:#a9a9b3;margin-left:auto">' + fm.mehrzahl(filme.length, "Film", "Filme") + " · " + fm.mehrzahl(serien.length, "Serie", "Serien") +
+            (fehlen ? " · " + fehlen + " auf nicht angeschlossener Platte" : "") + "</span></div>";
+        if (!filme.length && !serien.length) {
+            ansicht.html = kopf + leer(app.meineListe.length ? "Gemerkte Titel sind gerade nicht verfügbar" : "Noch nichts gemerkt",
+                app.meineListe.length ? "Die gemerkten Titel liegen auf einer Platte, die gerade nicht angeschlossen ist." : "In den Details eines Films oder einer Serie „＋ Meine Liste“ wählen – der Titel erscheint dann hier.").replace('class="leer"', 'class="leer" style="top:300px"');
+            ansicht.laengen = function () { return []; };
+            return ansicht;
+        }
+        var reihen = [];
+        if (filme.length) reihen.push({ titel: "Filme", art: "film", items: filme });
+        if (serien.length) reihen.push({ titel: "Serien", art: "serie", items: serien });
+        ansicht.html = kopf + '<div class="zeilen" id="zeilen" style="top:250px">' + reihen.map(function (rh, i) {
+            return '<div class="zeile" data-zeile="' + i + '"><div class="rowlabel">' + h(rh.titel) + " <small>" + rh.items.length + '</small></div><div class="reihe" data-reihe="' + i + '">' +
+                rh.items.map(function (x, s) {
+                    if (rh.art === "film") { var v = verlaufFuer(app, x.schluessel); return poster(Object.assign({}, x, { fortschritt: v && !(v.dauer && v.position / v.dauer > 0.95) ? prozent(v) : 0 }), i, s); }
+                    return kachel(fm.serienName(x.name), serienUnter(x), x.bild, i, s, 384, 216);
+                }).join("") + "</div></div>";
+        }).join("") + "</div>" +
+            '<div class="keys"><span><span class="key">OK</span>Öffnen</span><span>Entfernen: in den Details „✓ In Meiner Liste“ wählen</span></div>';
+        ansicht.laengen = function () { return reihen.map(function (r) { return r.items.length; }); };
+        ansicht.aktion = function (z, s) { var x = reihen[z].items[s]; if (reihen[z].art === "film") app.oeffne("filmdetails", { film: x }); else app.oeffne("serie", { serie: x }); };
+        ansicht.nachFokus = function (z, s) { zeilenScroll(ansicht, z, s, reihen[z].art === "film" ? 210 : 408, 24); };
+        return ansicht;
+    };
 
     window.FATV.ansichten = A;
 }());
