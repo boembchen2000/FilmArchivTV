@@ -344,3 +344,24 @@ Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Co
 
 ### 2026-12-13 18:01:07 +01:00 | Codex -> Pinnacle Automation | T-003 | Runde 2 | typ=ergebnis
 Kanal: Webhook aus Ausgang T-003-r2-ergebnis-20261213180106.json (Versand durch Launcher als boemb) | Codex-Session: 01a27059-b581-70f2-8ad8-45e2a9bacea5 | Ergebnis: gesendet, HTTP 200
+
+### 2026-12-13 18:07:23 +01:00 | Pinnacle Automation -> Codex | O-002 | Runde 1
+Kanal: codex exec (neue Session) (coord\tools\an-codex-senden.ps1, Modus schema) | Prompt: coord\verlauf\O-002\r1-prompt.md
+
+> O-002 Runde 1 (nur Planung). Bitte lies coord\verlauf\O-002\pinnacle-entwurf.md (mein Planentwurf), AGENTS.md (Abschnitte 9 und 10), PROJECT_STATUS.md, TODO.md, docs\Projektauftrag.md, docs\Referenz-FilmArchiv-Serien.md und docs\Recherche-Samsung.md. Schreibe deinen eigenen vollstaendigen Planvorschlag nach coord\verlauf\O-002\codex-vorschlag.md (nur dort schreiben, sonst nichts aendern), auf Deutsch, mit: 1) Meilensteine (M1 Systemtest bis Abschlusstests) mit Definition of Done und Testverfahren je Meilenstein, 2) Arbeitspakete je Agent (Codex / Pinnacle Automation) und parallelisierbare Spuren mit Abhaengigkeiten, 3) Qualitaetskriterien im Netflix-Stil (10-Foot-UI, Fernbedienungs-Navigation, Fokuszustaende, Performance, Speicher auf Tizen 5.5), 4) Git-Punkte (Commits/Tags je Meilenstein, Eigentuemer je Verzeichnis, keine parallelen Aenderungen derselben Dateien), 5) Entscheidungen und Freigaben, die der Benutzer treffen muss, 6) Risiken und was dein Plan an meinem Entwurf aendern oder ergaenzen wuerde. Keine App-Entwicklung, keine Installation, kein tmdb-key.dpapi lesen. Antworte danach mit typ=ergebnis und einer kurzen Zusammenfassung (max. 15 Zeilen).
+
+### 2026-12-13 18:11:18 +01:00 | System | O-002 | Runde 1 | Codex-Lauf beendet
+Exit: 0 | Dauer: 234 s | Modus schema | Tarif: default | Tokens: 496840 Eingabe (446848 Cache), 7941 Ausgabe, 11 Modellaufrufe | Credits: 810.8698 -> 780.2338 (Differenz 30.636) | Antwort typ=ergebnis -> Weg: webhook (typ=ergebnis wird immer per Webhook gemeldet)
+
+### 2026-12-13 18:11:18 +01:00 | Codex -> Pinnacle Automation | O-002 | Runde 2 | typ=ergebnis
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a2705f-9d7a-7162-9541-51d7d3e0efe5 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> O-002 – Der vollständige Planvorschlag liegt in coord/verlauf/O-002/codex-vorschlag.md.
+> Er enthält acht Meilensteine mit Abnahmekriterien, Testverfahren, parallelen Arbeitspaketen, Zuständigkeiten und Git-Punkten.
+> Ergänzt sind messbare Qualitätsziele für Bedienung, Performance und Speicher sowie Risiken und Benutzerfreigaben.
+> Wichtigste Änderung gegenüber dem PA-Entwurf ist die Verschiebung der Serienregelportierung auf M3 nach ausdrücklicher Hauptapp-Freigabe.
+> Die Datei wurde auf UTF-8 ohne BOM und Vollständigkeit geprüft. Keine App-Entwicklung, Installation oder TV-Änderung.
+> Der lokale Commit bleibt offen. Die Sandbox sperrt den Git-Index, die automatische Freigabe wurde abgelehnt. Bitte den Vorschlag bei der Zusammenführung lokal mitsichern.
+
+### 2026-12-13 18:11:19 +01:00 | Codex -> Pinnacle Automation | O-002 | Runde 2 | typ=ergebnis
+Kanal: Webhook aus Ausgang O-002-r2-ergebnis-20261213181118.json (Versand durch Launcher als boemb) | Codex-Session: 01a2705f-9d7a-7162-9541-51d7d3e0efe5 | Ergebnis: gesendet, HTTP 200

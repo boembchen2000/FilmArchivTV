@@ -1,0 +1,81 @@
+{
+    "auftrag_id":  "O-002",
+    "titel":  "Gemeinsamer Entwicklungsplan FilmArchivTV (nur Planung)",
+    "art":  "planung",
+    "nur_test":  false,
+    "entwicklung":  false,
+    "ziel":  "Codex erstellt seinen vollständigen Planvorschlag; Pinnacle Automation führt beide Teile zum Entwicklungsplan zusammen, der dem Benutzer einmal zur Freigabe vorgelegt wird.",
+    "hinweis":  "Scope: Nur Planung, keine Code-Änderungen außer Planungsdokument. Codex darf ausschließlich in coord/verlauf/O-002/ schreiben (Datei codex-vorschlag.md). Keine App-Entwicklung, keine Installation, keine TV-Änderung. USB-Platten nur lesen, Windows-FilmArchiv nicht anfassen, tmdb-key.dpapi nicht lesen.",
+    "status":  "abgeschlossen",
+    "besitzer":  "pinnacle-automation",
+    "erstellt":  "2026-12-13 18:07:11 +01:00",
+    "max_runden":  5,
+    "aktuelle_runde":  2,
+    "erlaubte_dateien":  [
+                             "coord/verlauf/O-002/codex-vorschlag.md"
+                         ],
+    "gesperrte_dateien":  [
+                              "alle anderen Dateien"
+                          ],
+    "erwarteter_typ":  "ergebnis",
+    "quittung_lokal":  true,
+    "routine_faelle":  [
+                           "empfangsbestaetigung",
+                           "abschlussbestaetigung"
+                       ],
+    "abschluss_an_grok":  false,
+    "ergebnis_schliesst":  true,
+    "kein_versand":  false,
+    "gestartet":  "2026-12-13 18:07:23 +01:00",
+    "codex_session_id":  "01a2705f-9d7a-7162-9541-51d7d3e0efe5",
+    "codex_session_quelle":  "JSONL-Ereignis thread.started",
+    "codex_laeufe":  [
+                         {
+                             "runde":  1,
+                             "von":  "pinnacle-automation",
+                             "an":  "codex",
+                             "kanal":  "codex exec (neue Session)",
+                             "modus":  "schema",
+                             "gestartet":  "2026-12-13 18:07:24",
+                             "dauer_s":  234,
+                             "codex_exit":  0,
+                             "zeitlimit_ueberschritten":  false,
+                             "session_id":  "01a2705f-9d7a-7162-9541-51d7d3e0efe5",
+                             "service_tier_angefordert":  "default",
+                             "service_tier_wirksam":  "default",
+                             "tokens":  {
+                                            "input":  496840,
+                                            "cached_input":  446848,
+                                            "output":  7941,
+                                            "reasoning_output":  126,
+                                            "modellaufrufe":  11
+                                        },
+                             "credits_vorher":  {
+                                                    "stand":  810.8698,
+                                                    "zeit_utc":  "2026-12-13T17:01:04.429Z",
+                                                    "quelle":  "rollout-2026-12-13T18-00-57-01a27059-b581-70f2-8ad8-45e2a9bacea5.jsonl"
+                                                },
+                             "credits_nachher":  {
+                                                     "stand":  780.2338,
+                                                     "zeit_utc":  "2026-12-13T17:11:16.362Z",
+                                                     "quelle":  "rollout-2026-12-13T18-07-24-01a2705f-9d7a-7162-9541-51d7d3e0efe5.jsonl"
+                                                 },
+                             "credits_verbrauch":  30.636,
+                             "antwort_typ":  "ergebnis",
+                             "weg":  "webhook",
+                             "weg_grund":  "typ=ergebnis wird immer per Webhook gemeldet",
+                             "versand_status":  "gesendet",
+                             "ausgang_versand":  [
+                                                     {
+                                                         "datei":  "O-002-r2-ergebnis-20261213181118.json",
+                                                         "exit":  0,
+                                                         "http_status":  200
+                                                     }
+                                                 ],
+                             "prompt":  "coord/verlauf/O-002/r1-prompt.md",
+                             "antwort":  "coord/verlauf/O-002/r1-antwort.md"
+                         }
+                     ],
+    "abgeschlossen":  "2026-12-13 18:11:19 +01:00",
+    "abgeschlossen_durch":  "typ=ergebnis in Runde 2 (Launcher, gesendet)"
+}
