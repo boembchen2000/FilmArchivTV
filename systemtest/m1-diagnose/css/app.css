@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+html, body, #video, main { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+body { color: #f5f8ff; font: 32px/1.35 sans-serif; background: transparent; }
+#video, main { position: absolute; top: 0; left: 0; }
+#video { visibility: hidden; }
+.wiedergabe #video { visibility: visible; }
+main { background: #101927; padding: 58px 84px; }
+header, footer { color: #adcbdd; }
+#nummer { float: right; }
+h1 { margin: 24px 0 34px; font-size: 52px; }
+h1, button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+section { display: flex; height: 704px; }
+#liste { width: 1050px; }
+button {
+    display: block; width: 100%; height: 76px; margin: 0 0 12px; padding: 0 24px;
+    background: #21334b; color: inherit; border: 0; border-radius: 9px;
+    font: inherit; text-align: left;
+}
+button:focus { background: #91e7ff; color: #071724; outline: 4px solid white; }
+aside {
+    width: 650px; margin-left: 52px; padding: 26px 32px; border-left: 3px solid #547792;
+    white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden;
+}
+footer { margin-top: 30px; border-top: 2px solid #395169; padding-top: 23px; }
+.wiedergabe main { top: auto; bottom: 0; height: 330px; padding: 22px 84px; background: rgba(5,12,22,.88); }
+.wiedergabe header, .wiedergabe #liste { display: none; }
+.wiedergabe h1 { font-size: 36px; margin: 0 0 8px; }
+.wiedergabe section { height: 136px; }
+.wiedergabe aside { margin: 0; padding: 0; width: 100%; border: 0; }
+.wiedergabe footer { margin-top: 8px; padding-top: 10px; font-size: 29px; }

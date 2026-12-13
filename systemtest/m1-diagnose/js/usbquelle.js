@@ -81,13 +81,20 @@
 
             async function durchlaufen() {
                 if (limit === 0) return stoppen("Limit");
-                if (fs.addStorageStateChangeListener && fs.removeStorageStateChangeListener) {
-                    listener = fs.addStorageStateChangeListener(s => {
-                        if (aktuell() && s.label === label && s.state !== "MOUNTED") {
-                            fehler("Speicher entfernt");
-                            stoppen("entfernt");
-                        }
-                    });
+                const warnung = () => ausgabe.meldungen.push("Speicherüberwachung nicht verfügbar");
+                try {
+                    if (!fs.addStorageStateChangeListener || !fs.removeStorageStateChangeListener) {
+                        warnung();
+                    } else {
+                        listener = fs.addStorageStateChangeListener(s => {
+                            if (aktuell() && s.label === label && s.state !== "MOUNTED") {
+                                fehler("Speicher entfernt");
+                                stoppen("entfernt");
+                            }
+                        }, () => { if (aktuell()) warnung(); });
+                    }
+                } catch (e) {
+                    warnung();
                 }
                 const wurzel = await new Promise((ok, err) => fs.resolve(label, ok, err, "r"));
                 const offen = [{ ordner: wurzel, pfad: "" }];

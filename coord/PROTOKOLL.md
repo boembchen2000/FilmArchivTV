@@ -448,3 +448,21 @@ Kanal: codex exec (neue Session) (coord\tools\an-codex-senden.ps1, Modus schema)
 > 3) index.html + css/app.css + js/app.js: 1920x1080, große Schrift, Fokus deutlich sichtbar; keine externen Ressourcen. Ansichten: System (tizen.systeminfo BUILD: Modell/Firmware, platform.version via getCapability, Bildschirm; fehlende Werte „unbekannt“), Platten (beide gleichzeitig, Merkmal, mehrdeutig markiert), Browser (Ordner/Dateien je Platte, Größe in Byte, Zurück = Ebene hoch), Testdateien (Liste T01–T26 aus m1-testdateien.json, als JS-Datei eingebettet, Pfad relativ zur Platte; Plattenname Filme/SerienSSD → Zuordnung über Plattennamen/Label, sonst Auswahl), Scan (beide Platten nacheinander, Abbruch, Zeiten/Zähler), Player (Overlay mit Position/Dauer/Zustand/Messwerten, Tasten), Prüfwert (protokoll.js), Protokoll. Tasten: Pfeile, Enter, Return(10009)=zurück, MediaPlayPause/Play/Pause/Stop/FastForward/Rewind registrieren via tizen.tvinputdevice.registerKey nur falls vorhanden (try/catch; kein zusätzliches Privileg deklarieren).
 > 4) tests/m1/: Player-Zustandsfolgen mit Fake-AVPlay (PC-05: Start, Pause, Fortsetzen, Sprünge, Spulen nicht unterstützt, Ladefehler, Timeout, Ende, close immer), Fehlen von APIs (PC-02), Navigation/Fokus in app.js mit Fake-DOM soweit sinnvoll knapp, PC-07: keine http(s)-Ressourcen in index.html/css/js.
 > Tests: C:\Users\boemb\Tools\node-v26.15.0\node.exe --test tests/m1/ . Kein Commit. Antworte typ=ergebnis: Dateien, Tests bestanden/fehlgeschlagen, offene Punkte für den TV, max. 12 Zeilen.
+
+### 2026-12-13 18:43:03 +01:00 | System | V-003 | Runde 1 | Codex-Lauf beendet
+Exit: 0 | Dauer: 298 s | Modus schema | Tarif: default | Tokens: 620655 Eingabe (585344 Cache), 11926 Ausgabe, 16 Modellaufrufe | Credits: 710.553 -> 685.7758 (Differenz 24.7772) | Antwort typ=ergebnis -> Weg: webhook (typ=ergebnis wird immer per Webhook gemeldet)
+
+### 2026-12-13 18:43:03 +01:00 | Codex -> Pinnacle Automation | V-003 | Runde 2 | typ=ergebnis
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a2707b-b262-73d1-bcf0-e91494d49af6 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> V-003 abgeschlossen. Die M1-Diagnose-App ist für die Paketierung vorbereitet.
+> Neu: index.html, css/app.css, js/app.js, js/player.js, js/testdateien.js mit T01–T26.
+> Korrigiert: js/usbquelle.js scannt bei verweigerter Speicherüberwachung mit Warnung weiter.
+> Tests: tests/m1/app.test.js und player.test.js neu, diagnose.test.js ergänzt. schutz.test.js unverändert.
+> Node v26.15.0 --test tests/m1/ ergab 28 bestanden, 0 fehlgeschlagen, einschließlich PC-01 bis PC-07.
+> Messwert ist die Zeit bis zur ersten gemeldeten Wiedergabeposition. Das tatsächlich sichtbare erste Bild bleibt am TV zu prüfen.
+> Offen am TV: USB-Leserechte, Plattenmerkmale, Pfadauflösung, AVPlay und Codecs, Spulen, Fernbedienung, Darstellung und Prüfwert nach Neustart.
+> Ausschließlich PC-Simulation. Keine Installation, kein TV- oder USB-Zugriff, keine zusätzlichen Privilegien, kein Commit.
+
+### 2026-12-13 18:43:04 +01:00 | Codex -> Pinnacle Automation | V-003 | Runde 2 | typ=ergebnis
+Kanal: Webhook aus Ausgang V-003-r2-ergebnis-20261213184303.json (Versand durch Launcher als boemb) | Codex-Session: 01a2707b-b262-73d1-bcf0-e91494d49af6 | Ergebnis: gesendet, HTTP 200

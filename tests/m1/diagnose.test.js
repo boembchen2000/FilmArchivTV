@@ -132,6 +132,14 @@ test("PC-03 identisches Label trotz unterschiedlicher Merkmale nicht auflösen",
     assert.deepEqual(aufrufe, [["listStorages"]]);
 });
 
+test("PC-03 fehlende Berechtigung für Speicherüberwachung lässt Scan zu", async () => {
+    const { filesystem, usb } = simulation([a], [datei("Film.mp4")]);
+    filesystem.addStorageStateChangeListener = () => { throw Error("SecurityError"); };
+    const r = await usb.scan(a);
+    assert.deepEqual(r.meldungen, ["Speicherüberwachung nicht verfügbar"]);
+    assert.deepEqual([r.mp4, r.fehler, r.teilscan], [1, 0, false]);
+});
+
 test("PC-03 Entzug beendet nur betroffenen Scan und verwirft späte Einträge", async () => {
     const { usb, filesystem, hoerer } = simulation([a, b]);
     let spaet;
