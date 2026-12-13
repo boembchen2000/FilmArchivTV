@@ -1,0 +1,1 @@
+T-002, Runde 4 – Abschlussmeldung erfolgreich im Ausgang abgelegt (Exitcode 0). Der Launcher übernimmt den Versand.

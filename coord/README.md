@@ -88,3 +88,17 @@ Nie arbeiten beide Agenten gleichzeitig an denselben Dateien. Pro Auftrag läuft
 - `verlauf/<Id>/` – Prompts an Codex und letzte Codex-Ausgabe je Runde
 - `tools/` – die beiden Sendeskripte
 - Rohereignisse (`codex exec --json`) liegen außerhalb des Repos unter `C:\Users\boemb\.filmarchivtv\logs\`.
+
+
+## Protokollformat
+
+Jeder Eintrag in `coord/PROTOKOLL.md` beginnt mit genau dieser Kopfzeile:
+
+```
+### YYYY-MM-DD HH:MM:SS +01:00 | Sender -> Recipient | Job | Round | typ
+```
+
+- Zeit in Europe/Berlin mit Sekunden und Offset. Danach optional eine Kanal-/Statuszeile, dann die Nachricht als Zitat (`> `).
+- Echte Zeilenumbrüche verwenden, niemals wörtliche `\n`. Kein abweichendes Kopfformat (z. B. `## ... (Europe/Berlin) - x -> y`).
+- keine Konsolenausgaben, nur Statuszeile (z. B. „Codex-Lauf: Exit 0, 9 s, Ausgang gesendet HTTP 200“). Keine Codex-Banner, keine PowerShell-`NativeCommandError`-Blöcke, keine Freigabe-Warnungen, keine doppelten Schlussberichte.
+- Datei UTF-8 ohne BOM.

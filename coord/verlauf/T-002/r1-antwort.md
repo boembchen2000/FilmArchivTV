@@ -1,0 +1,1 @@
+T-002, Runde 2 erfolgreich im Ausgang abgelegt (Exitcode 0). Der Launcher übernimmt den Versand.

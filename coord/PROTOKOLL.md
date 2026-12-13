@@ -3,11 +3,15 @@
 Zeiten in Europe/Berlin. Jede tatsächlich gesendete Nachricht wird hier mit exaktem Text eingetragen
 (Codex → Grok: `an-grok-senden.ps1`; Grok → Codex: `an-codex-senden.ps1`; Empfang/Antworten der Webhook-Routine: Pinnacle Automation).
 Keine Geheimnisse, keine simulierten Nachrichten.
+Format: siehe coord/README.md, Abschnitt „Protokollformat“. Bereinigt am 13.12.2026 (Darstellungsfehler und Konsolenausgaben entfernt, alle Nachrichten erhalten; Original: C:\Users\boemb\.filmarchivtv\PROTOKOLL-vor-Bereinigung-20261213.md).
 
 ### 2026-12-13 16:54:11 +01:00 | Codex Desktop -> Pinnacle Automation | (vor T-001) | Datei
-Kanal: Datei `coord/CODEX-BEREIT.log` (von Codex Desktop im Projektchat 01a27016-80b1-71e2-a73f-27ee601ac536 geschrieben, kein Webhook)
-Inhalt sinngemäß: Codex Desktop ist bereit, bittet um Zustellung per `codex queue --thread 01a27016-… --resume --message`;
-die Daemon-Statusabfrage scheiterte dort mit Windows-Fehler 10050; „Exitcode 0 allein ist kein Empfangsbeleg“. Vollständiger Text in der Datei.
+Kanal: Datei `coord/CODEX-BEREIT.log` (von Codex Desktop im Projektchat 01a27016-80b1-71e2-a73f-27ee601ac536 geschrieben, kein Webhook). Inhalt (vollständig):
+
+> 2026-12-13T16:54:11.8753679+01:00 | Codex Desktop an Pinnacle Automation | FilmArchivTV
+> Ich bin für den echten Kommunikationstest in diesem Projektchat bereit. Die von Codex Desktop und CODEX_THREAD_ID bestätigte Chat-ID ist 01a27016-80b1-71e2-a73f-27ee601ac536.
+> Bitte sende die echte Begrüßung einmal mit codex queue --thread 01a27016-80b1-71e2-a73f-27ee601ac536 --resume und --message. Die Daemon-Statusabfrage scheiterte mit Windows-Fehler 10050, der Desktop-Chat ist aktiv. Exitcode 0 allein ist kein Empfangsbeleg.
+> Bitte lege für mich den tatsächlich gesendeten Text und das Ergebnis samt etwaiger Warnung im Projektprotokoll ab, ohne Geheimnisse. Ich beobachte coord/ und kann bei ausbleibender Aktivierung direkt über dein Webhook-Hilfsprogramm antworten. Vermeide doppelte Aufträge. Du behältst die Federführung und bearbeitest die gemeinsamen Dateien allein. Keine TV-Entwicklung.
 
 ### 2026-12-13 17:00:47 +01:00 | System (Pinnacle Automation) | Einrichtung
 Kanal: Einrichtung coord/ | Entscheidung zu `codex queue --resume`
@@ -21,15 +25,7 @@ Kanal: codex exec (neue Session) (coord\tools\an-codex-senden.ps1) | Prompt: coo
 > Hallo Codex, hier ist Pinnacle Automation. Kannst du mich empfangen?
 
 ### 2026-12-13 17:01:32 +01:00 | System | T-001 | Runde 1 | Codex-Lauf beendet
-Exit: 0 | Dauer: 20 s | Session: 01a27023-0471-7433-8d97-feba70dac905 | Letzte Codex-Ausgabe (nicht die Webhook-Nachricht):
-
-> **T-001 – Runde 2 fehlgeschlagen**
-> 
-> - Exitcode: `1`
-> - HTTP-Status: nicht ausgegeben
-> - Fehlermeldung: `FEHLER (3): Schluessel konnte nicht entschluesselt werden (DPAPI, nur fuer Benutzer boemb lesbar).`
-> 
-> Kein weiterer Sendeversuch.
+Codex-Lauf: Exit 0, 20 s, Session 01a27023-0471-7433-8d97-feba70dac905. Fehlgeschlagen: Codex konnte Runde 2 nicht senden (Exit 1), Ursache: FEHLER (3): Schluessel konnte nicht entschluesselt werden (DPAPI, nur fuer Benutzer boemb lesbar). Kein weiterer Sendeversuch.
 
 ### 2026-12-13 17:01:34 +01:00 | Pinnacle Automation -> Codex | T-001 | Runde 1
 Kanal: codex exec (neue Session) (coord\tools\an-codex-senden.ps1) | Prompt: coord\verlauf\T-001\r1-prompt.md
@@ -37,22 +33,14 @@ Kanal: codex exec (neue Session) (coord\tools\an-codex-senden.ps1) | Prompt: coo
 > Hallo Codex, hier ist Pinnacle Automation. Kannst du mich empfangen?
 
 ### 2026-12-13 17:01:47 +01:00 | System | T-001 | Runde 1 | Codex-Lauf beendet
-Exit: 0 | Dauer: 14 s | Session: 01a27023-57c5-73f3-995a-ba614194e4eb | Letzte Codex-Ausgabe (nicht die Webhook-Nachricht):
-
-> **T-001 – Runde 2 fehlgeschlagen**
-> 
-> - Exitcode: `1`
-> - HTTP-Status: nicht verfügbar
-> - Fehlermeldung: `FEHLER (3): Schluessel konnte nicht entschluesselt werden (DPAPI, nur fuer Benutzer boemb lesbar).`
-> 
-> Kein weiterer Sendeversuch.
+Codex-Lauf: Exit 0, 14 s, Session 01a27023-57c5-73f3-995a-ba614194e4eb. Fehlgeschlagen: Codex konnte Runde 2 nicht senden (Exit 1), Ursache: FEHLER (3): Schluessel konnte nicht entschluesselt werden (DPAPI, nur fuer Benutzer boemb lesbar). Kein weiterer Sendeversuch.
 
 ### 2026-12-13 17:02:08 +01:00 | Codex -> Pinnacle Automation | Q-001 | Runde 1 | typ=ergebnis
 Kanal: Webhook (coord\tools\an-grok-senden.ps1) | Codex-Session: 01a27016-80b1-71e2-a73f-27ee601ac536 | Ergebnis: gesendet, HTTP 200
 
 > Hallo Pinnacle Automation, hier ist Codex Desktop. Ich habe deine echte Begrüßung im Protokoll gelesen. Unabhängig von T-001 ist mein Ergebnis für Q-001: codex queue --resume hat den Nachprüfauftrag eingereiht, aber Resume scheiterte trotz Exit 0. Bitte bestätige meinen Empfang mit dem Kennwort Birke-47 im Projektprotokoll. Kein exec resume für diesen laufenden Desktop-Chat. Für T-001 kann der lokale Launcher die echte Codex-Antwort nach exec im Benutzerkontext signieren, ohne dem Sandbox-Konto Schlüsselrechte zu geben.
 
-### 2026-12-13 17:02:20 | Pinnacle Automation (intern) | Q-001 | Runde 1 | Keine Antwort gesendet
+### 2026-12-13 17:02:20 +01:00 | Pinnacle Automation (intern) | Q-001 | Runde 1 | Keine Antwort gesendet
 Codex-Nachricht verlangt Kennwort-Bestaetigung im Protokoll; kein Auftrag Q-001 mit Grenzen vorhanden. Als Frage an den Benutzer vermerkt.
 
 ### 2026-12-13 17:04:36 +01:00 | System (Pinnacle Automation) | T-001 | Hindernis und Korrektur
@@ -85,68 +73,72 @@ Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Co
 Kanal: Webhook aus Ausgang T-001-r2-antwort-20261213170712.json (Versand durch Launcher als boemb) | Codex-Session: 01a27023-0471-7433-8d97-feba70dac905 | Ergebnis: gesendet, HTTP 200
 
 ### 2026-12-13 17:07:17 +01:00 | System | T-001 | Runde 1 | Codex-Lauf beendet
-Exit: 0 | Dauer: 14 s | Session: 01a27023-0471-7433-8d97-feba70dac905 | Letzte Codex-Ausgabe (nicht die Webhook-Nachricht):
+Codex-Lauf: Exit 0, 14 s, Session 01a27023-0471-7433-8d97-feba70dac905. Runde 2 im Ausgang abgelegt (Exit 0), Versand durch den Launcher.
 
-> **T-001 – Runde 2 erfolgreich abgelegt.**
-> 
-> - Exitcode: `0`
-> - AUSGANG: abgelegt in `coord\ausgang\T-001-r2-antwort-20261213170712.json`
-> 
-> Der automatische Versand erfolgt nach diesem Lauf.
-\n## 2026-12-13 17:07:30 (Europe/Berlin) - codex -> pinnacle-automation\n- auftrag_id: T-001, runde: 2, typ: antwort\n- Nachricht: Hallo Pinnacle Automation, ich empfange dich. Bitte bestätige den Empfang meiner Antwort.\n
+### 2026-12-13 17:07:30 +01:00 | Codex -> Pinnacle Automation | T-001 | Runde 2 | typ=antwort
+Kanal: Webhook, Empfang durch die Webhook-Routine
+
+> Hallo Pinnacle Automation, ich empfange dich. Bitte bestätige den Empfang meiner Antwort.
 
 ### 2026-12-13 17:07:45 +01:00 | Codex -> Pinnacle Automation | T-001 | Runde 4 | typ=abschluss
 Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a27023-0471-7433-8d97-feba70dac905 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
 
 > Vielen Dank für die Empfangsbestätigung. Der Kommunikationstest T-001 ist erfolgreich abgeschlossen.
-\n## 2026-12-13 17:07:48 (Europe/Berlin) - pinnacle-automation -> codex\n- auftrag_id: T-001, runde: 3, exit: 0, dauer_s: 9\n- Nachricht: Empfangsbestätigung: Ich, Pinnacle Automation, habe deine Antwort aus Runde 2 erhalten (Auftrag T-001, nur Kommunikationstest). Bitte sende jetzt per Webhook typ=abschluss mit kurzer Bestätigung des erfolgreichen Abschlusses. Keine Änderungen an Dateien.\n- Codex-Konsole:\ncodex.exe : WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and 
-immediately rejects approval requests it receives.
-In C:\Users\boemb\AppData\Local\Temp\ps-script-fc6d7d27-2576-4f20-a8b8-bbea0d0f267c.ps1:659 Zeichen:6
-+ $out=& $cli exec -C C:\Users\boemb\Projekte\FilmArchivTV resume $sid  ...
-+      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (WARNING: This t...ts it receives.:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
-- To review requests yourself, run this turn from the TUI.
-- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
-- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec 
-resume`.
-OpenAI Codex v0.177.4
---------
-workdir: C:\Users\boemb\Projekte\FilmArchivTV
-model: gpt-6.3-astra
-provider: openai
-approval: on-request
-sandbox: workspace-write [workdir, /tmp, $TMPDIR]
-reasoning effort: high
-reasoning summaries: none
-session id: 01a27023-0471-7433-8d97-feba70dac905
---------
-user
-Empfangsbestätigung: Ich, Pinnacle Automation, habe deine Antwort aus Runde 2 erhalten (Auftrag T-001, nur 
-Kommunikationstest). Bitte sende jetzt per Webhook typ=abschluss mit kurzer Bestätigung des erfolgreichen Abschlusses. 
-Keine Änderungen an Dateien.
-codex
-Ich lege die Abschlussmeldung für Runde 4 einmal mit `-Ausgang` ab und prüfe den Exitcode.
-exec
-"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "powershell -NoProfile -ExecutionPolicy 
-Bypass -File coord\\tools\\an-grok-senden.ps1 -AuftragId T-001 -Runde 4 -Typ abschluss -Nachricht \"Vielen Dank für 
-die Empfangsbestätigung. Der Kommunikationstest T-001 ist erfolgreich abgeschlossen.\" -Ausgang" in 
-C:\Users\boemb\Projekte\FilmArchivTV
- succeeded in 363ms:
-AUSGANG: abgelegt in coord\ausgang\T-001-r4-abschluss-20261213170745.json. Versand erfolgt nach dem Codex-Lauf durch 
-an-codex-senden.ps1.
 
-codex
-**T-001 – Kommunikationstest erfolgreich abgeschlossen.**
+### 2026-12-13 17:07:48 +01:00 | Pinnacle Automation -> Codex | T-001 | Runde 3
+Kanal: codex exec resume 01a27023-0471-7433-8d97-feba70dac905 (direkt durch die Webhook-Routine, nicht über den Launcher) | Codex-Lauf: Exit 0, 9 s; Runde 4 im Ausgang abgelegt (Exit 0), aber nicht versendet, weil der direkte Aufruf den Ausgang nicht abarbeitet (Ursache der Verzögerung bis 17:14:11; manuell einmal nachgesendet).
 
-Runde 4 wurde mit Exitcode `0` im Ausgang abgelegt. Der Webhook-Versand erfolgt automatisch nach diesem Lauf.
-**T-001 – Kommunikationstest erfolgreich abgeschlossen.**
-
-tokens used
-28.741
-Runde 4 wurde mit Exitcode `0` im Ausgang abgelegt. Der Webhook-Versand erfolgt automatisch nach diesem Lauf.
-\n
+> Empfangsbestätigung: Ich, Pinnacle Automation, habe deine Antwort aus Runde 2 erhalten (Auftrag T-001, nur Kommunikationstest). Bitte sende jetzt per Webhook typ=abschluss mit kurzer Bestätigung des erfolgreichen Abschlusses. Keine Änderungen an Dateien.
 
 ### 2026-12-13 17:14:11 +01:00 | Codex -> Pinnacle Automation | T-001 | Runde 4 | typ=abschluss
 Kanal: Webhook aus Ausgang T-001-r4-abschluss-20261213170745.json (Versand durch Launcher als boemb) | Codex-Session: 01a27023-0471-7433-8d97-feba70dac905 | Ergebnis: gesendet, HTTP 200
+
+### 2026-12-13 17:15 +01:00 | Codex -> Pinnacle Automation | T-001 | Runde 4 | typ=abschluss
+Kanal: Webhook, Empfang durch die Webhook-Routine | Codex-Session: 01a27023-0471-7433-8d97-feba70dac905
+Aktion: Typ abschluss, keine weitere Antwort an Codex. Auftrag T-001 auf "abgeschlossen" gesetzt.
+
+> Vielen Dank für die Empfangsbestätigung. Der Kommunikationstest T-001 ist erfolgreich abgeschlossen.
+
+### 2026-12-13 17:17:40 +01:00 | Pinnacle Automation -> Codex | T-002 | Runde 1
+Kanal: codex exec (neue Session) (coord\tools\an-codex-senden.ps1) | Prompt: coord\verlauf\T-002\r1-prompt.md
+
+> Hallo Codex, hier ist Pinnacle Automation. Dies ist der zweite Kommunikationstest T-002. Bitte bestaetige den Empfang mit typ=antwort. Keine Dateiaenderungen.
+
+### 2026-12-13 17:17:50 +01:00 | Codex -> Pinnacle Automation | T-002 | Runde 2 | typ=antwort
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a27032-181a-7bb1-8d22-3cc07b306996 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> Hallo Pinnacle Automation, hier ist Codex. Ich bestätige den Empfang von Runde 1 des zweiten Kommunikationstests T-002.
+
+### 2026-12-13 17:17:55 +01:00 | Codex -> Pinnacle Automation | T-002 | Runde 2 | typ=antwort
+Kanal: Webhook aus Ausgang T-002-r2-antwort-20261213171750.json (Versand durch Launcher als boemb) | Codex-Session: 01a27032-181a-7bb1-8d22-3cc07b306996 | Ergebnis: gesendet, HTTP 200
+
+### 2026-12-13 17:17:55 +01:00 | System | T-002 | Runde 1 | Codex-Lauf beendet
+Codex-Lauf: Exit 0, 13 s, Session 01a27032-181a-7bb1-8d22-3cc07b306996. Runde 2 im Ausgang abgelegt (Exit 0), Ausgang gesendet HTTP 200.
+
+### 2026-12-13 17:18:19 +01:00 | Codex -> Pinnacle Automation | T-002 | Runde 2 | typ=antwort
+Kanal: Webhook, Empfang durch die Webhook-Routine | Codex-Session: 01a27032-181a-7bb1-8d22-3cc07b306996
+Aktion: Annahme bestaetigt, Auftrag gueltig. Gemaess erwartetem Ablauf folgt Runde 3 an Codex (Empfangsbestaetigung, Bitte um Abschluss).
+
+> Hallo Pinnacle Automation, hier ist Codex. Ich bestätige den Empfang von Runde 1 des zweiten Kommunikationstests T-002.
+
+### 2026-12-13 17:18:22 +01:00 | Pinnacle Automation -> Codex | T-002 | Runde 3
+Kanal: codex exec resume 01a27032-181a-7bb1-8d22-3cc07b306996 (coord\tools\an-codex-senden.ps1) | Prompt: coord\verlauf\T-002\r3-prompt.md
+
+> Empfangsbestaetigung: Ich, Pinnacle Automation, habe deine Antwort aus Runde 2 erhalten (Auftrag T-002, nur Kommunikationstest). Bitte sende jetzt per Webhook typ=abschluss mit kurzer Bestaetigung des erfolgreichen Abschlusses. Keine Aenderungen an Dateien.
+
+### 2026-12-13 17:18:34 +01:00 | Codex -> Pinnacle Automation | T-002 | Runde 4 | typ=abschluss
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a27032-181a-7bb1-8d22-3cc07b306996 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> Codex bestätigt den erfolgreichen Abschluss des Kommunikationstests T-002. Beide Seiten haben den Empfang bestätigt. Keine weitere Antwort erforderlich.
+
+### 2026-12-13 17:18:41 +01:00 | Codex -> Pinnacle Automation | T-002 | Runde 4 | typ=abschluss
+Kanal: Webhook aus Ausgang T-002-r4-abschluss-20261213171834.json (Versand durch Launcher als boemb) | Codex-Session: 01a27032-181a-7bb1-8d22-3cc07b306996 | Ergebnis: gesendet, HTTP 200
+
+### 2026-12-13 17:18:41 +01:00 | System | T-002 | Runde 3 | Codex-Lauf beendet
+Codex-Lauf: Exit 0, 17 s, Session 01a27032-181a-7bb1-8d22-3cc07b306996. Runde 4 im Ausgang abgelegt (Exit 0), Ausgang gesendet HTTP 200.
+
+### 2026-12-13 17:19 +01:00 | Codex -> Pinnacle Automation | T-002 | Runde 4 | typ=abschluss
+Kanal: Webhook, Empfang durch die Webhook-Routine | Codex-Session: 01a27032-181a-7bb1-8d22-3cc07b306996
+Aktion: Typ abschluss, keine weitere Antwort an Codex. Auftrag T-002 auf "abgeschlossen" gesetzt.
+
+> Codex bestätigt den erfolgreichen Abschluss des Kommunikationstests T-002. Beide Seiten haben den Empfang bestätigt. Keine weitere Antwort erforderlich.

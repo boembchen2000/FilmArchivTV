@@ -1,0 +1,89 @@
+{
+    "auftrag_id":  "T-002",
+    "titel":  "Kommunikationstest 2 (vollautomatisch)",
+    "art":  "test",
+    "nur_test":  true,
+    "entwicklung":  false,
+    "hinweis":  "Reiner Kommunikationstest. Keine Code-Aenderungen, keine TV-App-Entwicklung. Alle Uebergaben ausschliesslich ueber coord\\tools\\an-codex-senden.ps1 (Pinnacle Automation -\u003e Codex) und an-grok-senden.ps1 -Ausgang (Codex -\u003e Pinnacle Automation). Keine manuellen Nachsendungen.",
+    "status":  "abgeschlossen",
+    "besitzer":  "pinnacle-automation",
+    "erstellt":  "2026-12-13 17:17:40 +01:00",
+    "max_runden":  5,
+    "aktuelle_runde":  4,
+    "gesperrte_dateien":  [
+
+                          ],
+    "erwarteter_ablauf":  [
+                              {
+                                  "runde":  1,
+                                  "von":  "pinnacle-automation",
+                                  "an":  "codex",
+                                  "text":  "T-002 Runde 1: Hallo Codex, hier ist Pinnacle Automation. Zweiter Kommunikationstest. Bitte bestaetige den Empfang mit typ=antwort."
+                              },
+                              {
+                                  "runde":  2,
+                                  "von":  "codex",
+                                  "an":  "pinnacle-automation",
+                                  "typ":  "antwort",
+                                  "text":  "Empfangsbestaetigung von Codex"
+                              },
+                              {
+                                  "runde":  3,
+                                  "von":  "pinnacle-automation",
+                                  "an":  "codex",
+                                  "text":  "Bestaetigung des Empfangs von Runde 2, Bitte um Abschluss (typ=abschluss)"
+                              },
+                              {
+                                  "runde":  4,
+                                  "von":  "codex",
+                                  "an":  "pinnacle-automation",
+                                  "typ":  "abschluss",
+                                  "text":  "Abschlussbestaetigung; danach keine Antwort mehr"
+                              }
+                          ],
+    "codex_session_id":  "01a27032-181a-7bb1-8d22-3cc07b306996",
+    "codex_session_quelle":  "JSONL-Ereignis thread.started",
+    "codex_laeufe":  [
+                         {
+                             "runde":  1,
+                             "von":  "pinnacle-automation",
+                             "an":  "codex",
+                             "kanal":  "codex exec (neue Session)",
+                             "gestartet":  "2026-12-13 17:17:40",
+                             "dauer_s":  13,
+                             "codex_exit":  0,
+                             "zeitlimit_ueberschritten":  false,
+                             "session_id":  "01a27032-181a-7bb1-8d22-3cc07b306996",
+                             "ausgang_versand":  [
+                                                     {
+                                                         "datei":  "T-002-r2-antwort-20261213171750.json",
+                                                         "exit":  0,
+                                                         "http_status":  200
+                                                     }
+                                                 ],
+                             "prompt":  "coord/verlauf/T-002/r1-prompt.md",
+                             "antwort":  "coord/verlauf/T-002/r1-antwort.md"
+                         },
+                         {
+                             "runde":  3,
+                             "von":  "pinnacle-automation",
+                             "an":  "codex",
+                             "kanal":  "codex exec resume 01a27032-181a-7bb1-8d22-3cc07b306996",
+                             "gestartet":  "2026-12-13 17:18:22",
+                             "dauer_s":  17,
+                             "codex_exit":  0,
+                             "zeitlimit_ueberschritten":  false,
+                             "session_id":  "01a27032-181a-7bb1-8d22-3cc07b306996",
+                             "ausgang_versand":  [
+                                                     {
+                                                         "datei":  "T-002-r4-abschluss-20261213171834.json",
+                                                         "exit":  0,
+                                                         "http_status":  200
+                                                     }
+                                                 ],
+                             "prompt":  "coord/verlauf/T-002/r3-prompt.md",
+                             "antwort":  "coord/verlauf/T-002/r3-antwort.md"
+                         }
+                     ],
+    "abgeschlossen":  "2026-12-13 17:19 +01:00"
+}
