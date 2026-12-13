@@ -69,7 +69,13 @@
                 try { schutz.pruefeSchreibziel(von); schutz.pruefeSchreibziel(nach); } catch (e) { return err(e); }
                 function ersatz(grund) {
                     move.defekt = true; move.fehler = String(grund && grund.message || grund || "unbekannt").slice(0, 80);
-                    Promise.resolve().then(function () { return schreibeBytes(nach, leseBytes(von)); }).then(function () {
+                    Promise.resolve().then(function () {
+                        var inhalt = leseBytes(von);
+                        return schreibeBytes(nach, inhalt).then(function () {
+                            var c = leseBytes(nach);        // Prüflesen: keine halbe Datei – sonst Fehler, <von> (vollständig) bleibt als Rückfall erhalten
+                            if (c.length !== inhalt.length) throw new Error("Prüflesen: Größe weicht ab (" + c.length + " statt " + inhalt.length + ")");
+                        });
+                    }).then(function () {
                         try { fs.deleteFile(von, function () { /* Aufräumen ist optional */ }, function () { /* Aufräumen ist optional */ }); } catch (e) { /* dito */ }
                         ok();
                     }, err);
@@ -91,7 +97,7 @@
         }
 
         return { diagnose: function () { return { moveDefekt: move.defekt, moveFehler: move.fehler }; },
-                 schreibeBytes: schreibeBytes, schreibeText: schreibeText, schreibeJson: schreibeJson,
+                 leseBytes: leseBytes, schreibeBytes: schreibeBytes, schreibeText: schreibeText, schreibeJson: schreibeJson,
                  leseText: leseText, leseJson: leseJson, existiert: existiert, ordnerAnlegen: ordnerAnlegen, verschiebe: verschiebe };
     }
 

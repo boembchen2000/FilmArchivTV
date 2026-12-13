@@ -67,7 +67,7 @@
         neueDateien.forEach(function (d) {
             var a = alt[d.pfad];
             if (a && a.bytes === d.bytes && a.geaendert === d.geaendert) {
-                ["cover", "video", "tags", "dauer"].forEach(function (k) { if (a[k] !== undefined) d[k] = a[k]; });
+                ["cover", "vorab", "video", "tags", "dauer"].forEach(function (k) { if (a[k] !== undefined) d[k] = a[k]; });
                 wieder++;
             }
         });

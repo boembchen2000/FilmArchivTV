@@ -103,7 +103,7 @@ test("Paket-Lesepfad: nur cover-vorab, nur Lesen; Schreibziel bleibt gesperrt", 
     assert.throws(() => speicher(mockfs([]).fs).schreibeBytes(ok, new Uint8Array(1)), /Schreibschutz/);
 });
 
-test("Scan mit Vorab-Covern: Windows-Cover wird einmalig nach wgt-private kopiert, MP4-Daten bleiben aus der Datei", async () => {
+test("Scan mit Vorab-Covern: Windows-Cover wird direkt aus dem Paket referenziert (keine Kopie), MP4-Daten bleiben aus der Datei", async () => {
     const m = mockfs(["removable_sda2"]);
     const embed = jpeg(100, 150, 3);
     const e = [
@@ -117,9 +117,12 @@ test("Scan mit Vorab-Covern: Windows-Cover wird einmalig nach wgt-private kopier
     const erg = await einlesen(tizenquelle(m.fs), speicher(m.fs), { vorab });
     const d = Object.values(erg.cache.platten)[0].dateien;
     const j = d.find((x) => /Jumper/.test(x.pfad)), a = d.find((x) => /Atlas/.test(x.pfad)), o = d.find((x) => /Ohne/.test(x.pfad));
-    assert.strictEqual(j.cover, "wgt-private/cover/" + e[0].name + ".jpg");
-    assert.strictEqual(a.cover, j.cover);
-    assert.ok(m.dateien.get(j.cover).bytes.equals(e[0].bytesOK), "Bytes unver\u00e4ndert");
+    const rel = (x) => x.schluessel.replace(/^filme\|.*/, "filme/") + x.name + ".jpg";
+    assert.ok(j.vorab && a.vorab, "Treffer: Verweis auf das Paket");
+    assert.match(j.vorab, /^filme\/[0-9a-f]{64}\.jpg$/);
+    assert.strictEqual(a.vorab, j.vorab, "gleiches Bild -> gleicher Verweis");
+    assert.ok(!j.cover && !a.cover, "keine Kopie nach wgt-private");
+    assert.ok(!o.vorab);
     assert.match(o.cover, /^wgt-private\/cover\/[0-9a-f]{16}-[0-9a-f]+\.jpg$/, "kein Treffer -> eingebettetes covr");
     assert.ok(m.dateien.get(o.cover).bytes.equals(embed));
     for (const x of [j, a, o]) { assert.strictEqual(x.video.breite, 1280); assert.ok(x.audio === undefined || x.audio === null || typeof x.audio === "object"); assert.ok(x.dauer !== undefined); }
@@ -130,7 +133,7 @@ test("Scan mit Vorab-Covern: Windows-Cover wird einmalig nach wgt-private kopier
     assert.ok(schreib.length > 0);
     for (const x of schreib) { assert.match(x.pfad, /^wgt-private\//, JSON.stringify(x)); if (x.ziel) assert.match(x.ziel, /^wgt-private\//); }
     for (const x of m.log.filter((x) => /^wgt-package\//.test(x.pfad))) assert.deepStrictEqual([x.op, x.modus], ["openFile", "r"]);
-    assert.strictEqual(m.log.filter((x) => x.op === "openFile" && x.pfad === PAKET + e[0].schluessel.replace(/.*\|.*/, "filme/" + e[0].name + ".jpg")).length, 1, "Paketdatei nur einmal gelesen");
+    assert.strictEqual(m.log.filter((x) => x.op === "openFile" && /\.jpg$/.test(x.pfad) && /^wgt-package\//.test(x.pfad)).length, 0, "Paket-Bilder werden gar nicht gelesen (nur angezeigt)");
     assert.strictEqual([...m.dateien.keys()].filter((k) => k.endsWith(".neu")).length, 0);
 });
 
@@ -151,31 +154,13 @@ test("Film-Regel im Scan: schmales Windows-Cover verliert gegen gr\u00f6\u00dfer
     const alle = [].concat(...Object.values(erg.cache.platten).map((p) => p.dateien));
     const sch = alle.find((x) => /Schmal/.test(x.pfad)), br = alle.find((x) => /Breit/.test(x.pfad)), fo = alle.find((x) => /Zoo/.test(x.pfad));
     assert.ok(m.dateien.get(sch.cover).bytes.equals(gross), "gr\u00f6\u00dferes covr");
-    assert.strictEqual(br.cover, "wgt-private/cover/" + e[1].name + ".jpg");
-    assert.strictEqual(fo.cover, "wgt-private/cover/" + e[2].name + ".jpg");
+    assert.ok(!sch.vorab, "schmales Windows-Cover verliert");
+    assert.strictEqual(br.vorab, "filme/" + e[1].name + ".jpg"); assert.ok(!br.cover);
+    assert.strictEqual(fo.vorab, "serien/" + e[2].name + ".jpg"); assert.ok(!fo.cover);
 });
 
-test("Fehlerf\u00e4lle: beschädigte, fehlende, falsch vermessene Vorab-Datei und fehlende Zuordnung -> covr, Scan l\u00e4uft weiter", async () => {
-    const m = mockfs(["removable_sda2"]);
+test("Fehlerf\u00e4lle: fehlende, kaputte oder veraltete Zuordnung -> covr, Scan l\u00e4uft weiter", async () => {
     const embed = jpeg(100, 150, 3);
-    const e = [
-        { schluessel: "filme|Abenteuer/Kaputt.mp4", b: 400, h: 600, fuell: 21, kaputt: true },
-        { schluessel: "filme|Abenteuer/Fehlt.mp4", b: 400, h: 600, fuell: 22, fehlt: true },
-        { schluessel: "filme|Abenteuer/Masse.mp4", b: 500, h: 700, bytes: jpeg(400, 600, 23) },    // Zuordnung nennt andere Ma\u00dfe als die Datei
-        { schluessel: "filme|Abenteuer/Gut.mp4", b: 400, h: 600, fuell: 24 },
-    ];
-    paket(m, e);
-    legeFilme(m, ["Abenteuer/Kaputt.mp4", "Abenteuer/Fehlt.mp4", "Abenteuer/Masse.mp4", "Abenteuer/Gut.mp4"], embed);
-    const vorab = await cv.laden(cv.paketleser(m.fs, null));
-    const erg = await einlesen(tizenquelle(m.fs), speicher(m.fs), { vorab });
-    const d = Object.values(erg.cache.platten)[0].dateien;
-    for (const n of ["Kaputt", "Fehlt", "Masse"]) {
-        const x = d.find((y) => y.pfad.includes(n));
-        assert.ok(!x.fehler, n + ": " + x.fehler);
-        assert.ok(m.dateien.get(x.cover).bytes.equals(embed), n + " -> covr");
-    }
-    assert.strictEqual(d.find((y) => /Gut/.test(y.pfad)).cover, "wgt-private/cover/" + e[3].name + ".jpg");
-    assert.ok(![...m.dateien.keys()].some((k) => k === "wgt-private/cover/" + e[0].name + ".jpg"), "kaputte Datei nie kopiert");
     // Zuordnung fehlt / kaputt / Version falsch
     const leer = mockfs([]);
     assert.strictEqual(await cv.laden(cv.paketleser(leer.fs, null)), null);

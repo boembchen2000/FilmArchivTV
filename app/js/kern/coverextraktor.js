@@ -11,18 +11,6 @@
         return ("0000000" + h1.toString(16)).slice(-8) + ("0000000" + h2.toString(16)).slice(-8) + "-" + bytes.length.toString(16);
     }
 
-    /** Kopiert ein Vorab-Cover (Paketordner, nur lesend) einmalig nach wgt-private/cover/<sha256>.jpg; Promise<Name>. */
-    function vorabUebernehmen(treffer, vorab, sp) {
-        return Promise.resolve().then(function () {
-            var name = "wgt-private/cover/" + treffer.name + ".jpg";
-            if (sp.existiert(name)) return name;                               // gleiches Bild schon kopiert (z. B. mehrere Folgen einer Serie)
-            return vorab.lade(treffer).then(function (bytes) {
-                if (!vorabModul.pruefeJpeg(bytes, treffer)) throw new Error("Vorab-Cover beschädigt: " + treffer.datei);
-                return sp.schreibeBytes(name + ".neu", bytes).then(function () { return sp.verschiebe(name + ".neu", name); }).then(function () { return name; });
-            });
-        });
-    }
-
     /**
      * extrahiere(datei, oeffneLeser, sp, optionen) – datei: Katalogeintrag (wird ergänzt um cover, video, tags, dauer).
      * oeffneLeser(datei) -> { groesse, lies, schliessen } im Modus "r". optionen.verkleinern(bytes, mime) -> Promise<{bytes,mime}> (Canvas, Schritt 2).
@@ -51,13 +39,13 @@
             if (treffer && erg.cover) emb = vorabModul.bildGroesse(erg.cover.bytes) || {};
             if (treffer && vorab.waehle(optionen.art, treffer, emb) !== "vorab") treffer = null;
         } catch (e) { treffer = null; }
-        if (!treffer) return ausCovr();
-        var stat = optionen.stat;
-        return vorabUebernehmen(treffer, vorab, sp).then(function (name) { datei.cover = name; return datei; },
-            function (e) { if (stat) { stat.fehler++; stat.letzter = String(e && e.message || e); } return ausCovr(); });
+        if (!treffer) { datei.vorab = null; return ausCovr(); }
+        // Windows-Cover bleibt im App-Paket (nur lesend) und wird direkt von dort angezeigt: datei.vorab = "<art>/<id>.jpg" (relativ zu cover-vorab/), keine Kopie
+        datei.vorab = treffer.datei; datei.cover = null;
+        return Promise.resolve(datei);
     }
 
-    var api = { extrahiere: extrahiere, vorabUebernehmen: vorabUebernehmen, kennung: fnv };
+    var api = { extrahiere: extrahiere, kennung: fnv };
     if (typeof window !== "undefined") { window.FATV = window.FATV || {}; window.FATV.coverextraktor = api; }
     if (knoten) module.exports = api;
 }());

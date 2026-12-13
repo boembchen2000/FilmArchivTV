@@ -5,7 +5,16 @@
     var katalog = knoten ? require("../kern/katalog.js") : window.FATV.katalog;
 
     /** Bilder nur von lokaler Herkunft: file:///, relative Pfade; alles andere (http:, data:, javascript:, //host) wird verworfen. */
-    function lokaleUri(u) {
+    var VORAB_RE = /^cover-vorab\/(?:filme|serien)\/[0-9a-f]{64}\.jpg$/;
+    var BASIS_RE = /^file:\/\/\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+$/;
+
+    /**
+     * lokaleUri(u, coverBasis): erlaubt sind (1) Vorab-Cover im App-Paket als RELATIVE URL "cover-vorab/<filme|serien>/<64 Hex>.jpg",
+     * (2) "wgt-private/cover/<Name>", (3) file:///…/wgt-private/cover/<Name>, (4) <coverBasis>/<Name>, wobei coverBasis die vom Gerät gelieferte
+     * file:///-URI des Ordners wgt-private/cover ist (die echte Gerätedatei heißt nicht "wgt-private").
+     */
+    function lokaleUri(u, coverBasis) {
+        if (typeof u === "string" && VORAB_RE.test(u)) return u;
         // Strenge Whitelist: Cover liegen nur unter wgt-private/cover/. Erlaubt sind ausschließlich
         //   "wgt-private/cover/<Name>"  oder  "file:///[sichere Pfadsegmente/]wgt-private/cover/<Name>"
         // Kein "%", kein ":", kein "//", kein "..", kein Leerraum, keine Steuer-/Sonderzeichen.
@@ -14,21 +23,24 @@
         if ((u.match(/:/g) || []).length > (u.indexOf("file:///") === 0 ? 1 : 0)) return null;   // keine weiteren Doppelpunkte
         var rest = u.indexOf("file:///") === 0 ? u.slice(8) : u;              // "file:///" selbst enthält "//"; danach ist "//" verboten
         if (rest.indexOf("//") >= 0 || rest.indexOf("..") >= 0) return null;   // jede Zeichenfolge ".." wird abgelehnt
+        if (typeof coverBasis === "string" && BASIS_RE.test(coverBasis) && coverBasis.indexOf("..") < 0 && u.indexOf(coverBasis + "/") === 0 &&
+            /^[A-Za-z0-9._-]+$/.test(u.slice(coverBasis.length + 1))) return u;
         if (/^wgt-private\/cover\/[A-Za-z0-9._-]+$/.test(u)) return u;
         if (/^file:\/\/\/(?:[A-Za-z0-9._-]+\/)*wgt-private\/cover\/[A-Za-z0-9._-]+$/.test(u)) return u;
         return null;
     }
 
     /** baue(cache, verlauf, bildUri) -> { genres, zuletzt, serien, platten, verlauf } */
-    function baue(cache, verlauf, bildUri) {
+    function baue(cache, verlauf, bildUri, optionen) {
         var uri0 = bildUri || function (p) { return p; };
-        var uri = function (p) { return lokaleUri(uri0(p)); };
+        var basis = optionen && optionen.coverBasis;
+        var uri = function (p) { return lokaleUri(uri0(p), basis); };
         var m = { genres: [], zuletzt: [], serien: [], nichtZugeordnet: [], platten: { filme: false, serien: false }, verlauf: [], anzahlFilme: 0, anzahlFolgen: 0 };
         var platten = (cache && cache.platten) || {};
         Object.keys(platten).forEach(function (id) {
             var p = platten[id];
             var dateien = p.dateien.map(function (d) {
-                return Object.assign({}, d, { platte: id, schluessel: id + "|" + d.pfad, bild: d.cover ? uri(d.cover) : null });
+                return Object.assign({}, d, { platte: id, schluessel: id + "|" + d.pfad, bild: (d.vorab && lokaleUri("cover-vorab/" + d.vorab)) || (d.cover ? uri(d.cover) : null) });
             });
             if (p.art === "filme") {
                 m.platten.filme = true;

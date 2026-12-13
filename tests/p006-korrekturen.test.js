@@ -90,13 +90,12 @@ test("P-006: ontimeout und onabort des XHR lehnen ab; spätere Ereignisse änder
     inst.onload();
 });
 
-test("P-006: hängender XHR beim Scan -> eingebettetes covr, Scan endet", async () => {
+test("Scan braucht keine Bilddateien aus dem Paket: auch bei hängendem XHR endet er sofort, Windows-Cover sind vorgemerkt", async () => {
     const m = mockfs(["removable_sda2"]);
     const embed = jpeg(100, 150, 3);
     const e = [{ schluessel: "filme|Abenteuer/Jumper.mp4", b: 400, h: 600, fuell: 11 }];
     paket(m, e);
     legeFilme(m, ["Abenteuer/Jumper.mp4"], embed);
-    // filesystem liefert die Zuordnung, aber nicht die Cover-Datei -> XHR für die Datei, der hängt
     const echt = m.fs.openFile;
     m.fs.openFile = function (p, modus) { if (/cover-vorab\/filme\//.test(p)) throw new Error("nicht lesbar"); return echt.call(m.fs, p, modus); };
     const prot = { urls: [], gesendet: 0, abbrueche: 0 };
@@ -104,10 +103,10 @@ test("P-006: hängender XHR beim Scan -> eingebettetes covr, Scan endet", async 
     assert.ok(vorab);
     const t0 = Date.now();
     const erg = await einlesen(tizenquelle(m.fs), speicher(m.fs), { vorab });
-    assert.ok(Date.now() - t0 < 3000);
+    assert.ok(Date.now() - t0 < 1000);
     const d = Object.values(erg.cache.platten)[0].dateien[0];
-    assert.ok(m.dateien.get(d.cover).bytes.equals(embed), "covr nach Zeitlimit");
-    assert.ok(prot.abbrueche >= 1 && prot.abbrueche <= 2, "abgebrochene XHR: " + prot.abbrueche);   // Cover-Phase und MP4-Phase versuchen es je einmal
+    assert.strictEqual(d.vorab, "filme/" + e[0].name + ".jpg");
+    assert.strictEqual(prot.gesendet, 0, "kein Lesezugriff auf Bilddateien");
 });
 
 test("P-006: Zuordnung hängt -> Plattenerkennung läuft trotzdem, Cover-Schritt wartet höchstens das Zeitlimit, dann covr", async () => {
@@ -132,7 +131,7 @@ test("P-006: Zuordnung kommt rechtzeitig -> Windows-Cover wird verwendet; nach Z
     legeFilme(m, ["Abenteuer/Jumper.mp4"], embed);
     const vorab = cv.laden(cv.paketleser(m.fs, null));
     const erg = await einlesen(tizenquelle(m.fs), speicher(m.fs), { vorab, vorabZeitlimitMs: 5000 });
-    assert.strictEqual(Object.values(erg.cache.platten)[0].dateien[0].cover, "wgt-private/cover/" + e[0].name + ".jpg");
+    assert.strictEqual(Object.values(erg.cache.platten)[0].dateien[0].vorab, "filme/" + e[0].name + ".jpg");
 
     const m2 = mockfs(["removable_sda2"]);
     paket(m2, [{ schluessel: "filme|Abenteuer/Jumper.mp4", b: 400, h: 600, fuell: 11 }]);

@@ -2,7 +2,7 @@
 // Minimaler Ersatz für document/window: reicht für ui/app.js (Dialog, Tasten, Zeichnen); HTML wird nicht geparst.
 function neuesElement(tag, reg) {
     const e = {
-        tagName: String(tag || "div").toUpperCase(), kinder: [], attr: {}, klassen: new Set(), style: {}, textContent: "", id: "", entfernt: false, eltern: null, cache: {},
+        tagName: String(tag || "div").toUpperCase(), kinder: [], attr: {}, klassen: new Set(), style: { setProperty() {}, removeProperty() {} }, textContent: "", id: "", entfernt: false, eltern: null, cache: {},
         get className() { return [...this.klassen].join(" "); }, set className(v) { this.klassen = new Set(String(v).split(/\s+/).filter(Boolean)); },
         get innerHTML() { return this._html || ""; }, set innerHTML(v) { this._html = String(v); this.cache = {}; },
         classList: null,

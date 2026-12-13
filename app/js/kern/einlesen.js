@@ -48,7 +48,6 @@
             });
             return vorabWarten;
         }
-        var stat = { treffer: 0, ok: 0, fehler: 0, letzter: "" };   // Vorab-Cover (nur Anzeige/Diagnose)
         return tq.platten().then(function (labels) {
             return Promise.all(labels.map(function (l) {
                 return tq.wurzelOrdner(l).then(function (o) { return { label: l, klasse: F.plattenerkennung.klassifiziere(o) }; });
@@ -68,7 +67,7 @@
                         var platte = { id: z.id, art: z.art, ordner: gefunden.filter(function (g) { return g.label === z.label; })[0].klasse.ordner };
                         var gesamt = scan.dateien.length;
                         var offen = scan.dateien.filter(function (d) { return d.video === undefined; });
-                        var warnung = "", letzteSicherung = Date.now(), letzteMeldung = 0;
+                        var warnung = "", letzteSicherung = Date.now(), letzteMeldung = 0, letzteAnzeige = Date.now();
 
                         function meldeStand(art) {
                             var c = { version: 1, platten: {} };
@@ -90,16 +89,16 @@
                             return Promise.race([sichere(), new Promise(function (ok) { setTimeout(ok, 4000); })]);
                         }
                         function text() {
-                            var mit = 0, vid = 0;
-                            for (var i = 0; i < scan.dateien.length; i++) { if (scan.dateien[i].cover) mit++; if (scan.dateien[i].video !== undefined) vid++; }
+                            var mit = 0, vid = 0, win = 0;
+                            for (var i = 0; i < scan.dateien.length; i++) {
+                                var x = scan.dateien[i];
+                                if (x.cover || x.vorab) mit++; if (x.vorab) win++; if (x.video !== undefined) vid++;
+                            }
                             var t = "Titelbilder " + mit + " / " + gesamt + " · Videodaten " + vid + " / " + gesamt;
-                            if (vorab) {
-                                t += " · Windows-Cover " + stat.ok + (stat.fehler ? " (Fehler " + stat.fehler + ")" : "");
-                                var m = vorab.modus && vorab.modus(); if (m) t += " [" + m + "]";
-                                if (stat.fehler && stat.letzter) t += " " + stat.letzter.slice(0, 70);
-                            } else if (optionen.vorabInfo) { try { t += " · " + optionen.vorabInfo(); } catch (e) { /* nur Anzeige */ } }
+                            if (vorab) t += " · Windows-Cover " + win + " (Paket)";
+                            else if (optionen.vorabInfo) { try { t += " · " + optionen.vorabInfo(); } catch (e) { /* nur Anzeige */ } }
                             var d = sp.diagnose && sp.diagnose();
-                            if (d && d.moveDefekt) t += " · Speichern per Ersatzweg";
+                            if (d && d.moveDefekt) t += " · Speichern per Ersatzweg (" + d.moveFehler + ")";
                             return t + warnung;
                         }
 
@@ -108,31 +107,24 @@
                         if (optionen.zwischenspeicher && !scan.abgebrochen) {
                             c = c.then(function () { return sichereMitFrist(); }).then(function () { meldeStand("sichtbar"); });
                         }
-                        if (optionen.cover !== false && offen.length) {
-                            // 2. Vorab-Cover (Windows-FilmArchiv) zuerst: schnell, ohne die Platte zu lesen; Titelbilder erscheinen sofort
+                        if (optionen.cover !== false) {
+                            // 2. Windows-Cover (Vorab-Cover im App-Paket) zuerst: reine Zuordnung im Speicher, kein Lesen von Bilddateien. Die Bilder
+                            //    werden direkt aus dem Paket angezeigt (relative URL cover-vorab/…); es gibt keine Kopie nach wgt-private.
                             c = c.then(warteVorab).then(function () {
                                 if (!vorab) return;
-                                var treffer = [];
-                                offen.forEach(function (d) { var t = vorab.suche(z.art, d.pfad); if (t) treffer.push({ d: d, t: t }); });
-                                stat.treffer += treffer.length;
-                                var k = Promise.resolve();
-                                treffer.forEach(function (x, n) {
-                                    k = k.then(function () {
-                                        if (optionen.abbruch && optionen.abbruch()) return;
-                                        if (n % 8 === 0) return abgeben().then(function () { return uebernehme(x, n); });
-                                        return uebernehme(x, n);
-                                    });
+                                scan.dateien.forEach(function (d) {
+                                    var t = null;
+                                    try { t = vorab.suche(z.art, d.pfad); } catch (e) { t = null; }
+                                    if (d.video === undefined) { if (t) d.vorab = t.datei; }                         // noch nicht gelesen: Windows-Cover vormerken (MP4-Phase prüft die Auswahlregel)
+                                    else if (d.vorab) { if (!t || t.datei !== d.vorab) d.vorab = null; }              // Paket geändert: Verweis ungültig
+                                    else if (t && d.cover === "wgt-private/cover/" + t.name + ".jpg") { d.vorab = t.datei; d.cover = null; }   // Altbestand: früher kopiert
                                 });
-                                function uebernehme(x, n) {
-                                    if (n % 25 === 0) melde(text());
-                                    return F.coverextraktor.vorabUebernehmen(x.t, vorab, sp).then(function (name) { x.d.cover = name; stat.ok++; },
-                                        function (e) { stat.fehler++; stat.letzter = String(e && e.message || e); });
-                                }
-                                return k;
                             }).then(function () {
                                 melde(text());
                                 if (optionen.zwischenspeicher && !scan.abgebrochen) return sichereMitFrist().then(function () { meldeStand("sichtbar"); });
                             });
+                        }
+                        if (optionen.cover !== false && offen.length) {
                             // 3. MP4 lesen (Video-/Audio-Info, Dauer, Tags; eingebettetes Cover, falls nötig) – nie überspringen
                             offen.forEach(function (d, n) {
                                 c = c.then(function () {
@@ -142,12 +134,17 @@
                                     if (optionen.abbruch && optionen.abbruch()) return;
                                     if (n % 25 === 0 || Date.now() - letzteMeldung >= 1000) { letzteMeldung = Date.now(); melde(text()); }
                                     return F.coverextraktor.extrahiere(d, function (x) { return tq.oeffneLeser(z.label + "/" + x.pfad, x.bytes); }, sp,
-                                        { verkleinern: optionen.verkleinern, vorab: vorab, art: z.art, stat: stat }).catch(function (e) { d.fehler = String(e && e.message || e); });
+                                        { verkleinern: optionen.verkleinern, vorab: vorab, art: z.art }).catch(function (e) { d.fehler = String(e && e.message || e); });
                                 }).then(function () {
-                                    // Zwischensicherung: Fortschritt überlebt ein Beenden (Index enthält video/cover der fertigen Dateien)
-                                    if (n > 0 && n % sicherungAlle === 0 && Date.now() - letzteSicherung >= sicherungMs) {
-                                        return sichereMitFrist().then(function () { meldeStand("still"); melde(text()); });
-                                    }
+                                    // Zwischensicherung: Fortschritt überlebt ein Beenden; Anzeige höchstens alle 3 s auffrischen (gedrosselt, Fokus bleibt)
+                                    var sichtbar = Date.now() - letzteAnzeige >= 3000;
+                                    var sichern = n > 0 && n % sicherungAlle === 0 && Date.now() - letzteSicherung >= sicherungMs;
+                                    if (!sichtbar && !sichern) return;
+                                    return (sichern ? sichereMitFrist() : Promise.resolve()).then(function () {
+                                        if (sichtbar) letzteAnzeige = Date.now();
+                                        meldeStand(sichtbar ? "sichtbar" : "still");
+                                        if (sichern) melde(text());
+                                    });
                                 });
                             });
                         }

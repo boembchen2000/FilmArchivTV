@@ -103,7 +103,7 @@ test("Zwischenstand kommt im Speicher an, auch wenn das Schreiben des Index sche
     assert.ok(Object.values(erg.cache.platten)[0].dateien.length === 6);
 });
 
-test("Vorab-Cover vor der MP4-Schleife: Titelbilder sofort da, Videodaten folgen; Zähler aus Cover und Index", async () => {
+test("Vorab-Cover vor der MP4-Schleife: Verweise sofort da (ohne Lesen/Kopieren), Videodaten folgen; Zähler aus Index", async () => {
     const m = mockfs(["removable_sda2"]);
     const embed = jpeg(100, 150, 3);
     const e = DATEI_NAMEN.map((n, i) => ({ schluessel: "filme|" + n, b: 400, h: 600, fuell: 20 + i }));
@@ -115,17 +115,21 @@ test("Vorab-Cover vor der MP4-Schleife: Titelbilder sofort da, Videodaten folgen
     const echt = m.fs.openFile;
     m.fs.openFile = (p, modus) => { if (/^removable_/.test(p)) mp4Geoeffnet++; return echt.call(m.fs, p, modus); };
     const erg = await einlesen(tizenquelle(m.fs), speicher(m.fs), { vorab, zwischenspeicher: true, fortschritt: (t) => texte.push(t),
-        zwischenstand: (c, art) => { const d = Object.values(c.platten)[0].dateien; momente.push({ art, cover: d.filter((x) => x.cover).length, video: d.filter((x) => x.video !== undefined).length, mp4: mp4Geoeffnet }); } });
-    const nachPhaseA = momente.find((x) => x.cover === 6);
+        zwischenstand: (c, art) => { const d = Object.values(c.platten)[0].dateien; momente.push({ art, bild: d.filter((x) => x.vorab || x.cover).length, video: d.filter((x) => x.video !== undefined).length, mp4: mp4Geoeffnet }); } });
+    const nachPhaseA = momente.find((x) => x.bild === 6);
     assert.ok(nachPhaseA, JSON.stringify(momente));
     assert.strictEqual(nachPhaseA.mp4, 0, "Windows-Cover sind da, bevor eine MP4 gelesen wurde");
     assert.strictEqual(nachPhaseA.video, 0);
     const d = Object.values(erg.cache.platten)[0].dateien;
     assert.ok(d.every((x) => x.video !== undefined), "MP4 wurden trotzdem alle gelesen");
     assert.strictEqual(mp4Geoeffnet, 6);
-    d.forEach((x, i) => assert.strictEqual(x.cover, "wgt-private/cover/" + e[i].name + ".jpg"));
-    assert.ok(texte.some((t) => /^Titelbilder 6 \/ 6 · Videodaten 0 \/ 6 · Windows-Cover 6 \[filesystem\]/.test(t)), texte.join(" | "));
-    assert.ok(/Videodaten 6 \/ 6/.test(texte[texte.length - 1] || "") || texte.some((t) => /Videodaten [1-6] \/ 6/.test(t)));
+    d.forEach((x, i) => { assert.strictEqual(x.vorab, "filme/" + e[i].name + ".jpg"); assert.ok(!x.cover); });
+    assert.deepStrictEqual([...m.dateien.keys()].filter((k) => /^wgt-private\/cover\//.test(k)), [], "keine Kopien der Windows-Cover");
+    assert.strictEqual(m.log.filter((x) => /^wgt-package\/.*\.jpg$/.test(x.pfad)).length, 0, "Bilder des Pakets werden nicht gelesen");
+    assert.ok(texte.some((t) => /^Titelbilder 6 \/ 6 · Videodaten 0 \/ 6 · Windows-Cover 6 \(Paket\)/.test(t)), texte.join(" | "));
+    assert.match(texte[texte.length - 1], /Videodaten 6 \/ 6/);
+    // gespeicherter Index enthält die Verweise
+    assert.strictEqual(Object.values(katalog.laden(speicher(m.fs)).platten)[0].dateien[0].vorab, "filme/" + e[0].name + ".jpg");
 });
 
 test("Beenden mitten in der MP4-Schleife: Zwischensicherung bewahrt Fortschritt; beim nächsten Start beginnen die Zähler nicht bei 0", async () => {
@@ -135,40 +139,57 @@ test("Beenden mitten in der MP4-Schleife: Zwischensicherung bewahrt Fortschritt;
     paket(m, e);
     filmplatte(m, DATEI_NAMEN, embed);
     const vorab = await cv.laden(cv.paketleser(m.fs, null));
-    // "Beenden": nach drei MP4-Dateien reißt die Kette ab (abbruch), ohne dass der End-Index geschrieben wird
     let gelesen = 0; const echt = m.fs.openFile;
     m.fs.openFile = (p, modus) => { if (/^removable_/.test(p) && modus === "r") gelesen++; return echt.call(m.fs, p, modus); };
     let aus = false;
-    const sp1 = speicher(m.fs);
-    const orig = sp1.schreibeJson;
-    await einlesen(tizenquelle(m.fs), sp1, { vorab, zwischenspeicher: true, sicherungAlle: 2, sicherungMs: 0, abbruch: () => { if (gelesen >= 3) aus = true; return aus; } });
-    const nachBeenden = katalog.laden(speicher(m.fs));
-    const d1 = Object.values(nachBeenden.platten)[0].dateien;
+    await einlesen(tizenquelle(m.fs), speicher(m.fs), { vorab, zwischenspeicher: true, sicherungAlle: 2, sicherungMs: 0, abbruch: () => { if (gelesen >= 3) aus = true; return aus; } });
+    const d1 = Object.values(katalog.laden(speicher(m.fs)).platten)[0].dateien;
     assert.ok(d1.filter((x) => x.video !== undefined).length >= 2, "gelesene Dateien stehen im Index: " + d1.filter((x) => x.video !== undefined).length);
-    assert.strictEqual(d1.filter((x) => x.cover).length, 6, "alle Windows-Cover stehen im Index");
-    // Neustart: nur die fehlenden MP4 werden gelesen; Zähler starten mit dem gespeicherten Stand
+    assert.strictEqual(d1.filter((x) => x.vorab).length, 6, "alle Windows-Cover stehen im Index");
     const texte = []; gelesen = 0;
     await einlesen(tizenquelle(m.fs), speicher(m.fs), { vorab: cv.laden(cv.paketleser(m.fs, null)), fortschritt: (t) => texte.push(t) });
-    assert.ok(gelesen <= 6 - d1.filter((x) => x.video !== undefined).length + 0, "gelesen nach Neustart: " + gelesen);
-    const erster = texte.find((t) => /^Titelbilder/.test(t));
-    assert.match(erster, /^Titelbilder 6 \/ 6 · Videodaten [2-5] \/ 6/, erster);
+    assert.ok(gelesen <= 6 - d1.filter((x) => x.video !== undefined).length, "gelesen nach Neustart: " + gelesen);
+    assert.match(texte.find((t) => /^Titelbilder/.test(t)), /^Titelbilder 6 \/ 6 · Videodaten [2-5] \/ 6/);
 });
 
-test("moveFile unbrauchbar: Einlesen speichert trotzdem Index und Cover; Anzeige nennt den Ersatzweg", async () => {
+test("moveFile unbrauchbar: Einlesen speichert trotzdem den Index; Anzeige nennt Ersatzweg und Fehlertext", async () => {
     const m = mockfs(["removable_sda2"]);
     const e = DATEI_NAMEN.map((n, i) => ({ schluessel: "filme|" + n, b: 400, h: 600, fuell: 60 + i }));
     paket(m, e); filmplatte(m, DATEI_NAMEN);
     m.fs.moveFile = (a, b, o, ok, err) => err(new Error("InvalidValuesError"));
     const texte = [];
-    const sp = speicher(m.fs);
     const vorab = await cv.laden(cv.paketleser(m.fs, null));
-    const erg = await einlesen(tizenquelle(m.fs), sp, { vorab, zwischenspeicher: true, fortschritt: (t) => texte.push(t) });
-    const gespeichert = katalog.laden(speicher(m.fs));
-    const d = Object.values(gespeichert.platten)[0].dateien;
+    const erg = await einlesen(tizenquelle(m.fs), speicher(m.fs), { vorab, zwischenspeicher: true, fortschritt: (t) => texte.push(t) });
+    const d = Object.values(katalog.laden(speicher(m.fs)).platten)[0].dateien;
     assert.strictEqual(d.length, 6);
-    d.forEach((x, i) => { assert.strictEqual(x.cover, "wgt-private/cover/" + e[i].name + ".jpg"); assert.ok(m.dateien.has(x.cover), "Cover-Datei vorhanden"); });
-    assert.ok(texte.some((t) => /Speichern per Ersatzweg/.test(t)));
+    d.forEach((x, i) => assert.strictEqual(x.vorab, "filme/" + e[i].name + ".jpg"));
+    assert.ok(texte.some((t) => /Speichern per Ersatzweg \(InvalidValuesError\)/.test(t)), texte.join(" | "));
     assert.ok(erg.platten[0].anzahl === 6);
+    assert.deepStrictEqual([...m.dateien.keys()].filter((k) => /\.neu$/.test(k) && !/index/.test(k)), []);
+});
+
+test("Ersatzweg: scheitert das Schreiben ins Ziel (halbe Datei), bleibt die vollständige .neu und der Katalog liest sie; Prüflesen erkennt Abweichungen", async () => {
+    const m = mockfs([]);
+    const sp = speicher(m.fs);
+    m.fs.moveFile = (a, b, o, ok, err) => err(new Error("nope"));
+    const alt = { version: 1, platten: { A: { id: "A", art: "filme", ordner: "x", dateien: [{ pfad: "alt.mp4" }] } } };
+    await sp.schreibeJson(katalog.CACHE_PFAD, alt);
+    const neu = { version: 1, platten: { A: { id: "A", art: "filme", ordner: "x", dateien: [{ pfad: "neu.mp4" }, { pfad: "neu2.mp4" }] } } };
+    // Ziel wird nur zur Hälfte geschrieben und dann bricht der Schreibvorgang ab
+    const echt = m.fs.openFile;
+    m.fs.openFile = (p, modus) => {
+        const h = echt.call(m.fs, p, modus);
+        if (modus === "w" && p === katalog.CACHE_PFAD) { const wd = h.writeData.bind(h); h.writeData = (b) => { wd(b.slice(0, Math.floor(b.length / 2))); throw new Error("Strom weg"); }; }
+        return h;
+    };
+    await assert.rejects(sp.schreibeJson(katalog.CACHE_PFAD, neu), /Strom weg/);
+    assert.ok(m.dateien.has(katalog.CACHE_PFAD + ".neu"), "vollständige .neu bleibt erhalten");
+    assert.deepStrictEqual(katalog.laden(speicher(m.fs)), neu, "Hauptdatei halb -> .neu gilt");
+    // stilles Verkürzen wird erkannt (Prüflesen)
+    const m2 = mockfs([]); m2.fs.moveFile = (a, b, o, ok, err) => err(new Error("nope"));
+    const e2 = m2.fs.openFile;
+    m2.fs.openFile = (p, modus) => { const h = e2.call(m2.fs, p, modus); if (modus === "w" && p === "wgt-private/x.json") { const wd = h.writeData.bind(h); h.writeData = (b) => wd(b.slice(0, b.length - 3)); } return h; };
+    await assert.rejects(speicher(m2.fs).schreibeJson("wgt-private/x.json", { a: "langer Text" }), /Prüflesen/);
 });
 
 test("Vorab-Lesen: kaputte Wege werden nach drei Fehlern nicht mehr versucht; resolve-Weg über toURI; alles gesperrt -> sofort abgelehnt", async () => {
@@ -267,7 +288,7 @@ test("Beenden: hängt nd.fertig(), beendet die Notbremse nach 3 s – genau einm
 });
 
 // ---------------------------------------------------------------- app.js: Zurück
-function appUmgebung() {
+function appUmgebung(extra) {
     const env = domHilfe.umgebung();
     const ctx = { console, Date, Promise, JSON, document: env.document, setTimeout: env.timer.setTimeout, setInterval: env.timer.setInterval, clearTimeout: env.timer.clearTimeout, FATV_ENV: env };
     ctx.window = ctx; ctx.FATV = {};
@@ -278,7 +299,7 @@ function appUmgebung() {
         "player/spulen.js", "player/letterbox.js", "player/formate.js", "player/steuerung.js", "player/playeransicht.js", "ui/app.js"]) lade("app/js/" + f);
     let beendet = 0;
     const m = ctx.FATV.modell.baue(ctx.FATV_TESTDATEN.cache, ctx.FATV_TESTDATEN.verlauf);
-    const ui = ctx.FATV.oberflaeche(env.wurzel, m, { liste: [], beenden: () => { beendet++; } });
+    const ui = ctx.FATV.oberflaeche(env.wurzel, m, Object.assign({ liste: [], beenden: () => { beendet++; } }, extra || {}));
     return { ui, env, ctx, beendet: () => beendet, dialog: () => env.reg.ids.dialog || null };
 }
 
@@ -334,4 +355,105 @@ test("Quelltext: Platten-Schleife gibt per setTimeout(0) an den Browser ab; Zur�
     assert.match(lies("app/js/kern/einlesen.js"), /function abgeben\(\) \{ return new Promise\(function \(ok\) \{ setTimeout\(ok, 0\); \}\); \}/);
     assert.match(lies("app/js/kern/einlesen.js"), /return abgeben\(\);/);
     assert.match(lies("app/js/ui/app.js"), /setTimeout\(function \(\) \{ zurueckGeplant = false;/);
+});
+
+// ---------------------------------------------------------------- Bildquellen
+const modell = require("../app/js/ui/modell.js");
+const HASH = "a".repeat(64);
+test("lokaleUri: Paket-Cover (relative URL) und Geräte-URI des Cover-Ordners erlaubt, alles andere nicht", () => {
+    const L = modell.lokaleUri;
+    assert.strictEqual(L("cover-vorab/filme/" + HASH + ".jpg"), "cover-vorab/filme/" + HASH + ".jpg");
+    assert.strictEqual(L("cover-vorab/serien/" + HASH + ".jpg"), "cover-vorab/serien/" + HASH + ".jpg");
+    for (const schlecht of ["cover-vorab/filme/" + "A".repeat(64) + ".jpg", "cover-vorab/filme/" + "a".repeat(63) + ".jpg", "cover-vorab/x/" + HASH + ".jpg", "cover-vorab/../" + HASH + ".jpg",
+        "cover-vorab/filme/" + HASH + ".jpg?x", "/cover-vorab/filme/" + HASH + ".jpg", "http://x/cover-vorab/filme/" + HASH + ".jpg", "cover-vorab/filme/" + HASH + ".png"]) assert.strictEqual(L(schlecht), null, schlecht);
+    const basis = "file:///opt/usr/home/owner/apps_rw/FaTvMain01/data/cover";
+    assert.strictEqual(L(basis + "/ab12.jpg", basis), basis + "/ab12.jpg");
+    assert.strictEqual(L(basis + "/ab12.jpg"), null, "ohne Basis weiter abgelehnt");
+    assert.strictEqual(L(basis + "/../x.jpg", basis), null);
+    assert.strictEqual(L(basis + "/a/b.jpg", basis), null);
+    assert.strictEqual(L("file:///etc/passwd", basis), null);
+    assert.strictEqual(L("http://x/ab.jpg", "http://x"), null, "Basis muss file:/// sein");
+});
+
+test("Modell: bild = Paket-Verweis vor Kopie; Geräte-URI über coverBasis", () => {
+    const cache = { version: 1, platten: { P: { id: "P", art: "filme", ordner: "x", dateien: [
+        { pfad: "Drama/A.mp4", bytes: 1, geaendert: 1, video: { breite: 1280 }, vorab: "filme/" + HASH + ".jpg", cover: "wgt-private/cover/zz.jpg" },
+        { pfad: "Drama/B.mp4", bytes: 1, geaendert: 1, video: { breite: 1280 }, cover: "wgt-private/cover/ab12.jpg" },
+        { pfad: "Drama/C.mp4", bytes: 1, geaendert: 1, video: { breite: 1280 } }] } } };
+    const basis = "file:///opt/usr/home/owner/apps_rw/FaTvMain01/data/cover";
+    const m = modell.baue(cache, [], (p) => p.replace("wgt-private/cover", basis), { coverBasis: basis });
+    const f = {}; m.genres.forEach((g) => g.filme.forEach((x) => { f[x.pfad] = x.bild; }));
+    assert.strictEqual(f["Drama/A.mp4"], "cover-vorab/filme/" + HASH + ".jpg");
+    assert.strictEqual(f["Drama/B.mp4"], basis + "/ab12.jpg");
+    assert.strictEqual(f["Drama/C.mp4"], null);
+    const ohne = modell.baue(cache, [], (p) => p.replace("wgt-private/cover", basis));
+    assert.strictEqual(ohne.genres[0].filme.find((x) => /B\.mp4/.test(x.pfad)).bild, null, "ohne coverBasis (alter Weg) wird die Geräte-URI verworfen – das war die Ursache der leeren Kacheln");
+});
+
+test("Altbestand: früher kopiertes Windows-Cover wird zu einem Paket-Verweis, covr-Cover bleiben", async () => {
+    const m = mockfs(["removable_sda2"]);
+    const e = DATEI_NAMEN.slice(0, 2).map((n, i) => ({ schluessel: "filme|" + n, b: 400, h: 600, fuell: 80 + i }));
+    paket(m, e); filmplatte(m, DATEI_NAMEN.slice(0, 2));
+    const vorab = await cv.laden(cv.paketleser(m.fs, null));
+    await einlesen(tizenquelle(m.fs), speicher(m.fs), { vorab });
+    const sp = speicher(m.fs);
+    const c = katalog.laden(sp); const d = Object.values(c.platten)[0].dateien;
+    d[0].cover = "wgt-private/cover/" + e[0].name + ".jpg"; delete d[0].vorab;         // Stand von 3b3404d/2ac8750
+    d[1].cover = "wgt-private/cover/0123456789abcdef-1.jpg"; delete d[1].vorab;       // fremdes (covr-)Cover bleibt
+    await sp.schreibeJson(katalog.CACHE_PFAD, c);
+    const erg = await einlesen(tizenquelle(m.fs), speicher(m.fs), { vorab: cv.laden(cv.paketleser(m.fs, null)) });
+    const n = Object.values(erg.cache.platten)[0].dateien;
+    assert.strictEqual(n[0].vorab, "filme/" + e[0].name + ".jpg"); assert.ok(!n[0].cover);
+    assert.ok(!n[1].vorab && n[1].cover === "wgt-private/cover/0123456789abcdef-1.jpg");
+});
+
+// ---------------------------------------------------------------- app.js: Auffrischen, Bild-Ersatz, Fokusfarben
+test("neuesModell(…, true): Ansicht und Fokus bleiben; in Unterseiten wird nur das Modell getauscht", () => {
+    const a = appUmgebung();
+    const w = a.env.wurzel;
+    a.ui.setzeFokus(1, 1);
+    assert.ok(w.querySelector('[data-f="1-1"]').classList.contains("f"));
+    const m2 = a.ctx.FATV.modell.baue(a.ctx.FATV_TESTDATEN.cache, a.ctx.FATV_TESTDATEN.verlauf);
+    a.ui.neuesModell(m2, true);
+    assert.strictEqual(a.ui.modell, m2);
+    assert.ok(w.querySelector('[data-f="1-1"]').classList.contains("f"), "Fokus 1-1 nach dem Neuzeichnen");
+    assert.ok(!w.querySelector('[data-f="0-0"]').classList.contains("f"));
+    // Unterseite: kein Neuzeichnen
+    const film = a.ui.modell.genres[0].filme[0];
+    a.ui.oeffne("filmdetails", { film });
+    const html = w.innerHTML;
+    const m3 = a.ctx.FATV.modell.baue(a.ctx.FATV_TESTDATEN.cache, a.ctx.FATV_TESTDATEN.verlauf);
+    a.ui.neuesModell(m3, true);
+    assert.strictEqual(a.ui.modell, m3); assert.strictEqual(w.innerHTML, html);
+    // ohne "behalten": wie bisher zurück zur Hauptansicht
+    a.ui.neuesModell(a.ctx.FATV.modell.baue(a.ctx.FATV_TESTDATEN.cache, a.ctx.FATV_TESTDATEN.verlauf));
+    assert.notStrictEqual(w.innerHTML, html);
+});
+
+test("Bild lädt nicht -> bildErsatz wird einmal gefragt und liefert die Quelle; Bild mit Quelle wird nie doppelt ersetzt", async () => {
+    const fragen = [];
+    const a = appUmgebung({ bildErsatz: (src) => { fragen.push(src); return Promise.resolve("blob:ersatz"); } });
+    const img = { src: "", attr: { "data-src": "cover-vorab/filme/" + HASH + ".jpg" }, parentNode: {}, getAttribute(n) { return this.attr[n]; }, removeAttribute(n) { delete this.attr[n]; } };
+    const echt = a.env.wurzel.querySelectorAll;
+    a.env.wurzel.querySelectorAll = (sel) => /img\[data-src\]/.test(sel) ? [img] : echt.call(a.env.wurzel, sel);
+    a.ui.bilderLaden();
+    assert.strictEqual(img.src, "cover-vorab/filme/" + HASH + ".jpg");
+    img.onerror(); await warte(5);
+    assert.strictEqual(img.src, "blob:ersatz");
+    assert.deepStrictEqual(fragen, ["cover-vorab/filme/" + HASH + ".jpg"]);
+    assert.strictEqual(img.onerror, null, "nur ein Versuch");
+});
+
+test("Fokusfarben werden zusätzlich als Inline-Stil mit !important gesetzt und beim Verlassen entfernt", () => {
+    const a = appUmgebung();
+    const w = a.env.wurzel, echt = w.querySelector, rec = {};
+    w.querySelector = function (sel) {
+        const e = echt.call(w, sel);
+        if (/data-f="0-0"/.test(sel) && !e.klassen.has("btn")) { e.classList.add("btn"); e.style.setProperty = (k, v, p) => { rec[k] = v + (p ? " " + p : ""); }; e.style.removeProperty = (k) => { delete rec[k]; }; }
+        return e;
+    };
+    a.ui.setzeFokus(0, 0);
+    assert.strictEqual(rec["color"], "#0b0b0e important");
+    assert.strictEqual(rec["-webkit-text-fill-color"], "#0b0b0e important");
+    assert.strictEqual(rec["background-color"], "#ffffff important");
 });

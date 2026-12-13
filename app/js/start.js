@@ -5,7 +5,27 @@
     var wurzel = document.getElementById("app");
     if (typeof tizen === "undefined") { if (!window.FATV_VORSCHAU) wurzel.textContent = "Kein Tizen-Gerät – bitte tests/ui/vorschau.html verwenden."; return; }
     var sp = F.speicher(tizen.filesystem), tq = F.tizenquelle(tizen.filesystem);
-    var uri = function (p) { try { return tizen.filesystem.toURI(p); } catch (e) { return null; } };
+    // Die echte Geräte-URI des Ordners wgt-private/cover (heißt auf dem TV nicht "wgt-private/…"); Bilder werden damit adressiert.
+    var coverBasis = (function () {
+        try { var b = tizen.filesystem.toURI("wgt-private/cover"); return typeof b === "string" ? b.replace(/\/+$/, "") : null; } catch (e) { return null; }
+    }());
+    var uri = function (p) {
+        if (coverBasis && /^wgt-private\/cover\/[A-Za-z0-9._-]+$/.test(p)) return coverBasis + "/" + p.slice("wgt-private/cover/".length);
+        try { return tizen.filesystem.toURI(p); } catch (e) { return null; }
+    };
+    var blobUrls = {};
+    /** Ersatz, wenn <img> eine Quelle nicht lädt: Bytes über tizen.filesystem lesen (Modus "r") und als Blob-URL liefern. Promise<string|null>. */
+    function bildErsatz(src) {
+        if (blobUrls[src]) return Promise.resolve(blobUrls[src]);
+        var name = src.slice(src.lastIndexOf("/") + 1), lese;
+        if (/^cover-vorab\/(?:filme|serien)\/[0-9a-f]{64}\.jpg$/.test(src)) lese = vorabLeser.lies(src.slice("cover-vorab/".length));
+        else if (coverBasis && src.indexOf(coverBasis + "/") === 0 && /^[A-Za-z0-9._-]+$/.test(name)) lese = Promise.resolve().then(function () { return sp.leseBytes("wgt-private/cover/" + name); });
+        else return Promise.resolve(null);
+        return lese.then(function (b) {
+            blobUrls[src] = URL.createObjectURL(new Blob([b], { type: /\.png$/.test(name) ? "image/png" : "image/jpeg" }));
+            return blobUrls[src];
+        }, function () { return null; });
+    }
     var platten = null; // [{label, id, art}] nach der Erkennung
     var scanLaeuft = true;
     var letzterStatus = "";
@@ -34,18 +54,27 @@
     var ui = null;
     var nd = F.nutzerdaten.nutzerdaten(sp, { fehler: function (t) { if (ui) ui.meldung("Speichern nicht möglich: " + t); } }), daten = nd.laden();
     function modell(verlauf) {
-        var m = F.modell.baue(live || F.katalog.laden(sp), verlauf, uri);
+        var m = F.modell.baue(live || F.katalog.laden(sp), verlauf, uri, { coverBasis: coverBasis });
         // Erkannte, aber noch nicht im Index gespeicherte Platten: Startseite zeigt "wird eingelesen" statt "Keine Platte gefunden"
         m.scanLaeuft = scanLaeuft;
         m.erkannt = { filme: false, serien: false };
         (platten || []).forEach(function (p) { if (p.art === "filme") m.erkannt.filme = true; if (p.art === "serien") m.erkannt.serien = true; });
         return m;
     }
-    function modellAktualisieren() { if (ui) ui.neuesModell(modell(ui.modell.verlauf)); }
+    function modellAktualisieren() { if (ui) ui.neuesModell(modell(ui.modell.verlauf), true); }
+    // Anzeige nur auffrischen, wenn sich sichtbar etwas geändert hat (Titelzahl oder Zahl der Titelbilder)
+    var letzteSig = "";
+    function sigVon(c) {
+        var n = 0, titel = 0;
+        Object.keys((c && c.platten) || {}).forEach(function (k) { c.platten[k].dateien.forEach(function (d) { titel++; if (d.vorab || d.cover) n++; }); });
+        return titel + "/" + n;
+    }
     ui = F.oberflaeche(wurzel, modell(daten.verlauf), {
         liste: daten.liste,
         verlaufGeaendert: function (v) { nd.speichereVerlauf(v); },
         listeGeaendert: function (l) { nd.speichereListe(l); },
+        bildErsatz: bildErsatz,
+        diagInfo: function () { return "Cover-Basis " + (coverBasis ? coverBasis.slice(-60) : "?"); },
         beenden: function () {   // ausstehende Schreibvorgänge (Verlauf, Liste) abschließen – höchstens 3 s –, dann genau einmal beenden
             var weg = function () { try { tizen.application.getCurrentApplication().exit(); } catch (e) { /* nichts */ } };
             var fertig = false, protokollGestartet = false, einmal = function () { if (!fertig) { fertig = true; weg(); } };
@@ -66,11 +95,16 @@
     });
     F.einlesen.einlesen(tq, sp, { fortschritt: function (t) { letzterStatus = t; ui.einlesestatus(t); }, verkleinern: F.bilder.verkleinern, vorab: F.covervorab.laden(vorabLeser), zuordnung: function (z) { platten = z; modellAktualisieren(); }, zwischenspeicher: true,
         vorabInfo: function () { return "Windows-Cover nicht lesbar" + (vorabLeser.fehler ? " (" + vorabLeser.fehler.slice(0, 90) + ")" : ""); },
-        zwischenstand: function (cache, art) { live = cache; if (art !== "still") modellAktualisieren(); } }).then(function () {
+        zwischenstand: function (cache, art) {
+            live = cache;
+            if (art === "still") return;
+            var s = sigVon(cache);
+            if (s !== letzteSig) { letzteSig = s; modellAktualisieren(); }
+        } }).then(function () {
         scanLaeuft = false;
         // Hinweise zu Fehlern bleiben sichtbar (Diagnose auf dem TV), sonst wird die Statuszeile geleert
         ui.einlesestatus(/Fehler|nicht gespeichert|nicht lesbar|Ersatzweg/.test(letzterStatus) ? letzterStatus : "");
-        ui.neuesModell(modell(ui.modell.verlauf));
+        ui.neuesModell(modell(ui.modell.verlauf), true);
     }, function (f) { scanLaeuft = false; modellAktualisieren(); ui.einlesestatus("Einlesen fehlgeschlagen: " + (f && f.message || f)); });
     if (daten.meldungen.length) nd.sicherungen().then(function (m) {
         ui.meldung(m.length ? m.join(" · ") : "Gespeicherte Daten waren teilweise unbrauchbar – brauchbare Einträge wurden übernommen.");

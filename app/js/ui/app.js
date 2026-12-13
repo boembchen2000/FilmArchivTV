@@ -14,16 +14,50 @@
             return '<div class="top"><div class="logo">FilmArchiv <b>TV</b></div><div class="nav">' + NAV.map(function (n, i) {
                 return '<span data-nav="' + i + '" class="' + (i === navAktiv ? "on" : "") + '">' + n[0] + "</span>";
             }).join("") + '</div><div class="status"><span class="' + (p.filme ? "" : "platte-aus") + '"><i class="dot"></i>Filme</span><span class="' + (p.serien ? "" : "platte-aus") +
-                '"><i class="dot"></i>Serien</span><span class="clock" id="uhr">' + uhrzeit() + "</span></div></div>" + '<div class="status-einlesen" id="einlesestatus"></div>';
+                '"><i class="dot"></i>Serien</span><span class="clock" id="uhr">' + uhrzeit() + "</span></div></div>" + '<div class="status-einlesen" id="einlesestatus"></div><div class="fokusdiag" id="fokusdiag"></div>';
         }
 
+        /** Setzt die Bildquelle; lädt das Bild nicht, wird optionen.bildErsatz(src) (Bytes lesen -> Blob-URL) einmal versucht. */
+        function setzeBild(img) {
+            var src = img.getAttribute("data-src");
+            img.removeAttribute("data-src");
+            if (optionen.bildErsatz) img.onerror = function () {
+                img.onerror = null;
+                try { Promise.resolve(optionen.bildErsatz(src)).then(function (u) { if (u) img.src = u; }, function () { /* kein Ersatz */ }); } catch (e) { /* kein Ersatz */ }
+            };
+            img.src = src;
+        }
         app.bilderLaden = function (bereich) {
             var bilder = (bereich || wurzel).querySelectorAll("img[data-src]");
             for (var i = 0; i < bilder.length; i++) {
                 if (beobachter) beobachter.observe(bilder[i]);
-                else { bilder[i].src = bilder[i].getAttribute("data-src"); bilder[i].removeAttribute("data-src"); }
+                else setzeBild(bilder[i]);
             }
         };
+
+        /** Fokusfarben zusätzlich als Inline-Stil (stärker als jede Regel, im selben Schritt wie die Klasse): Bernstein/dunkel bzw. weiß/dunkel. */
+        function faerbe(el, bg, fg) {
+            var s = el && el.style; if (!s || !s.setProperty) return;
+            if (bg) { s.setProperty("background-color", bg, "important"); s.setProperty("color", fg, "important"); s.setProperty("-webkit-text-fill-color", fg, "important"); }
+            else { s.removeProperty("background-color"); s.removeProperty("color"); s.removeProperty("-webkit-text-fill-color"); }
+        }
+        function fokusFarbe(el, an) {
+            if (!an) return faerbe(el, null);
+            var k = el.classList;
+            if (k.contains("fn")) faerbe(el, "#f2b33d", "#141414");
+            else if (k.contains("btn") || k.contains("staffel-knopf") || k.contains("taste")) faerbe(el, "#ffffff", "#0b0b0e");
+        }
+        /** Diagnose (vorübergehend): berechnete Farben des fokussierten Elements unten rechts. */
+        function fokusDiag() {
+            try {
+                var d = document.getElementById("fokusdiag");
+                if (!d || typeof window.getComputedStyle !== "function") return;
+                var el = wurzel.querySelector(".fn, .btn.f");
+                if (!el) { d.textContent = ""; return; }
+                var cs = window.getComputedStyle(el);
+                d.textContent = "Fokus " + el.className + " · Text " + cs.color + " · Fläche " + cs.backgroundColor + (optionen.diagInfo ? " · " + optionen.diagInfo() : "");
+            } catch (e) { /* nur Diagnose */ }
+        }
 
         function zeichne() {
             var e = stapel[stapel.length - 1];
@@ -35,6 +69,7 @@
             }, { root: null, rootMargin: "600px 900px" }) : null;
             app.bilderLaden();
             var l = ansicht.laengen();
+            if (e.fokus && ansicht.modus !== "eigen" && e.fokus.z >= 0 && !(l[e.fokus.z] > e.fokus.s)) e.fokus = null;   // Ansicht hat sich geändert: Fokus neu setzen
             if (!e.fokus) {
                 fz = F.fokus.neu(NAV.length, ansicht.nav);
                 var st = ansicht.start || { z: 0, s: 0 };
@@ -46,15 +81,16 @@
 
         function zeigeFokus() {
             var alt = wurzel.querySelectorAll(".f,.fn");
-            for (var i = 0; i < alt.length; i++) alt[i].classList.remove("f", "fn");
-            if (fz.z === -1) { var n = wurzel.querySelector('[data-nav="' + fz.nav + '"]'); if (n) n.classList.add("fn"); if (ansicht.fokusAus) ansicht.fokusAus(); }
+            for (var i = 0; i < alt.length; i++) { fokusFarbe(alt[i], false); alt[i].classList.remove("f", "fn"); }
+            if (fz.z === -1) { var n = wurzel.querySelector('[data-nav="' + fz.nav + '"]'); if (n) { n.classList.add("fn"); fokusFarbe(n, true); } if (ansicht.fokusAus) ansicht.fokusAus(); }
             else if (ansicht.modus === "eigen") { if (ansicht.fokusAnzeigen) ansicht.fokusAnzeigen(); }
             else {
                 var el = wurzel.querySelector('[data-f="' + fz.z + "-" + fz.s + '"]');
-                if (el) el.classList.add("f");
+                if (el) { el.classList.add("f"); fokusFarbe(el, true); }
                 if (ansicht.nachFokus) ansicht.nachFokus(fz.z, fz.s);
             }
             if (fz.z === -1 && ansicht.modus === "eigen" && ansicht.fokusAnzeigen) { /* Liste ohne Fokus lassen */ }
+            fokusDiag();
         }
 
         app.oeffne = function (name, param) {
@@ -90,7 +126,7 @@
         app.playerBeendet = function (eintrag, position, dauer, grund, gestartet) {
             player = null;
             merkePosition(eintrag, position, dauer, !!gestartet);
-            if (wartendesModell) { var wm = wartendesModell; wartendesModell = null; app.neuesModell(wm); } else zeichne();
+            if (wartendesModell) { var wm = wartendesModell; wartendesModell = null; app.neuesModell(wm, true); } else zeichne();
             if (grund === "tv-aus") app.meldung("Wiedergabe beendet. Mit OK auf „Fortsetzen“ geht es an derselben Stelle weiter.");
         };
         app.meldung = function (text) {
@@ -115,9 +151,15 @@
         app.einlesestatus = function (text) { var e = document.getElementById("einlesestatus"); if (e) e.textContent = text || ""; };
         var wartendesModell = null, zurueckGeplant = false;
         /** Neues Modell (z. B. nach dem Hintergrund-Einlesen). Während Wiedergabe oder offenem Dialog zurückgestellt – der Player darf nie überzeichnet werden. */
-        app.neuesModell = function (m) {
+        app.neuesModell = function (m, behalten) {
             if (player || dialog) { wartendesModell = m; return; }
             m.verlauf = app.modell.verlauf;       // aktueller Verlauf der Sitzung gewinnt
+            if (behalten) {
+                // Auffrischen im laufenden Betrieb (z. B. neue Titelbilder): Ansicht und Fokus bleiben; in Unterseiten nur das Modell tauschen
+                app.modell = m;
+                if (stapel.length === 1) zeichne();
+                return;
+            }
             app.modell = m; stapel.forEach(function (e) { e.fokus = null; }); stapel = [stapel[0]]; zeichne();
         };
 
@@ -126,15 +168,17 @@
             var d = document.createElement("div"); d.className = "dialog-hg"; d.id = "dialog";
             d.innerHTML = '<div class="dialog"><h2>' + fm.html(titel) + "</h2><p>" + fm.html(text) + '</p><div class="btns">' + knoepfe.map(function (k, i) { return '<div class="btn' + (i === 0 ? " f" : "") + '" data-d="' + i + '">' + fm.html(k[0]) + "</div>"; }).join("") + "</div></div>";
             wurzel.querySelector(".screen").appendChild(d);
+            var fb = d.querySelectorAll ? d.querySelectorAll(".btn.f") : [];
+            for (var q = 0; q < fb.length; q++) fokusFarbe(fb[q], true);
         }
         function dialogTaste(r) {
             if (r === "links" || r === "rechts") {
                 dialog.i = Math.max(0, Math.min(dialog.knoepfe.length - 1, dialog.i + (r === "links" ? -1 : 1)));
-                wurzel.querySelectorAll("[data-d]").forEach(function (b) { b.classList.toggle("f", +b.getAttribute("data-d") === dialog.i); });
+                wurzel.querySelectorAll("[data-d]").forEach(function (b) { var an = +b.getAttribute("data-d") === dialog.i; b.classList.toggle("f", an); fokusFarbe(b, an); });
             } else if (r === "ok" || r === "zurueck") {
                 var k = r === "ok" ? dialog.knoepfe[dialog.i][1] : null;
                 document.getElementById("dialog").remove(); dialog = null;
-                if (wartendesModell) { var wm = wartendesModell; wartendesModell = null; app.neuesModell(wm); }
+                if (wartendesModell) { var wm = wartendesModell; wartendesModell = null; app.neuesModell(wm, true); }
                 if (k) k();
             }
         }
