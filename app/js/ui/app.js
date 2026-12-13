@@ -1,0 +1,133 @@
+/* FilmArchiv TV – Oberflächen-Steuerung: Ansichtenstapel, Fernbedienung, Fokus, Bilder, Meldungen. */
+(function () {
+    "use strict";
+    var F = window.FATV, fm = F.format;
+    var NAV = [["Start", "start"], ["Filme", "filme"], ["Serien", "serien"], ["Suche", "suche"], ["Meine Liste", "liste"]];
+
+    function oberflaeche(wurzel, modell, optionen) {
+        optionen = optionen || {};
+        var app = { modell: modell }, stapel = [], ansicht = null, fz = null, dialog = null, beobachter = null, meldungUhr = null;
+
+        function uhrzeit() { var d = new Date(); return (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes(); }
+        function kopf(navAktiv) {
+            var p = app.modell.platten;
+            return '<div class="top"><div class="logo">FilmArchiv <b>TV</b></div><div class="nav">' + NAV.map(function (n, i) {
+                return '<span data-nav="' + i + '" class="' + (i === navAktiv ? "on" : "") + '">' + n[0] + "</span>";
+            }).join("") + '</div><div class="status"><span class="' + (p.filme ? "" : "platte-aus") + '"><i class="dot"></i>Filme</span><span class="' + (p.serien ? "" : "platte-aus") +
+                '"><i class="dot"></i>Serien</span><span class="clock" id="uhr">' + uhrzeit() + "</span></div></div>" + '<div class="status-einlesen" id="einlesestatus"></div>';
+        }
+
+        app.bilderLaden = function (bereich) {
+            var bilder = (bereich || wurzel).querySelectorAll("img[data-src]");
+            for (var i = 0; i < bilder.length; i++) {
+                if (beobachter) beobachter.observe(bilder[i]);
+                else { bilder[i].src = bilder[i].getAttribute("data-src"); bilder[i].removeAttribute("data-src"); }
+            }
+        };
+
+        function zeichne() {
+            var e = stapel[stapel.length - 1];
+            ansicht = F.ansichten[e.name](app, e.param || {});
+            wurzel.innerHTML = '<div class="screen"><div class="ansicht">' + ansicht.html + "</div>" + kopf(ansicht.nav) + "</div>";
+            if (beobachter) beobachter.disconnect();
+            beobachter = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(function (eintraege) {
+                eintraege.forEach(function (x) { if (x.isIntersecting) { x.target.src = x.target.getAttribute("data-src"); x.target.removeAttribute("data-src"); beobachter.unobserve(x.target); } });
+            }, { root: null, rootMargin: "600px 900px" }) : null;
+            app.bilderLaden();
+            var l = ansicht.laengen();
+            if (!e.fokus) {
+                fz = F.fokus.neu(NAV.length, ansicht.nav);
+                var st = ansicht.start || { z: 0, s: 0 };
+                if (l.length && l[st.z]) { fz.z = st.z; fz.s = Math.min(st.s, l[st.z] - 1); } else if (!l.length || !l[0]) fz.z = -1;
+                e.fokus = fz;
+            } else fz = e.fokus;
+            zeigeFokus();
+        }
+
+        function zeigeFokus() {
+            var alt = wurzel.querySelectorAll(".f,.fn");
+            for (var i = 0; i < alt.length; i++) alt[i].classList.remove("f", "fn");
+            if (fz.z === -1) { var n = wurzel.querySelector('[data-nav="' + fz.nav + '"]'); if (n) n.classList.add("fn"); if (ansicht.fokusAus) ansicht.fokusAus(); }
+            else if (ansicht.modus === "eigen") { if (ansicht.fokusAnzeigen) ansicht.fokusAnzeigen(); }
+            else {
+                var el = wurzel.querySelector('[data-f="' + fz.z + "-" + fz.s + '"]');
+                if (el) el.classList.add("f");
+                if (ansicht.nachFokus) ansicht.nachFokus(fz.z, fz.s);
+            }
+            if (fz.z === -1 && ansicht.modus === "eigen" && ansicht.fokusAnzeigen) { /* Liste ohne Fokus lassen */ }
+        }
+
+        app.oeffne = function (name, param) {
+            stapel.push({ name: name, param: param });
+            zeichne();
+        };
+        app.wurzelAnsicht = function (name) { stapel = [{ name: name }]; zeichne(); };
+        app.zurueck = function () {
+            if (stapel.length > 1) { stapel.pop(); zeichne(); return; }
+            if (stapel[0].name !== "start") { app.wurzelAnsicht("start"); return; }
+            zeigeDialog("FilmArchiv TV beenden?", "Die Platten bleiben unverändert. Beim nächsten Start geht es hier weiter.", [
+                ["Abbrechen", function () {}], ["Beenden", function () { if (optionen.beenden) optionen.beenden(); }]]);
+        };
+        app.setzeFokus = function (z, s) { fz.z = z; fz.s = s; zeigeFokus(); };
+        app.abspielen = function (eintrag, position) {
+            if (optionen.abspielen) optionen.abspielen(eintrag, position);
+            else app.meldung("Der Player folgt in Schritt 3" + (position ? " (Start ab " + fm.zeit(position) + ")." : "."));
+        };
+        app.meldung = function (text) {
+            var alt = wurzel.querySelector(".meldung"); if (alt) alt.remove();
+            var d = document.createElement("div"); d.className = "meldung"; d.textContent = text;
+            wurzel.querySelector(".screen").appendChild(d);
+            clearTimeout(meldungUhr); meldungUhr = setTimeout(function () { if (d.parentNode) d.remove(); }, 3500);
+        };
+        app.einlesestatus = function (text) { var e = document.getElementById("einlesestatus"); if (e) e.textContent = text || ""; };
+        app.neuesModell = function (m) { app.modell = m; stapel.forEach(function (e) { e.fokus = null; }); stapel = [stapel[0]]; zeichne(); };
+
+        function zeigeDialog(titel, text, knoepfe) {
+            dialog = { knoepfe: knoepfe, i: 0 };
+            var d = document.createElement("div"); d.className = "dialog-hg"; d.id = "dialog";
+            d.innerHTML = '<div class="dialog"><h2>' + fm.html(titel) + "</h2><p>" + fm.html(text) + '</p><div class="btns">' + knoepfe.map(function (k, i) { return '<div class="btn' + (i === 0 ? " f" : "") + '" data-d="' + i + '">' + fm.html(k[0]) + "</div>"; }).join("") + "</div></div>";
+            wurzel.querySelector(".screen").appendChild(d);
+        }
+        function dialogTaste(r) {
+            if (r === "links" || r === "rechts") {
+                dialog.i = Math.max(0, Math.min(dialog.knoepfe.length - 1, dialog.i + (r === "links" ? -1 : 1)));
+                wurzel.querySelectorAll("[data-d]").forEach(function (b) { b.classList.toggle("f", +b.getAttribute("data-d") === dialog.i); });
+            } else if (r === "ok" || r === "zurueck") {
+                var k = r === "ok" ? dialog.knoepfe[dialog.i][1] : null;
+                document.getElementById("dialog").remove(); dialog = null;
+                if (k) k();
+            }
+        }
+
+        app.taste = function (r) {
+            if (!r) return false;
+            if (dialog) { dialogTaste(r); return true; }
+            if (r === "zurueck") { app.zurueck(); return true; }
+            if (fz.z !== -1 && ansicht.taste) {
+                var erg = ansicht.taste(r);
+                if (erg === "nav") { fz.z = -1; zeigeFokus(); return true; }
+                if (erg) return true;
+            }
+            if (r === "ok") {
+                if (fz.z === -1) { app.wurzelAnsicht(NAV[fz.nav][1]); return true; }
+                if (ansicht.aktion) ansicht.aktion(fz.z, fz.s);
+                return true;
+            }
+            var l = ansicht.laengen();
+            if (fz.z === -1 && r === "unten" && ansicht.modus === "eigen") { fz.z = 0; zeigeFokus(); return true; }
+            F.fokus.bewege(fz, l, r, ansicht.modus);
+            zeigeFokus();
+            return true;
+        };
+
+        document.addEventListener("keydown", function (ev) {
+            if (app.taste(F.fokus.TASTEN[ev.keyCode])) ev.preventDefault();
+        });
+        setInterval(function () { var u = document.getElementById("uhr"); if (u) u.textContent = uhrzeit(); }, 20000);
+        stapel = [{ name: optionen.startAnsicht || "start" }];
+        zeichne();
+        return app;
+    }
+
+    window.FATV.oberflaeche = oberflaeche;
+}());

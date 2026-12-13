@@ -1,0 +1,84 @@
+/* FilmArchiv TV – Anzeigemodell aus dem Index-Cache (rein, ohne DOM). */
+(function () {
+    "use strict";
+    var knoten = typeof module !== "undefined" && module.exports;
+    var katalog = knoten ? require("../kern/katalog.js") : window.FATV.katalog;
+
+    /** baue(cache, verlauf, bildUri) -> { genres, zuletzt, serien, platten, verlauf } */
+    function baue(cache, verlauf, bildUri) {
+        var uri = bildUri || function (p) { return p; };
+        var m = { genres: [], zuletzt: [], serien: [], nichtZugeordnet: [], platten: { filme: false, serien: false }, verlauf: [], anzahlFilme: 0, anzahlFolgen: 0 };
+        var platten = (cache && cache.platten) || {};
+        Object.keys(platten).forEach(function (id) {
+            var p = platten[id];
+            var dateien = p.dateien.map(function (d) {
+                return Object.assign({}, d, { platte: id, schluessel: id + "|" + d.pfad, bild: d.cover ? uri(d.cover) : null });
+            });
+            if (p.art === "filme") {
+                m.platten.filme = true;
+                m.genres = m.genres.concat(katalog.baueFilme(dateien).map(function (g) {
+                    g.filme.forEach(function (f, i) { var d = dateien.find(function (x) { return x.pfad === f.pfad; }); Object.assign(f, { platte: id, schluessel: d.schluessel, bild: d.bild, video: d.video, dauer: d.dauer }); });
+                    return g;
+                }));
+                m.anzahlFilme += dateien.length;
+            } else if (p.art === "serien") {
+                m.platten.serien = true;
+                var index = {};
+                dateien.forEach(function (d) { index[d.pfad] = d; });
+                var s = katalog.baueSerien(dateien);
+                s.serien.forEach(function (serie) {
+                    serie.platte = id;
+                    var anz = 0;
+                    serie.staffeln.forEach(function (st) {
+                        st.folgen.forEach(function (f) {
+                            anz++;
+                            f.dateien = f.dateien.map(function (x) { var d = index[x.pfad]; return Object.assign({}, x, { schluessel: d.schluessel, bild: d.bild, video: d.video, dauer: d.dauer }); });
+                            if (!st.bild) st.bild = f.dateien[0].bild;
+                            if (!serie.bild && st.staffel >= 1) serie.bild = f.dateien[0].bild;
+                        });
+                    });
+                    serie.ohne = s.nichtZugeordnet.filter(function (x) { return x.serie && x.serie.toLowerCase() === serie.name.toLowerCase(); })
+                        .map(function (x) { var d = index[x.pfad]; return Object.assign({}, x, { schluessel: d.schluessel, bild: d.bild, video: d.video, dauer: d.dauer }); });
+                    serie.anzahlFolgen = anz + serie.ohne.length;
+                    serie.video = (serie.staffeln[0] && serie.staffeln[0].folgen[0].dateien[0].video) || null;
+                    m.anzahlFolgen += serie.anzahlFolgen;
+                });
+                // Serien nur mit Folgen ohne Staffel (z. B. "V Wars - Flg. 3") trotzdem zeigen
+                s.nichtZugeordnet.forEach(function (x) {
+                    if (!x.serie) { m.nichtZugeordnet.push(x); return; }
+                    if (s.serien.some(function (se) { return se.name.toLowerCase() === x.serie.toLowerCase(); })) return;
+                    var neu = s.serien.find(function (se) { return se.nurOhne && se.name.toLowerCase() === x.serie.toLowerCase(); });
+                    var d = index[x.pfad];
+                    var e = Object.assign({}, x, { schluessel: d.schluessel, bild: d.bild, video: d.video, dauer: d.dauer });
+                    if (!neu) { neu = { name: x.serie, staffeln: [], ohne: [], nurOhne: true, platte: id, bild: e.bild, anzahlFolgen: 0 }; s.serien.push(neu); }
+                    neu.ohne.push(e); neu.anzahlFolgen++; m.anzahlFolgen++;
+                });
+                m.serien = m.serien.concat(s.serien);
+            }
+        });
+        m.serien.sort(function (a, b) { return a.name.localeCompare(b.name, "de", { sensitivity: "base", numeric: true }); });
+        m.genres.sort(function (a, b) { return a.genre.localeCompare(b.genre, "de", { sensitivity: "base" }); });
+        m.zuletzt = katalog.zuletztHinzugefuegt(m.genres, 20);
+        m.verlauf = (verlauf || []).slice().sort(function (a, b) { return b.zeit - a.zeit; });
+        return m;
+    }
+
+    /** Sucht Film oder Folge zu einem Verlaufseintrag. */
+    function findeEintrag(m, schluessel) {
+        for (var g = 0; g < m.genres.length; g++) for (var i = 0; i < m.genres[g].filme.length; i++) {
+            if (m.genres[g].filme[i].schluessel === schluessel) return { art: "film", film: m.genres[g].filme[i] };
+        }
+        for (var s = 0; s < m.serien.length; s++) {
+            var se = m.serien[s];
+            for (var t = 0; t < se.staffeln.length; t++) for (var f = 0; f < se.staffeln[t].folgen.length; f++) {
+                var fo = se.staffeln[t].folgen[f];
+                for (var d = 0; d < fo.dateien.length; d++) if (fo.dateien[d].schluessel === schluessel) return { art: "folge", serie: se, staffel: se.staffeln[t], folge: fo, datei: fo.dateien[d] };
+            }
+        }
+        return null;
+    }
+
+    var api = { baue: baue, findeEintrag: findeEintrag };
+    if (typeof window !== "undefined") { window.FATV = window.FATV || {}; window.FATV.modell = api; }
+    if (knoten) module.exports = api;
+}());

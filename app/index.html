@@ -4,11 +4,10 @@
 <meta charset="utf-8">
 <title>FilmArchiv TV</title>
 <meta name="viewport" content="width=1920, height=1080">
-<style>html,body{margin:0;width:1920px;height:1080px;background:#0b0b0e;color:#fff;font-family:Inter,Arial,sans-serif}#status{position:absolute;left:96px;top:96px;font-size:32px}</style>
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<!-- Schritt 1: nur Kern (Erkennung, Einlesen, Cache). Oberfläche folgt in Schritt 2. -->
-<div id="status">FilmArchiv TV wird vorbereitet …</div>
+<div id="app"></div>
 <script src="js/kern/pfadschutz.js"></script>
 <script src="js/kern/speicher.js"></script>
 <script src="js/kern/serienerkennung.js"></script>
@@ -19,6 +18,12 @@
 <script src="js/kern/katalog.js"></script>
 <script src="js/kern/tizenquelle.js"></script>
 <script src="js/kern/einlesen.js"></script>
+<script src="js/ui/format.js"></script>
+<script src="js/ui/fokus.js"></script>
+<script src="js/ui/modell.js"></script>
+<script src="js/ui/bilder.js"></script>
+<script src="js/ui/ansichten.js"></script>
+<script src="js/ui/app.js"></script>
 <script src="js/start.js"></script>
 </body>
 </html>
