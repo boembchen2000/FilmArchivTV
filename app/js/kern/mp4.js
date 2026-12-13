@@ -5,6 +5,9 @@
     "use strict";
     var BILD_CODECS = ["jpeg", "mjpa", "mjpb", "png ", "mjp2"];
     var MAX_MOOV = 64 * 1024 * 1024;
+    var VOLL_BIS = 512 * 1024;          // moov bis zu dieser Größe wird am Stück gelesen (wenige Zugriffe), größere nur gezielt
+    var FENSTER = 16 * 1024;            // Vorauslesen beim gezielten Lesen: Kopfzeilen benachbarter Boxen kommen aus einem Zugriff
+    var MAX_BLATT = 4 * 1024 * 1024;    // Obergrenze für eine einzelne Detailbox (tkhd, mdhd, hdlr, stsd) beim gezielten Lesen
 
     function u32(b, o) { return ((b[o] << 24) >>> 0) + (b[o + 1] << 16) + (b[o + 2] << 8) + b[o + 3]; }
     function u16(b, o) { return (b[o] << 8) + b[o + 1]; }
@@ -110,7 +113,105 @@
         return null;
     }
 
-    /** analysiere(leser, {cover: bool}) -> { video, dauer, tags, cover: {mime, bytes}|null, fehler } */
+
+    // ---- Gezieltes Lesen großer moov-Boxen -------------------------------------------------------------------------------------------
+    // Die Sprungtabellen (stts, stsz, stco, co64, ctts, stss …) machen moov bei langen Filmen bis zu mehreren MB groß, werden aber für
+    // Codec, Auflösung, Bildformat, Dauer, Tags und Titelbild nicht gebraucht. Statt sie zu lesen, werden nur die Boxköpfe gelesen
+    // (Sprung über die Tabellen) und die benötigten Boxen (mvhd, tkhd, mdhd, hdlr, stsd, udta/meta/ilst) in ein schlankes
+    // Ersatz-moov kopiert. Dieses wird von demselben Code ausgewertet wie ein ganz gelesenes moov: gleiches Ergebnis.
+
+    /** Lesefenster: liest mindestens FENSTER Bytes im Voraus und beantwortet nahe Folgezugriffe aus dem Speicher. */
+    function fenster(leser) {
+        var start = 0, puffer = null, bisDateiende = false;
+        return {
+            lies: function (o, l) {
+                if (puffer && o >= start && (o + l <= start + puffer.length || (bisDateiende && o <= start + puffer.length))) {
+                    return puffer.subarray(o - start, Math.min(o - start + l, puffer.length));
+                }
+                if (l > FENSTER) { puffer = null; return leser.lies(o, l); }   // große Zugriffe (z. B. Titelbild) werden nicht zwischengespeichert
+                var will = Math.max(0, Math.min(FENSTER, leser.groesse - o));
+                var b = leser.lies(o, Math.max(l, will));
+                start = o; puffer = b; bisDateiende = o + Math.max(l, will) >= leser.groesse || b.length < Math.max(l, will);
+                return b.subarray(0, Math.min(l, b.length));
+            }
+        };
+    }
+
+    /** Kopf der Box an Position pos innerhalb von [pos, ende): wie kinder(), aber mit absoluten Dateipositionen. */
+    function kopfBei(w, pos, ende) {
+        if (pos + 8 > ende) return null;
+        var k = w.lies(pos, 16);
+        if (k.length < 8) return null;
+        var g = u32(k, 0), t = typ(k, 4), kopf = 8;
+        if (g === 1) { if (k.length < 16) return null; g = u32(k, 8) * 4294967296 + u32(k, 12); kopf = 16; }
+        else if (g === 0) g = ende - pos;
+        if (g < kopf || pos + g > ende) return null;
+        return { typ: t, start: pos, inhalt: pos + kopf, ende: pos + g };
+    }
+    /** Erste Box vom Typ t ab Position p bis ende (wie finde()). */
+    function findeAb(w, p, ende, t) {
+        var n = 0, k;
+        while (n++ < 10000 && (k = kopfBei(w, p, ende))) { if (k.typ === t) return k; p = k.ende; }
+        return null;
+    }
+    function inhaltKopie(w, box, max) {
+        var l = box.ende - box.inhalt;
+        if (l > max) return null;
+        return l > 0 ? w.lies(box.inhalt, l).slice() : new Uint8Array(0);
+    }
+    function kasten(t, teile) {
+        var n = 8, i, o = 8;
+        for (i = 0; i < teile.length; i++) n += teile[i].length;
+        var r = new Uint8Array(n);
+        r[0] = (n >>> 24) & 255; r[1] = (n >>> 16) & 255; r[2] = (n >>> 8) & 255; r[3] = n & 255;
+        for (i = 0; i < 4; i++) r[4 + i] = t.charCodeAt(i);
+        for (i = 0; i < teile.length; i++) { r.set(teile[i], o); o += teile[i].length; }
+        return r;
+    }
+    function blatt(w, box, t, max) {
+        var c = inhaltKopie(w, box, max);
+        return c ? kasten(t, [c]) : null;
+    }
+    function schlankTrak(w, trak) {
+        var teile = [], tkhd = findeAb(w, trak.inhalt, trak.ende, "tkhd"), mdia = findeAb(w, trak.inhalt, trak.ende, "mdia"), x;
+        if (tkhd && (x = blatt(w, tkhd, "tkhd", MAX_BLATT))) teile.push(x);
+        if (mdia) {
+            var m = [], mdhd = findeAb(w, mdia.inhalt, mdia.ende, "mdhd"), hdlr = findeAb(w, mdia.inhalt, mdia.ende, "hdlr"),
+                minf = findeAb(w, mdia.inhalt, mdia.ende, "minf");
+            if (mdhd && (x = blatt(w, mdhd, "mdhd", MAX_BLATT))) m.push(x);
+            if (hdlr && (x = blatt(w, hdlr, "hdlr", MAX_BLATT))) m.push(x);
+            var stbl = minf && findeAb(w, minf.inhalt, minf.ende, "stbl");
+            var stsd = stbl && findeAb(w, stbl.inhalt, stbl.ende, "stsd");
+            if (stsd && (x = blatt(w, stsd, "stsd", MAX_BLATT))) m.push(kasten("minf", [kasten("stbl", [x])]));
+            teile.push(kasten("mdia", m));
+        }
+        return kasten("trak", teile);
+    }
+    /** udta/meta/ilst vollständig (inkl. covr); meta mit oder ohne Versionsfeld wie in ilst(). */
+    function schlankUdta(w, udta) {
+        var meta = findeAb(w, udta.inhalt, udta.ende, "meta");
+        if (!meta) return null;
+        var v = w.lies(meta.inhalt, 4), mitVersion = v.length >= 4 && u32(v, 0) === 0;
+        var il = findeAb(w, mitVersion ? meta.inhalt + 4 : meta.inhalt, meta.ende, "ilst");
+        if (!il) return null;
+        var c = inhaltKopie(w, il, 1024 * 1024 * 1024);
+        if (!c) return null;
+        return kasten("udta", [kasten("meta", [mitVersion ? new Uint8Array(4) : new Uint8Array(0), kasten("ilst", [c])])]);
+    }
+    /** Ersatz-moov mit nur den benötigten Boxen (Boxköpfe 8 Byte, Inhalte unverändert). m: oberste moov-Box aus obersteBoxen(). */
+    function schlankesMoov(leser, m) {
+        var w = fenster(leser), ende = Math.min(m.start + m.groesse, leser.groesse);
+        var teile = [], p = m.start + m.kopf, n = 0, k, x, mvhdDa = false, udtaDa = false;
+        while (n++ < 10000 && (k = kopfBei(w, p, ende))) {
+            p = k.ende;
+            if (k.typ === "mvhd" && !mvhdDa) { mvhdDa = true; if ((x = blatt(w, k, "mvhd", MAX_BLATT))) teile.push(x); }
+            else if (k.typ === "trak") teile.push(schlankTrak(w, k));
+            else if (k.typ === "udta" && !udtaDa) { udtaDa = true; if ((x = schlankUdta(w, k))) teile.push(x); }
+        }
+        return kasten("moov", teile);
+    }
+
+    /** analysiere(leser, {cover: bool, vollBis: Bytes}) -> { video, dauer, tags, cover: {mime, bytes}|null, fehler } */
     function analysiere(leser, optionen) {
         optionen = optionen || {};
         var erg = { video: null, audio: [], dauer: null, tags: {}, cover: null, fehler: null };
@@ -118,9 +219,15 @@
         var m = null;
         for (var i = 0; i < boxen.length; i++) if (boxen[i].typ === "moov") m = boxen[i];
         if (!m) { erg.fehler = "kein moov"; return erg; }
-        if (m.groesse > MAX_MOOV) { erg.fehler = "moov zu groß"; return erg; }
-        var b = leser.lies(m.start, m.groesse);
-        var moov = { inhalt: m.kopf, ende: b.length };
+        var b, moov;
+        if (m.groesse <= (optionen.vollBis >= 0 ? optionen.vollBis : VOLL_BIS)) {      // kleines moov: ein Zugriff, wie bisher
+            if (m.groesse > MAX_MOOV) { erg.fehler = "moov zu groß"; return erg; }
+            b = leser.lies(m.start, m.groesse);
+            moov = { inhalt: m.kopf, ende: b.length };
+        } else {                                                                     // großes moov: nur die benötigten Boxen lesen
+            b = schlankesMoov(leser, m);
+            moov = { inhalt: 8, ende: b.length };
+        }
         var spuren = kinder(b, moov.inhalt, moov.ende).filter(function (x) { return x.typ === "trak"; }).map(function (t) { return spur(b, t); });
         erg.video = hauptvideo(spuren);
         erg.audio = spuren.filter(function (x) { return x.handler === "soun" && x.codec; }).map(function (x) { return x.codec; });
@@ -152,7 +259,7 @@
         return erg;
     }
 
-    var api = { analysiere: analysiere, obersteBoxen: obersteBoxen, hauptvideo: hauptvideo };
+    var api = { analysiere: analysiere, obersteBoxen: obersteBoxen, hauptvideo: hauptvideo, VOLL_BIS: VOLL_BIS };
     if (typeof window !== "undefined") { window.FATV = window.FATV || {}; window.FATV.mp4 = api; }
     if (typeof module !== "undefined" && module.exports) module.exports = api;
 }());

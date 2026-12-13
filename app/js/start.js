@@ -103,7 +103,7 @@
         } }).then(function () {
         scanLaeuft = false;
         // Hinweise zu Fehlern bleiben sichtbar (Diagnose auf dem TV), sonst wird die Statuszeile geleert
-        ui.einlesestatus(/Fehler|nicht gespeichert|nicht lesbar|Ersatzweg/.test(letzterStatus) ? letzterStatus : "");
+        ui.einlesestatus(/Fehler|nicht gespeichert|nicht lesbar|Ersatzweg|wiederverwendet/.test(letzterStatus) ? letzterStatus : "");
         ui.neuesModell(modell(ui.modell.verlauf), true);
     }, function (f) { scanLaeuft = false; modellAktualisieren(); ui.einlesestatus("Einlesen fehlgeschlagen: " + (f && f.message || f)); });
     if (daten.meldungen.length) nd.sicherungen().then(function (m) {

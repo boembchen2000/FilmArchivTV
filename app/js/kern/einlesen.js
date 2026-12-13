@@ -30,6 +30,7 @@
         Object.keys(alt.platten).forEach(function (k) { live.platten[k] = alt.platten[k]; });
         var sicherungAlle = optionen.sicherungAlle > 0 ? optionen.sicherungAlle : 25;
         var sicherungMs = optionen.sicherungMs >= 0 ? optionen.sicherungMs : 4000;
+        var wiederGesamt = 0, gespeichertGesamt = 0;   // Diagnose: aus dem Index übernommene Dateien / im Index gespeicherte Dateien mit Videodaten (alle Platten)
         var vorab = null;   // Vorab-Cover (Windows-FilmArchiv); fehlt oder fehlerhaft -> null -> überall eingebettetes covr
         // Die Zuordnung wird parallel geladen und NICHT vor der Plattenerkennung abgewartet; erst der Cover-Schritt wartet (höchstens vorabZeitlimitMs).
         var vorabStand = "laedt", vorabWarten = null;
@@ -63,7 +64,8 @@
                     melde("Lese " + (z.art === "filme" ? "Filmplatte" : "Serienplatte") + " …");
                     return F.scanner.scanne(tq.quelle(z.label), { abbruch: optionen.abbruch }).then(function (scan) {
                         var vorher = alt.platten[z.id];
-                        F.katalog.wiederverwenden(scan.dateien, vorher);
+                        wiederGesamt += F.katalog.wiederverwenden(scan.dateien, vorher);
+                        ((vorher && vorher.dateien) || []).forEach(function (x) { if (x && x.video !== undefined) gespeichertGesamt++; });
                         var platte = { id: z.id, art: z.art, ordner: gefunden.filter(function (g) { return g.label === z.label; })[0].klasse.ordner };
                         var gesamt = scan.dateien.length;
                         var offen = scan.dateien.filter(function (d) { return d.video === undefined; });
@@ -97,6 +99,7 @@
                             var t = "Titelbilder " + mit + " / " + gesamt + " · Videodaten " + vid + " / " + gesamt;
                             if (vorab) t += " · Windows-Cover " + win + " (Paket)";
                             else if (optionen.vorabInfo) { try { t += " · " + optionen.vorabInfo(); } catch (e) { /* nur Anzeige */ } }
+                            t += " · wiederverwendet " + wiederGesamt + " (gespeichert " + gespeichertGesamt + ")";
                             var d = sp.diagnose && sp.diagnose();
                             if (d && d.moveDefekt) t += " · Speichern per Ersatzweg (" + d.moveFehler + ")";
                             return t + warnung;

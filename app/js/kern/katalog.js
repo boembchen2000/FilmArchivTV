@@ -59,7 +59,8 @@
         return { serien: liste, nichtZugeordnet: nichtZugeordnet };
     }
 
-    /** Übernimmt Zusatzdaten (Cover, Video-Info, Tags) für unveränderte Dateien (gleicher Pfad, Größe, Datum). */
+    /** Übernimmt Zusatzdaten (Cover, Video-Info, Ton, Tags) für unveränderte Dateien (gleicher Pfad, Größe, Datum). Liefert die Anzahl der übernommenen, vollständig gelesenen Einträge (mit Videodaten).
+ *  Nicht übernommen wird "fehler": Dateien, die beim letzten Mal nicht lesbar waren, werden erneut versucht. */
     function wiederverwenden(neueDateien, alterCache) {
         var alt = {};
         ((alterCache && alterCache.dateien) || []).forEach(function (d) { alt[d.pfad] = d; });
@@ -67,8 +68,8 @@
         neueDateien.forEach(function (d) {
             var a = alt[d.pfad];
             if (a && a.bytes === d.bytes && a.geaendert === d.geaendert) {
-                ["cover", "vorab", "video", "tags", "dauer"].forEach(function (k) { if (a[k] !== undefined) d[k] = a[k]; });
-                wieder++;
+                ["cover", "vorab", "video", "audio", "tags", "dauer"].forEach(function (k) { if (a[k] !== undefined) d[k] = a[k]; });
+                if (a.video !== undefined) wieder++;     // gezählt werden nur vollständig gelesene Einträge (Videodaten vorhanden)
             }
         });
         return wieder;
