@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="http://filmarchivtv.local/main" version="0.1.0" viewmodes="maximized">
+    <tizen:application id="FaTvMain01.FilmArchivTV" package="FaTvMain01" required_version="5.5"/>
+    <content src="index.html"/>
+    <name>FilmArchiv TV</name>
+    <icon src="icon.png"/>
+    <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+    <!-- Minimal: Lesen (USB + wgt-private), Schreiben NUR nach wgt-private (im Code durch js/kern/pfadschutz.js erzwungen),
+         USB-Zugriff, Fernbedienungs-Medientasten. -->
+    <tizen:privilege name="http://tizen.org/privilege/filesystem.read"/>
+    <tizen:privilege name="http://tizen.org/privilege/filesystem.write"/>
+    <tizen:privilege name="http://tizen.org/privilege/externalstorage"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <tizen:profile name="tv-samsung"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

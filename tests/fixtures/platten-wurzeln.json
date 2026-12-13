@@ -1,0 +1,484 @@
+{
+ "quelle": "Wurzelordner J: (Filme) und H: (SerienSSD), nur gelesen 13.12.2026",
+ "filme": [
+  "Abenteuer",
+  "Action",
+  "Alte Filme",
+  "Doku",
+  "Drama",
+  "Endzeitfilme",
+  "für Kinder",
+  "Horror",
+  "Komödie",
+  "Mystery",
+  "Naturkatastrophenfilme",
+  "NEU",
+  "Neuer Ordner",
+  "Phantasie",
+  "SciFi",
+  "sonstige",
+  "Spionagefilme",
+  "spiri",
+  "Thriller",
+  "Zombiefilme",
+  "CONTENTS",
+  "Hoerbuecher",
+  "System Volume Information",
+  "$RECYCLE.BIN"
+ ],
+ "serien": [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "F",
+  "G",
+  "H",
+  "K",
+  "L",
+  "M",
+  "N",
+  "NEU",
+  "O",
+  "P",
+  "R",
+  "S",
+  "T",
+  "U",
+  "V",
+  "W",
+  "Z",
+  "System Volume Information"
+ ],
+ "filmStichprobe": [
+  {
+   "pfad": "Abenteuer/Arthur & Merlin.mp4",
+   "ctime": "2023-07-30T09:02:56"
+  },
+  {
+   "pfad": "Abenteuer/Das Vermächtnis des geheimen Buches.mp4",
+   "ctime": "2021-12-24T11:06:08"
+  },
+  {
+   "pfad": "Abenteuer/Der Medicus.mp4",
+   "ctime": "2021-10-02T20:17:03"
+  },
+  {
+   "pfad": "Abenteuer/Die Insel der besonderen.Kinder.mp4",
+   "ctime": "2026-11-03T17:07:10"
+  },
+  {
+   "pfad": "Abenteuer/Gaelic King – Die Rückkehr des Keltenkönigs.mp4",
+   "ctime": "2024-03-06T06:17:02"
+  },
+  {
+   "pfad": "Abenteuer/Jumper.mp4",
+   "ctime": "2026-11-03T17:31:32"
+  },
+  {
+   "pfad": "Abenteuer/Ritter aus Leidenschaft.mp4",
+   "ctime": "2026-11-03T17:07:36"
+  },
+  {
+   "pfad": "Abenteuer/Singularity.mp4",
+   "ctime": "2022-04-17T09:21:53"
+  },
+  {
+   "pfad": "Abenteuer/The First King_ Romulus & Remus.mp4",
+   "ctime": "2022-12-14T17:34:14"
+  },
+  {
+   "pfad": "Abenteuer/Timeline.mp4",
+   "ctime": "2026-10-20T11:32:22"
+  },
+  {
+   "pfad": "Abenteuer/Valerian - Die Stadt der tausend Planeten.mp4",
+   "ctime": "2026-11-03T17:07:54"
+  },
+  {
+   "pfad": "Alte Filme/Heinz Erhardt/Der letzte Fußgänger.mp4",
+   "ctime": "2026-09-06T12:31:19"
+  },
+  {
+   "pfad": "Alte Filme/Heinz Erhardt/Immer die Radfahrer.mp4",
+   "ctime": "2026-10-20T11:40:15"
+  },
+  {
+   "pfad": "Alte Filme/Heinz Erhardt/NATÜRLICH DIE AUTOFAHRER.mp4",
+   "ctime": "2026-09-06T12:18:38"
+  },
+  {
+   "pfad": "Alte Filme/Heinz Erhardt/Ohne Krimi geht die Mimi nie ins Bett.mp4",
+   "ctime": "2026-09-06T12:18:38"
+  },
+  {
+   "pfad": "Alte Filme/Heinz Erhardt/Wenn man baden geht auf Teneriffa.mp4",
+   "ctime": "2026-09-06T12:18:40"
+  },
+  {
+   "pfad": "Alte Filme/Heinz Erhardt/Witwer mit 5 Töchtern.mp4",
+   "ctime": "2026-10-20T11:54:34"
+  },
+  {
+   "pfad": "Alte Filme/Jerry Lewis/3 On a Couch .mp4",
+   "ctime": "2026-09-06T12:34:13"
+  },
+  {
+   "pfad": "Alte Filme/Jerry Lewis/Der Zirkusclown.mp4",
+   "ctime": "2026-09-06T12:34:25"
+  },
+  {
+   "pfad": "Alte Filme/Jerry Lewis/Jerry, der Glückspilz.mp4",
+   "ctime": "2026-09-06T12:34:09"
+  },
+  {
+   "pfad": "NEU/Das Märchen vom Frosch und der goldenen Kugel.mp4",
+   "ctime": "2026-12-05T20:46:19"
+  },
+  {
+   "pfad": "NEU/Die Heilquelle.mp4",
+   "ctime": "2026-12-05T20:47:36"
+  },
+  {
+   "pfad": "NEU/Die Pute von Panem The starving games.mp4",
+   "ctime": "2026-12-12T19:42:43"
+  },
+  {
+   "pfad": "NEU/Die sieben Raben.mp4",
+   "ctime": "2026-12-05T20:47:57"
+  },
+  {
+   "pfad": "NEU/Die Supernasen.mp4",
+   "ctime": "2026-12-05T20:48:15"
+  },
+  {
+   "pfad": "NEU/Die Unfassbaren 3 - Now You See Me.mp4",
+   "ctime": "2026-12-12T19:43:02"
+  },
+  {
+   "pfad": "NEU/Elyas - Mission ohne Gnade.mp4",
+   "ctime": "2026-12-12T19:43:47"
+  },
+  {
+   "pfad": "NEU/Gibt es ein Leben nach der Party_.mp4",
+   "ctime": "2026-10-19T17:51:38"
+  },
+  {
+   "pfad": "NEU/Leave the World Behind_2.mp4",
+   "ctime": "2026-10-19T18:03:25"
+  },
+  {
+   "pfad": "NEU/Omniscient Reader_ The Prophecy.mp4",
+   "ctime": "2026-12-05T20:48:29"
+  },
+  {
+   "pfad": "NEU/Orpheus in der Unterwelt.mp4",
+   "ctime": "2026-12-05T20:49:23"
+  },
+  {
+   "pfad": "NEU/Wicked_ Teil 2.mp4",
+   "ctime": "2026-12-12T19:41:53"
+  },
+  {
+   "pfad": "NEU/von dvd/Per Anhalter durch die Galaxis/PER_ANHALTER_DURCH_DIE_GALAXIS 1.mp4",
+   "ctime": "2026-10-19T17:59:52"
+  },
+  {
+   "pfad": "NEU/von dvd/Per Anhalter durch die Galaxis/PER_ANHALTER_DURCH_DIE_GALAXIS 2.mp4",
+   "ctime": "2026-10-19T17:57:44"
+  },
+  {
+   "pfad": "NEU/von dvd/Per Anhalter durch die Galaxis/PER_ANHALTER_DURCH_DIE_GALAXIS 3.mp4",
+   "ctime": "2026-10-19T17:57:53"
+  },
+  {
+   "pfad": "NEU/von dvd/Per Anhalter durch die Galaxis/PER_ANHALTER_DURCH_DIE_GALAXIS 4.mp4",
+   "ctime": "2026-10-19T17:58:10"
+  },
+  {
+   "pfad": "NEU/von dvd/Per Anhalter durch die Galaxis/PER_ANHALTER_DURCH_DIE_GALAXIS 5.mp4",
+   "ctime": "2026-10-19T17:58:30"
+  },
+  {
+   "pfad": "NEU/von dvd/Per Anhalter durch die Galaxis/PER_ANHALTER_DURCH_DIE_GALAXIS 6.mp4",
+   "ctime": "2026-10-19T17:59:15"
+  },
+  {
+   "pfad": "SciFi/2235 - I Am Mortal.mp4",
+   "ctime": "2026-11-01T19:28:17"
+  },
+  {
+   "pfad": "SciFi/A Breath Away.mp4",
+   "ctime": "2021-12-19T18:38:11"
+  },
+  {
+   "pfad": "SciFi/A World Beyond.mp4",
+   "ctime": "2021-02-08T20:05:30"
+  },
+  {
+   "pfad": "SciFi/Alien Armageddon - Spaceship Troopers.mp4",
+   "ctime": "2023-01-22T15:07:08"
+  },
+  {
+   "pfad": "SciFi/Aniara.mp4",
+   "ctime": "2021-02-27T19:05:30"
+  },
+  {
+   "pfad": "SciFi/Anon.mp4",
+   "ctime": "2023-01-08T11:47:31"
+  },
+  {
+   "pfad": "SciFi/Apocalypse.mp4",
+   "ctime": "2023-01-01T15:53:47"
+  },
+  {
+   "pfad": "SciFi/Arrival.mp4",
+   "ctime": "2021-12-26T15:58:16"
+  },
+  {
+   "pfad": "SciFi/Automata.mp4",
+   "ctime": "2023-03-25T09:37:20"
+  },
+  {
+   "pfad": "SciFi/AVATAR.mp4",
+   "ctime": "2021-12-20T10:45:52"
+  },
+  {
+   "pfad": "SciFi/Awake.mp4",
+   "ctime": "2023-07-30T09:03:01"
+  },
+  {
+   "pfad": "SciFi/Ba'al - Das Vermächtnis des Sturmgottes.mp4",
+   "ctime": "2022-10-23T17:18:14"
+  },
+  {
+   "pfad": "SciFi/Beyond Skyline.mp4",
+   "ctime": "2021-02-08T20:10:11"
+  },
+  {
+   "pfad": "SciFi/Blade Runner 2049.mp4",
+   "ctime": "2024-03-06T06:09:11"
+  },
+  {
+   "pfad": "SciFi/Bright.mp4",
+   "ctime": "2021-01-22T19:08:29"
+  },
+  {
+   "pfad": "SciFi/Cloned - The Recreator Chronicles.mp4",
+   "ctime": "2023-07-30T09:03:06"
+  },
+  {
+   "pfad": "SciFi/Cloud Atlas - Alles ist verbunden.mp4",
+   "ctime": "2023-01-02T17:20:15"
+  },
+  {
+   "pfad": "SciFi/Control (2022).mp4",
+   "ctime": "2024-05-25T18:07:25"
+  },
+  {
+   "pfad": "SciFi/Das Fünfte Element.mp4",
+   "ctime": "2024-12-19T17:38:46"
+  },
+  {
+   "pfad": "SciFi/Das Philadelphia Experiment.mp4",
+   "ctime": "2021-09-18T19:26:36"
+  },
+  {
+   "pfad": "SciFi/Der jüngste Tag_ Das Ende der Menschheit [dt._OV].mp4",
+   "ctime": "2026-10-04T18:50:04"
+  },
+  {
+   "pfad": "SciFi/Der Marsianer.mp4",
+   "ctime": "2022-08-20T19:12:41"
+  },
+  {
+   "pfad": "SciFi/Der Spinnenkopf.mp4",
+   "ctime": "2022-10-23T17:19:16"
+  },
+  {
+   "pfad": "SciFi/Die Jupiter Apokalypse_ Flucht in die Zukunft [dt._OV].mp4",
+   "ctime": "2026-10-04T18:50:20"
+  },
+  {
+   "pfad": "SciFi/Die Vergessenen.mp4",
+   "ctime": "2021-12-20T11:46:49"
+  },
+  {
+   "pfad": "SciFi/Edge of Tomorow.mp4",
+   "ctime": "2025-06-03T15:15:55"
+  },
+  {
+   "pfad": "SciFi/Encounter - Der Feind in Dir.mp4",
+   "ctime": "2022-07-14T16:11:50"
+  },
+  {
+   "pfad": "SciFi/Europa Report.mp4",
+   "ctime": "2021-03-11T19:15:37"
+  },
+  {
+   "pfad": "SciFi/eXistenZ.mp4",
+   "ctime": "2022-08-20T19:06:36"
+  },
+  {
+   "pfad": "SciFi/Finch.mp4",
+   "ctime": "2023-11-26T12:17:00"
+  },
+  {
+   "pfad": "SciFi/In the Shadow of the Moon.mp4",
+   "ctime": "2023-01-08T11:50:40"
+  },
+  {
+   "pfad": "SciFi/In Time Deine Zeit laeuft ab.mp4",
+   "ctime": "2021-12-24T08:42:29"
+  },
+  {
+   "pfad": "SciFi/Inception..mp4",
+   "ctime": "2021-01-22T19:22:38"
+  },
+  {
+   "pfad": "SciFi/Interceptor - Phantom der Ewigkeit (The Wraith).mp4",
+   "ctime": "2023-11-06T20:03:52"
+  },
+  {
+   "pfad": "SciFi/John Carpenter's Sie leben.mp4",
+   "ctime": "2025-03-29T07:38:44"
+  },
+  {
+   "pfad": "SciFi/Jonathan.mp4",
+   "ctime": "2022-07-13T18:26:53"
+  },
+  {
+   "pfad": "SciFi/Last Contact.mp4",
+   "ctime": "2024-05-25T18:07:06"
+  },
+  {
+   "pfad": "SciFi/Marsland - Kein Ort zum Überleben.mp4",
+   "ctime": "2022-08-19T05:59:04"
+  },
+  {
+   "pfad": "SciFi/Maze Runner - Die Auserwählten im Labyrinth.mp4",
+   "ctime": "2021-01-22T19:23:09"
+  },
+  {
+   "pfad": "SciFi/Meander - Survival Instinct.mp4",
+   "ctime": "2022-07-13T18:27:29"
+  },
+  {
+   "pfad": "SciFi/Mission Isra 88 - Das Ende des Universums.mp4",
+   "ctime": "2023-02-12T09:47:01"
+  },
+  {
+   "pfad": "SciFi/Mother_Android.mp4",
+   "ctime": "2022-12-31T12:27:43"
+  },
+  {
+   "pfad": "SciFi/Only - Last Woman on Earth.mp4",
+   "ctime": "2022-01-11T13:45:21"
+  },
+  {
+   "pfad": "SciFi/Party Invaders.mp4",
+   "ctime": "2024-12-19T17:38:33"
+  },
+  {
+   "pfad": "SciFi/Passengers .mp4",
+   "ctime": "2025-01-19T17:56:53"
+  },
+  {
+   "pfad": "SciFi/Per Anhalter durch die Galaxis 1981 Ganzer Film.mp4",
+   "ctime": "2024-01-28T11:56:19"
+  },
+  {
+   "pfad": "SciFi/Prodigy – Übernatürlich.mp4",
+   "ctime": "2023-07-30T08:39:00"
+  },
+  {
+   "pfad": "SciFi/Ready Player One.mp4",
+   "ctime": "2022-07-13T18:27:39"
+  },
+  {
+   "pfad": "SciFi/Rememory.mp4",
+   "ctime": "2023-01-01T16:21:40"
+  },
+  {
+   "pfad": "SciFi/Selected_ Der Auserwählte.mp4",
+   "ctime": "2023-07-30T09:02:41"
+  },
+  {
+   "pfad": "SciFi/Shortwave.mp4",
+   "ctime": "2021-12-26T15:59:57"
+  },
+  {
+   "pfad": "SciFi/surrogates.mp4",
+   "ctime": "2021-01-22T19:24:10"
+  },
+  {
+   "pfad": "SciFi/Survive - Gestrandet im Ozean.mp4",
+   "ctime": "2025-12-25T16:01:50"
+  },
+  {
+   "pfad": "SciFi/The Adam Project.mp4",
+   "ctime": "2022-03-13T14:19:53"
+  },
+  {
+   "pfad": "SciFi/The Clone - Schlüssel zur Unsterblichkeit.mp4",
+   "ctime": "2022-07-13T18:28:03"
+  },
+  {
+   "pfad": "SciFi/The Cloverfield Paradox.mp4",
+   "ctime": "2021-02-08T20:19:19"
+  },
+  {
+   "pfad": "SciFi/The Last Spark of Hope.mp4",
+   "ctime": "2026-10-05T19:49:29"
+  },
+  {
+   "pfad": "SciFi/The Last Witch Hunter.mp4",
+   "ctime": "2025-12-05T19:52:19"
+  },
+  {
+   "pfad": "SciFi/The One.mp4",
+   "ctime": "2022-12-14T17:38:03"
+  },
+  {
+   "pfad": "SciFi/The Osiris Child.mp4",
+   "ctime": "2021-12-24T16:57:34"
+  },
+  {
+   "pfad": "SciFi/The Second Arrival.mp4",
+   "ctime": "2021-02-08T20:20:09"
+  },
+  {
+   "pfad": "SciFi/Titan - Evolve or Die.mp4",
+   "ctime": "2023-02-12T09:47:44"
+  },
+  {
+   "pfad": "SciFi/Venom.mp4",
+   "ctime": "2022-02-26T18:49:31"
+  },
+  {
+   "pfad": "SciFi/Vice.mp4",
+   "ctime": "2021-12-30T07:28:37"
+  },
+  {
+   "pfad": "SciFi/Warning.mp4",
+   "ctime": "2026-10-05T19:52:41"
+  },
+  {
+   "pfad": "SciFi/What Happened to Monday.mp4",
+   "ctime": "2021-12-24T16:57:58"
+  },
+  {
+   "pfad": "SciFi/Zimmer 1408.mp4",
+   "ctime": "2025-03-09T16:37:54"
+  },
+  {
+   "pfad": "SciFi/Zodiac_ Die Zeichen der Apokalypse.mp4",
+   "ctime": "2022-04-17T09:22:00"
+  },
+  {
+   "pfad": "SciFi/Zone 414 - City of Robots.mp4",
+   "ctime": "2022-04-02T09:40:19"
+  }
+ ]
+}

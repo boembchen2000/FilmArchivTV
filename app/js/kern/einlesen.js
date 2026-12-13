@@ -1,0 +1,62 @@
+/* FilmArchiv TV – Ablauf "Platten einlesen": erkennen → scannen (nur lesen) → Cover/Video-Info → Index-Cache (wgt-private). */
+(function () {
+    "use strict";
+    var knoten = typeof module !== "undefined" && module.exports;
+    var F = knoten ? {
+        plattenerkennung: require("./plattenerkennung.js"), scanner: require("./scanner.js"),
+        katalog: require("./katalog.js"), coverextraktor: require("./coverextraktor.js")
+    } : window.FATV;
+
+    /**
+     * einlesen(tq, sp, optionen) – tq: tizenquelle (oder Test-Ersatz), sp: speicher.
+     * optionen: { cover: true, abbruch(), fortschritt(text), verkleinern }
+     * Ergebnis: { platten: [{label,id,art,anzahl,neu}], cache }
+     */
+    function einlesen(tq, sp, optionen) {
+        optionen = optionen || {};
+        var melde = optionen.fortschritt || function () {};
+        var alt = F.katalog.laden(sp) || { platten: {} };
+        var bekannte = Object.keys(alt.platten).map(function (k) { return alt.platten[k]; });
+        return tq.platten().then(function (labels) {
+            return Promise.all(labels.map(function (l) {
+                return tq.wurzelOrdner(l).then(function (o) { return { label: l, klasse: F.plattenerkennung.klassifiziere(o) }; });
+            }));
+        }).then(function (gefunden) {
+            gefunden = gefunden.filter(function (g) { return g.klasse.art !== "unbekannt"; });
+            var zuordnung = F.plattenerkennung.zuordnen(gefunden, bekannte);
+            var ergebnis = [];
+            var kette = Promise.resolve();
+            zuordnung.forEach(function (z, i) {
+                kette = kette.then(function () {
+                    melde("Lese " + (z.art === "filme" ? "Filmplatte" : "Serienplatte") + " …");
+                    return F.scanner.scanne(tq.quelle(z.label), { abbruch: optionen.abbruch }).then(function (scan) {
+                        var vorher = alt.platten[z.id];
+                        F.katalog.wiederverwenden(scan.dateien, vorher);
+                        var offen = scan.dateien.filter(function (d) { return d.video === undefined; });
+                        var c = Promise.resolve();
+                        if (optionen.cover !== false) offen.forEach(function (d, n) {
+                            c = c.then(function () {
+                                if (optionen.abbruch && optionen.abbruch()) return;
+                                if (n % 25 === 0) melde("Titelbilder " + n + " / " + offen.length);
+                                return F.coverextraktor.extrahiere(d, function (x) { return tq.oeffneLeser(z.label + "/" + x.pfad, x.bytes); }, sp,
+                                    { verkleinern: optionen.verkleinern }).catch(function (e) { d.fehler = String(e && e.message || e); });
+                            });
+                        });
+                        return c.then(function () {
+                            if (scan.abgebrochen) return; // Teilscan nie als gültigen Stand speichern
+                            return F.katalog.speichern(sp, { id: z.id, art: z.art, ordner: gefunden[i].klasse.ordner }, scan.dateien);
+                        }).then(function () {
+                            ergebnis.push({ label: z.label, id: z.id, art: z.art, anzahl: scan.dateien.length, neu: z.neu,
+                                            fehler: scan.fehler, abgebrochen: scan.abgebrochen });
+                        });
+                    });
+                });
+            });
+            return kette.then(function () { return { platten: ergebnis, cache: F.katalog.laden(sp) }; });
+        });
+    }
+
+    var api = { einlesen: einlesen };
+    if (typeof window !== "undefined") { window.FATV = window.FATV || {}; window.FATV.einlesen = api; }
+    if (knoten) module.exports = api;
+}());
