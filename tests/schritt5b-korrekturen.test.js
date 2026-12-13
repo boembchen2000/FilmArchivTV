@@ -98,12 +98,12 @@ test("P2-4: lokaleUri trimmt, lehnt Steuer-/Leerzeichen-Tricks und alles nicht e
   assert.strictEqual(L("blob:abc"), null); assert.strictEqual(L("ftp://x"), null); assert.strictEqual(L("file://host/x"), null);
   assert.strictEqual(L(""), null); assert.strictEqual(L("   "), null); assert.strictEqual(L(null), null); assert.strictEqual(L(5), null);
   assert.strictEqual(L(" file:///opt/a/b.jpg "), null, "Leerraum am Rand: abgelehnt, nicht bereinigt");
+  assert.strictEqual(L("file:///opt/a b/c.jpg"), null, "seit der Whitelist nur Cover unter wgt-private/cover");
   assert.strictEqual(L("/etc/passwd"), null); assert.strictEqual(L("/a.jpg"), null);
   assert.strictEqual(L("a b.jpg"), null); assert.strictEqual(L("a b.jpg"), null); assert.strictEqual(L("a​b.jpg"), null);
   assert.strictEqual(L("../x.jpg"), null); assert.strictEqual(L("a/../x.jpg"), null); assert.strictEqual(L("file:///a/../x"), null);
   assert.strictEqual(L("file:///a?b"), null); assert.strictEqual(L("file:///a#b"), null); assert.strictEqual(L("a:b.jpg"), null);
-  assert.strictEqual(L("file:///opt/Filme/Über Nacht/c.jpg"), "file:///opt/Filme/Über Nacht/c.jpg");
-  assert.strictEqual(L("file:///opt/a b/c.jpg"), "file:///opt/a b/c.jpg");
+
   assert.strictEqual(L("wgt-private/cover/a.jpg"), "wgt-private/cover/a.jpg");
 });
 

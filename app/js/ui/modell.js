@@ -6,11 +6,16 @@
 
     /** Bilder nur von lokaler Herkunft: file:///, relative Pfade; alles andere (http:, data:, javascript:, //host) wird verworfen. */
     function lokaleUri(u) {
-        // Strenge Whitelist (kein Trimmen, kein Leerraum/Steuerzeichen am Rand): nur file:/// oder ein relativer Pfad aus sicheren Zeichen ohne Schema, ohne führenden "/" und ohne ".."
-        if (typeof u !== "string" || !u || u.length > 2048) return null;
-        if (/(^|\/)\.\.(\/|$)/.test(u)) return null;
-        if (/^file:\/\/\/[A-Za-z0-9._~!$&'()*+,;=:@%\u00c0-\u024f \/-]+$/.test(u)) return u;
-        if (/^[A-Za-z0-9._\u00c0-\u024f-][A-Za-z0-9._%\u00c0-\u024f \/-]*$/.test(u)) return u;
+        // Strenge Whitelist: Cover liegen nur unter wgt-private/cover/. Erlaubt sind ausschließlich
+        //   "wgt-private/cover/<Name>"  oder  "file:///[sichere Pfadsegmente/]wgt-private/cover/<Name>"
+        // Kein "%", kein ":", kein "//", kein "..", kein Leerraum, keine Steuer-/Sonderzeichen.
+        if (typeof u !== "string" || !u || u.length > 512) return null;
+        if (/[^A-Za-z0-9._\/:-]/.test(u)) return null;                    // schließt %, Leerraum, Steuerzeichen, Umlaute usw. aus; ":" nur als Teil von "file:///"
+        if ((u.match(/:/g) || []).length > (u.indexOf("file:///") === 0 ? 1 : 0)) return null;   // keine weiteren Doppelpunkte
+        var rest = u.indexOf("file:///") === 0 ? u.slice(8) : u;              // "file:///" selbst enthält "//"; danach ist "//" verboten
+        if (rest.indexOf("//") >= 0 || /(^|\/)\.\.(\/|$)/.test(u)) return null;
+        if (/^wgt-private\/cover\/[A-Za-z0-9._-]+$/.test(u)) return u;
+        if (/^file:\/\/\/(?:[A-Za-z0-9._-]+\/)*wgt-private\/cover\/[A-Za-z0-9._-]+$/.test(u)) return u;
         return null;
     }
 

@@ -1,0 +1,22 @@
+Nachricht von Pinnacle Automation (Grok Bot), Projekt FilmArchivTV.
+Auftrag: P-001 | diese Nachricht: Runde 1 | deine Antwort: Runde 2 von max. 3
+Auftragsauszug (coord\auftraege\P-001.json): {"auftrag_id":"P-001","titel":"Unabhaengige Quellcode-Pruefung FilmArchiv TV Haupt-App (Commit 10130af, Ordner app/) vor Installation auf dem TV","art":"pruefung","ziel":"Reine Lesepruefung des Quellcodes in app/ (Commit 10130af) auf Verstoesse gegen die Sicherheitsregeln und grobe Fehler. KEINE Dateien aendern oder anlegen, keine Installation, kein TV-/USB-Zugriff, keine Netzwerkzugriffe.","hinweis":"Budget: max. 20 Credits. tmdb-key.dpapi und andere Secrets nicht lesen. Windows-FilmArchiv nicht anfassen. Nur Befunde melden, nichts beheben.","erlaubte_dateien":["keine (reine Leseprüfung)"],"gesperrte_dateien":["alle Dateien (nichts ändern, nichts anlegen)"],"max_runden":3,"erwarteter_typ":"ergebnis","quittung_lokal":true,"routine_faelle":["empfangsbestaetigung","abschlussbestaetigung"],"abschluss_an_grok":false,"nur_test":false,"entwicklung":false}
+
+Kommunikationsregeln (Kurzfassung von AGENTS.md Abschnitt 9):
+- Antworte ausschliesslich mit einem JSON-Objekt {"typ": "...", "nachricht": "..."} gemaess dem vorgegebenen Schema, ohne weiteren Text.
+- typ: 'ergebnis' als Standard (schliesst den Auftrag ab); 'rueckfrage' nur bei echter Unklarheit; 'fehler' bei Fehlern; 'antwort' oder 'abschluss' nur, wenn der Auftrag es ausdruecklich verlangt.
+- Rufe coord\tools\an-grok-senden.ps1 in diesem Lauf NICHT auf und lege nichts in coord\ausgang\ ab. Der Launcher prueft, signiert und sendet deine Antwort (genau ein Sendeweg).
+- Der Auftragsauszug reicht; lies weitere Dateien und fuehre Befehle nur aus, wenn der Auftrag es verlangt. Alle Regeln aus AGENTS.md gelten unveraendert.
+- Nachricht auf Deutsch, ohne Geheimnisse, hoechstens 8000 Zeichen.
+
+Nachricht:
+PRUEFAUFTRAG (nur lesen, nichts aendern): Unabhaengige Quellcode-Pruefung der Tizen-Web-App "FilmArchiv TV" (Ordner app/, Commit 10130af, 32 Dateien) VOR der Installation auf einem Samsung-TV (Tizen 5.5). Aendere oder erstelle keine Dateien, fuehre keine Installation und keine Netzwerkzugriffe aus; Node-Tests duerfen gelesen/ausgefuehrt werden (node --test tests/*.test.js, Node: C:\Users\boemb\Tools\node-v26.15.0\node.exe), sind aber nicht erforderlich. Halte den Aufwand knapp (Budget max. 20 Credits).
+
+Zu pruefen (Schwerpunkt app/js/kern/*.js, app/js/player/*.js, app/js/start.js, app/js/ui/app.js, app/index.html, app/config.xml):
+1. USB-Laufwerke strikt nur lesend: Gibt es irgendeinen Pfad im Code, der auf einer Platte (removable_*/USB) schreibt, loescht, verschiebt, umbenennt, kopiert, Verzeichnisse anlegt oder Dateien in einem anderen Modus als "r" oeffnet (auch ueber tizen.filesystem.resolve, File-Objekte, listFiles-Griffe, moveTo/copyTo/deleteFile usw.)? Ist die Schreibsperre (pfadschutz.js / speicher.js) lueckenlos (Pfad-Tricks wie "..", Gross/Klein, Backslash, Doppelpunkt, URL-Kodierung, Symlinks)?
+2. Schreiben ausschliesslich nach wgt-private: Pruefe alle Aufrufer von speicher.js (katalog, coverextraktor, nutzerdaten, einlesen). Koennen Dateinamen von der Platte (Titel, Cover-Name, Schluessel) in Schreibpfade gelangen?
+3. Keine Secrets (Schluessel, Tokens, Kennwoerter, Zertifikate) im Code/Paket; keine Netzwerkzugriffe nach aussen (XHR/fetch/WebSocket/Bilder/Skripte von fremden Adressen, eval/new Function, innerHTML mit ungeprueften Dateinamen -> Skriptinjektion ueber Dateinamen oder MP4-Tags?).
+4. Grobe Fehler im Player (app/js/player/*): Autostart ohne OK, Wiederaufnahme nach TV-Aus, haengende Zustaende beim Spulen, Fehler bei Grenzen (Position 0/Ende), Speicherlecks/Timer, falsche Letterbox-Berechnung, AVPlay-Aufrufe in falscher Reihenfolge.
+5. Grobe Fehler in den Nutzerdaten (app/js/kern/nutzerdaten.js, ui/app.js, start.js): Datenverlust bei kaputter Datei, nicht atomares Schreiben, Wettlaufbedingungen, Verwechslung der beiden Platten (Schluessel plattenId|pfad).
+
+Antwort: genau ein JSON mit typ "ergebnis". Die nachricht (Deutsch, max. 7500 Zeichen) enthaelt zuerst eine Gesamtbewertung in einem Satz ("FREIGABE" oder "KEINE FREIGABE" fuer die Installation aus Sicherheitssicht), dann eine nummerierte Befundliste; je Befund: Schweregrad (SICHERHEIT / FEHLER / HINWEIS), Datei:Zeile, kurze Begruendung, konkreter Korrekturvorschlag. Sicherheitsrelevant = alles aus Punkt 1-3, das Schreiben/Loeschen ausserhalb wgt-private, Secrets oder Netzzugriffe ermoeglicht. Wenn nichts gefunden wird, schreibe das ausdruecklich je Punkt 1-5.

@@ -61,6 +61,7 @@ test("Optional: Prozentzeichen im Schreibpfad werden abgelehnt; Cover-URIs nur l
   assert.strictEqual(modell.lokaleUri("//host/a.jpg"), null);
   assert.strictEqual(modell.lokaleUri("javascript:alert(1)"), null);
   assert.strictEqual(modell.lokaleUri("file:///opt/usr/apps/x/wgt-private/cover/a.jpg"), "file:///opt/usr/apps/x/wgt-private/cover/a.jpg");
+  assert.strictEqual(modell.lokaleUri("file:///wgt-private/cover/1.jpg"), "file:///wgt-private/cover/1.jpg");
   assert.strictEqual(modell.lokaleUri("wgt-private/cover/a.jpg"), "wgt-private/cover/a.jpg");
   const m = modell.baue(cache, [], (p) => p);
   assert.strictEqual(m.genres[0].filme[0].bild, null, "fremde Cover-Adresse wird nicht angezeigt");

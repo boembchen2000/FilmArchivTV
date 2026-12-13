@@ -213,7 +213,7 @@
         m.verlauf.forEach(function (v) { if (letzte) return; var e = F.modell.findeEintrag(m, v.schluessel); if (e && (e.art === "folge" || e.art === "datei") && e.serie === se) letzte = { v: v, e: e }; });
         var erste = se.staffeln.length ? { art: "folge", serie: se, staffel: se.staffeln[0], folge: se.staffeln[0].folgen[0], datei: se.staffeln[0].folgen[0].dateien[0] } : null;
         var knoepfe = [];
-        if (letzte) knoepfe.push({ t: '<span class="ico">▶</span>Fortsetzen: ' + (letzte.e.art === "datei" ? dateiText(letzte.e.datei) : "S" + letzte.e.staffel.staffel + " · F" + letzte.e.folge.folge), a: function () { app.abspielen(letzte.e, letzte.v.position); } });
+        if (letzte) knoepfe.push({ t: '<span class="ico">▶</span>Fortsetzen: ' +  (letzte.e.art === "datei" ? h(dateiText(letzte.e.datei)) : "S" + letzte.e.staffel.staffel + " · F" + letzte.e.folge.folge), a: function () { app.abspielen(letzte.e, letzte.v.position); } });
         else if (erste) knoepfe.push({ t: '<span class="ico">▶</span>Abspielen: S' + erste.staffel.staffel + " · F" + erste.folge.folge, a: function () { app.abspielen(erste, 0); } });
         knoepfe.push(listenKnopf(app, { schluessel: serienSchluessel(se), art: "serie", titel: se.name }, knoepfe.length));
         var karten = se.staffeln.map(function (st, i) {

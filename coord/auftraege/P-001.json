@@ -1,0 +1,127 @@
+{
+    "auftrag_id":  "P-001",
+    "titel":  "Unabhaengige Quellcode-Pruefung FilmArchiv TV Haupt-App (Commit 10130af, Ordner app/) vor Installation auf dem TV",
+    "art":  "pruefung",
+    "nur_test":  false,
+    "entwicklung":  false,
+    "ziel":  "Reine Lesepruefung des Quellcodes in app/ (Commit 10130af) auf Verstoesse gegen die Sicherheitsregeln und grobe Fehler. KEINE Dateien aendern oder anlegen, keine Installation, kein TV-/USB-Zugriff, keine Netzwerkzugriffe.",
+    "hinweis":  "Budget: max. 20 Credits. tmdb-key.dpapi und andere Secrets nicht lesen. Windows-FilmArchiv nicht anfassen. Nur Befunde melden, nichts beheben.",
+    "freigabe":  {
+                     "datum":  "2026-12-13",
+                     "quelle":  "Benutzer-Freigabe Schritt 5 (Bau, Signierung, unabhaengige Pruefung, Installation FaTvMain01) laut Auftrag t~21:00",
+                     "bedingungen":  "max. 20 Credits; Pruefung vor Installation; keine Aenderung der Kommunikationsskripte"
+                 },
+    "status":  "fehler",
+    "besitzer":  "pinnacle-automation",
+    "erstellt":  "2026-12-13 21:01:20 +01:00",
+    "max_runden":  3,
+    "aktuelle_runde":  1,
+    "erlaubte_dateien":  [
+                             "keine (reine Leseprüfung)"
+                         ],
+    "gesperrte_dateien":  [
+                              "alle Dateien (nichts ändern, nichts anlegen)"
+                          ],
+    "erwarteter_typ":  "ergebnis",
+    "quittung_lokal":  true,
+    "routine_faelle":  [
+                           "empfangsbestaetigung",
+                           "abschlussbestaetigung"
+                       ],
+    "abschluss_an_grok":  false,
+    "ergebnis_schliesst":  true,
+    "kein_versand":  false,
+    "gestartet":  "2026-12-13 21:04:28 +01:00",
+    "codex_session_id":  "01a270ff-c919-7250-831a-13d7bdf683ae",
+    "codex_session_quelle":  "JSONL-Ereignis thread.started",
+    "codex_laeufe":  [
+                         {
+                             "runde":  1,
+                             "von":  "pinnacle-automation",
+                             "an":  "codex",
+                             "kanal":  "codex exec (neue Session)",
+                             "modus":  "schema",
+                             "gestartet":  "2026-12-13 21:02:20",
+                             "dauer_s":  123,
+                             "codex_exit":  0,
+                             "zeitlimit_ueberschritten":  false,
+                             "session_id":  "01a270ff-c919-7250-831a-13d7bdf683ae",
+                             "service_tier_angefordert":  "default",
+                             "service_tier_wirksam":  "default",
+                             "tokens":  {
+                                            "input":  594300,
+                                            "cached_input":  526208,
+                                            "output":  4676,
+                                            "reasoning_output":  134,
+                                            "modellaufrufe":  11
+                                        },
+                             "credits_vorher":  {
+                                                    "stand":  685.7758,
+                                                    "zeit_utc":  "2026-12-13T17:43:00.787Z",
+                                                    "quelle":  "rollout-2026-12-13T18-38-04-01a2707b-b262-73d1-bcf0-e91494d49af6.jsonl"
+                                                },
+                             "credits_nachher":  {
+                                                     "stand":  666.4486,
+                                                     "zeit_utc":  "2026-12-13T20:04:22.576Z",
+                                                     "quelle":  "rollout-2026-12-13T21-02-21-01a270ff-c919-7250-831a-13d7bdf683ae.jsonl"
+                                                 },
+                             "credits_verbrauch":  19.3272,
+                             "antwort_typ":  "ergebnis",
+                             "weg":  "webhook",
+                             "weg_grund":  "typ=ergebnis wird immer per Webhook gemeldet",
+                             "versand_status":  "gesendet",
+                             "ausgang_versand":  [
+                                                     {
+                                                         "datei":  "P-001-r2-ergebnis-20261213210424.json",
+                                                         "exit":  0,
+                                                         "http_status":  200
+                                                     }
+                                                 ],
+                             "prompt":  "coord/verlauf/P-001/r1-prompt.md",
+                             "antwort":  "coord/verlauf/P-001/r1-antwort.md"
+                         },
+                         {
+                             "runde":  1,
+                             "von":  "pinnacle-automation",
+                             "an":  "codex",
+                             "kanal":  "codex exec (neue Session)",
+                             "modus":  "schema",
+                             "gestartet":  "2026-12-13 21:04:28",
+                             "dauer_s":  88,
+                             "codex_exit":  0,
+                             "zeitlimit_ueberschritten":  false,
+                             "session_id":  "01a27101-ba87-7321-98a3-7434fae1c3a1",
+                             "service_tier_angefordert":  "default",
+                             "service_tier_wirksam":  "default",
+                             "tokens":  {
+                                            "input":  387777,
+                                            "cached_input":  314880,
+                                            "output":  3039,
+                                            "reasoning_output":  112,
+                                            "modellaufrufe":  8
+                                        },
+                             "credits_vorher":  {
+                                                    "stand":  666.4486,
+                                                    "zeit_utc":  "2026-12-13T20:04:22.576Z",
+                                                    "quelle":  "rollout-2026-12-13T21-02-21-01a270ff-c919-7250-831a-13d7bdf683ae.jsonl"
+                                                },
+                             "credits_nachher":  {
+                                                     "stand":  666.4486,
+                                                     "zeit_utc":  "2026-12-13T20:05:55.266Z",
+                                                     "quelle":  "rollout-2026-12-13T21-04-28-01a27101-ba87-7321-98a3-7434fae1c3a1.jsonl"
+                                                 },
+                             "credits_verbrauch":  0,
+                             "antwort_typ":  null,
+                             "weg":  null,
+                             "weg_grund":  null,
+                             "versand_status":  "keiner",
+                             "ausgang_versand":  [
+
+                                                 ],
+                             "prompt":  "coord/verlauf/P-001/r1-prompt.md",
+                             "antwort":  "coord/verlauf/P-001/r1-antwort.md"
+                         }
+                     ],
+    "abgeschlossen":  "2026-12-13 21:04:26 +01:00",
+    "abgeschlossen_durch":  "typ=ergebnis in Runde 2 (Launcher, gesendet)"
+}

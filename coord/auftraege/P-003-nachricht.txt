@@ -1,0 +1,14 @@
+LETZTE DELTA-PRUEFUNG (nur lesen, nichts aendern). Grundlage: dein Bericht P-002 zu 420e907. Behoben in Commit 60848a0: git diff 420e907 60848a0 -- app ; Nachweis: tests/schritt5b-korrekturen.test.js (node --test tests/*.test.js: 63/63 gruen). Pruefe NUR diesen Diff und direkt betroffene Stellen; knapp halten (max. 8 Credits).
+
+Zu pruefen, ob behoben und ohne neue Fehler:
+1 (Befund 8-Rest/7) player/steuerung.js: Generationszaehler gen; spaete ende()/fehler()/zeit()/puffert()/Sprung-Rueckrufe nach fehler() oder neuem Lauf wirkungslos; Fehlerzustand vor backend.schliesse(); Sprungfrist wird in aufraeumen() geloescht.
+2 (Befund 8 Fortsetzung) rueckfall/rueckPos: misslingt der Fortsetzungssprung, bleibt die alte Position (beenden() meldet rueckPos, gestartet=false) bis >=10 s echter Fortschritt; ui/modell.js merkePosition ueberschreibt bei unbestaetigt+gleicher Position nichts.
+3 (Befund 11) kern/nutzerdaten.js lese()/lies(): wirft existiert()/leseText() oder ist die .neu nicht pruefbar, gilt der Zustand als unklar -> Sperre, nichts schreiben.
+4 (Befund 12) fertig() wartet auf Schreibauftraege, Sicherungen, Wiederherstellung und neu eingereihte Auftraege und liefert { ok, meldungen }; start.js beenden(): Beenden nach Abschluss oder nach hoechstens 3 s mit Protokoll (Konsole + wgt-private/beenden-log.txt, fire-and-forget).
+5 lokaleUri (ui/modell.js): trimmen, Steuer-/Unicode-Leerraum ablehnen, nur file:/// oder relative Pfade.
+6 speichere(): catch loescht nicht mehr den neueren Stand B.
+7 .neu als wiederhergestellter Stand wird nach der Sicherung ueber speicher.verschiebe in die Hauptdatei ueberfuehrt und nie direkt als Schreibziel weiterverwendet.
+8 findeEintrag durchsucht serie.ohne (art "datei"); ui/ansichten.js behandelt art "datei" (dateiText, Weiterschauen, Start-Hero).
+Sicherheit: USB nur lesend, Schreiben nur wgt-private (speicher.verschiebe/pruefeSchreibziel), keine Secrets, keine Netzzugriffe.
+
+Antwort: genau ein JSON mit typ "ergebnis"; nachricht (Deutsch, max. 4000 Zeichen): zuerst ein Satz "FREIGABE" oder "KEINE FREIGABE" fuer die Installation (Sicherheit + Funktion), dann je Punkt 1-8 ein Kurzurteil (BEHOBEN / TEILWEISE / NICHT BEHOBEN), dann neue Befunde (SICHERHEIT / FEHLER / HINWEIS, Datei:Zeile, Begruendung, Korrekturvorschlag).
