@@ -1,0 +1,29 @@
+# P-007 – Korrekturen nach TV-Test von 3b3404d (13.12.2026, Europe/Berlin)
+
+Auftrag des Nutzers (freigegeben): Cover-Cache, Beenden-Dialog/Fokusfarbe, Titelliste beim Start. Keine Codex-Prüfung (Nutzerentscheidung, wie bei 3b3404d).
+
+## Ursachen (Hypothesen – auf dem TV noch nicht bestätigt)
+1. **Titelbilder 0 / 619, Startseite hängt bei „Platten werden eingelesen“** – app/js/kern/einlesen.js (alt, Z. ~60–110): der Index wurde erst nach der MP4-Schleife gespeichert, der Zwischenstand wurde aus dem Dateisystem nachgelesen (`katalog.laden`). Auf dem TV war der Erst-Scan sehr langsam und das Speichern per `moveFile` (speicher.js `schreibeJson`, alt Z. ~60) hat vermutlich nie geantwortet/ist fehlgeschlagen → es gab nie einen lesbaren Zwischenstand. Wahrscheinlichkeit: mittel-hoch. Der Zähler wurde nicht aus Dateien berechnet, sondern lief mit dem Laufindex über `offen`.
+2. **Vorab-Cover nicht verwendet** – Reihenfolge war richtig (Vorab zuerst), aber die Cover wurden erst in der MP4-Schleife pro Datei übernommen (nach jedem langsamen MP4-Lesen); ob der Lesepfad `wgt-package/cover-vorab` auf Tizen 5.5 funktioniert, ließ sich offline nicht belegen.
+3. **Weiße Fokus-Pille / weißer „Abbrechen“-Knopf** – CSS-Quelle ist korrekt (app.css: `.nav span.fn` bernstein #F2B33D/#141414; `.btn.f` weiß mit Text #0b0b0e; der Dialog stammt von der App, `zeigeDialog` in app.js, kein Tizen-Systemdialog). Vermutung: veraltet gerasterter Text, solange der Haupt-Thread durch die Scan-Schleife blockiert ist (Hintergrund neu, Text alt). Sicherheit: mittel.
+4. **Zurück hängt** – gleiche Ursache (Haupt-Thread) plus `beenden()` in start.js wartete auf das Protokoll-Schreiben (bis 3,5 s).
+
+## Änderungen (Commit siehe Bericht)
+- einlesen.js: **Vorab-Cover-Phase A vor der MP4-Schleife** (Titelbilder sofort), `abgeben()` (setTimeout 0) pro Datei/je 8 Cover, Stand im Speicher (`live`) unabhängig vom Dateisystem, Zwischensicherung des Index alle 25 Dateien (≥ 4 s Abstand), Zähler „Titelbilder X / N · Videodaten Y / N“ aus dem Index/den Cover-Feldern, Diagnose in der Statuszeile (Lesepfad, Fehlertext, „Index nicht gespeichert: …“, „Speichern per Ersatzweg“).
+- covervorab.js: Leser mit drei Wegen (filesystem / XHR relativ / resolve→toURI→XHR mit URI-Prüfung), zuletzt erfolgreicher Weg zuerst, Weg nach 3 Fehlern ohne je Erfolg gesperrt.
+- speicher.js: `verschiebe` mit Frist (3 s) und **Ersatzweg** (lesen + direkt ins Ziel schreiben, `.neu` best-effort löschen), `diagnose()`.
+- katalog.js: `baueEintrag`, `laden` fällt auf `index-v1.json.neu` zurück. Dateiname und `VERSION = 1` unverändert.
+- start.js: `live`-Stand, `beenden()`: auf `nd.fertig()` warten, Protokoll nur anstoßen, 3-s-Notbremse, `exit()` genau einmal.
+- app.js: Zurück auf der Startseite per `setTimeout(…, 0)` (Doppel-Guard); Unterseiten sofort.
+- app.css: `-webkit-text-fill-color` für Fokus-Pille und `.btn.f`.
+
+## Tests
+109 Tests, alle grün (vorher 94; neu: tests/p007-korrekturen.test.js mit DOM-Stub tests/hilfen/dom.js). Alte Tests, die das frühere Beenden/moveFile-Verhalten festschrieben (P2-6, P4-3, P5-1/1b/1c, P-006-XHR), wurden angepasst.
+
+## Persistenz-Antworten
+- Index: `wgt-private/katalog/index-v1.json` (atomar über `.neu`); Cover: `wgt-private/cover/<id>.jpg` (ebenfalls `.neu`); Verlauf/Liste: `wgt-private/nutzerdaten/…` (`.neu`). Index nun zusätzlich als Zwischenstand vor den Covern und alle 25 Dateien.
+- Beenden mitten im Schreiben: kann `.neu`-Reste hinterlassen; `nutzerdaten.lies` und jetzt `katalog.laden` übernehmen eine gültige `.neu`.
+- 3b3404d/f054f77/40a79d4 haben Speicherpfade, Dateinamen und Versionsschlüssel nicht geändert.
+
+## Installation
+`tizen install -n FaTvMain01-signiert.wgt -t GQ65Q95TCTXZG` – erfolgreich; Start per `was_execute`. FaTvDiag01 nicht angefasst (fehlt in `vd_applist` seit der Installation von 3b3404d; Ursache unklar).
