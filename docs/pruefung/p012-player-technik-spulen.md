@@ -23,3 +23,10 @@ Vorher 150, nachher **161, alle grün** (`node --test tests/*.test.js`, Node v26
 - Notbremse setzt wie bisher auf den Zeitpunkt der letzten Taste zurück (ergibt einen kleinen Schritt), nur jetzt nach 2 s.
 - Ob der Fernseher beim Halten Wiederholungen oder nur keyup schickt, ist am Gerät nicht gemessen; beide Fälle sind abgedeckt.
 - coord/PROTOKOLL.md nicht Teil dieses Commits.
+
+## Nachtrag: Bau, Prüfung, Installation (23:13–23:16 MEZ)
+- Quelle: `git archive a2cd8ce app` nach `C:\Users\boemb\.filmarchivtv\build\main-src`; `tizen package -t wgt -s FilmArchivTV`, Standardeingabe aus leerer Datei, keine Kennwortabfrage.
+- Paket: `FaTvMain01-signiert.wgt` und Kopie `FaTvMain01-signiert-a2cd8ce.wgt`, 35 948 924 Bytes, SHA256 ADD814787485CE6FB604863A59FEBD40F060C967322898B0ACDCB58EE225BF4F. Vorheriger Stand ed94161 liegt als `FaTvMain01-signiert-ed94161.wgt` (SHA256 7B0C60A9…E739, vorher als identisch geprüft).
+- Paketprüfung: 2207 Commit-Dateien, 2209 im Paket, 0 fehlend, 0 abweichend (Blob-Vergleich), zusätzlich nur author-signature.xml und signature1.xml. Greps (js/html/css/json) auf fetch, WebSocket, http(s)://, eval: je 0. Privilegien (filesystem.read, filesystem.write, externalstorage, tv.inputdevice) unverändert, config.xml blob-gleich mit ed94161.
+- `tizen install -n FaTvMain01-signiert.wgt -t GQ65Q95TCTXZG` über die bestehende App, 23:15:35–23:16:03 MEZ: „install completed“, „Tizen application is successfully installed.“, Total time 00:00:27.016. Keine Deinstallation, FaTvDiag01 nicht angefasst.
+- Start: `was_execute FaTvMain01.FilmArchivTV` → „launch start“, „resumed“; vd_applist zeigt FaTvMain01.FilmArchivTV mit install_date 2026-12-13 23:16:02.
