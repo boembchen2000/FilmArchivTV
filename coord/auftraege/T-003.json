@@ -6,11 +6,11 @@
     "entwicklung":  false,
     "ziel":  "Vergleichstest gegen T-002: eine Nachricht an Codex, Codex antwortet mit genau einem typ=ergebnis. Keine Dateien lesen oder aendern.",
     "hinweis":  "Reiner Kommunikationstest. Keine Code-Aenderungen, keine TV-App-Entwicklung. Neuer Standardablauf: R1 Pinnacle -\u003e Codex, R2 Codex -\u003e Pinnacle (ergebnis, schliesst den Auftrag). Keine manuellen Nachsendungen.",
-    "status":  "offen",
+    "status":  "abgeschlossen",
     "besitzer":  "pinnacle-automation",
     "erstellt":  "2026-12-13 17:52:21 +01:00",
     "max_runden":  5,
-    "aktuelle_runde":  0,
+    "aktuelle_runde":  2,
     "erwarteter_typ":  "ergebnis",
     "quittung_lokal":  true,
     "routine_faelle":  [
@@ -23,5 +23,57 @@
     "gesperrte_dateien":  [
 
                           ],
-    "vergleich_mit":  "T-002: 4 Runden, ca. 81 s, Codex 178.053 Eingabe- (156.800 Cache) und 452 Ausgabetokens, 6 Modellaufrufe, Tarif priority, ca. 10 Credits (fruehere Messung)"
+    "vergleich_mit":  "T-002: 4 Runden, ca. 81 s, Codex 178.053 Eingabe- (156.800 Cache) und 452 Ausgabetokens, 6 Modellaufrufe, Tarif priority, ca. 10 Credits (fruehere Messung)",
+    "gestartet":  "2026-12-13 18:00:56 +01:00",
+    "codex_session_id":  "01a27059-b581-70f2-8ad8-45e2a9bacea5",
+    "codex_session_quelle":  "JSONL-Ereignis thread.started",
+    "codex_laeufe":  [
+                         {
+                             "runde":  1,
+                             "von":  "pinnacle-automation",
+                             "an":  "codex",
+                             "kanal":  "codex exec (neue Session)",
+                             "modus":  "schema",
+                             "gestartet":  "2026-12-13 18:00:56",
+                             "dauer_s":  9,
+                             "codex_exit":  0,
+                             "zeitlimit_ueberschritten":  false,
+                             "session_id":  "01a27059-b581-70f2-8ad8-45e2a9bacea5",
+                             "service_tier_angefordert":  "default",
+                             "service_tier_wirksam":  "default",
+                             "tokens":  {
+                                            "input":  23969,
+                                            "cached_input":  0,
+                                            "output":  58,
+                                            "reasoning_output":  0,
+                                            "modellaufrufe":  1
+                                        },
+                             "credits_vorher":  {
+                                                    "stand":  811.2327,
+                                                    "zeit_utc":  "2026-12-13T16:53:20.700Z",
+                                                    "quelle":  "rollout-2026-12-13T17-52-40-01a27052-211e-7613-b617-fe3f59a8d7a9.jsonl"
+                                                },
+                             "credits_nachher":  {
+                                                     "stand":  810.8698,
+                                                     "zeit_utc":  "2026-12-13T17:01:04.429Z",
+                                                     "quelle":  "rollout-2026-12-13T18-00-57-01a27059-b581-70f2-8ad8-45e2a9bacea5.jsonl"
+                                                 },
+                             "credits_verbrauch":  0.3629,
+                             "antwort_typ":  "ergebnis",
+                             "weg":  "webhook",
+                             "weg_grund":  "typ=ergebnis wird immer per Webhook gemeldet",
+                             "versand_status":  "gesendet",
+                             "ausgang_versand":  [
+                                                     {
+                                                         "datei":  "T-003-r2-ergebnis-20261213180106.json",
+                                                         "exit":  0,
+                                                         "http_status":  200
+                                                     }
+                                                 ],
+                             "prompt":  "coord/verlauf/T-003/r1-prompt.md",
+                             "antwort":  "coord/verlauf/T-003/r1-antwort.md"
+                         }
+                     ],
+    "abgeschlossen":  "2026-12-13 18:01:07 +01:00",
+    "abgeschlossen_durch":  "typ=ergebnis in Runde 2 (Launcher, gesendet)"
 }

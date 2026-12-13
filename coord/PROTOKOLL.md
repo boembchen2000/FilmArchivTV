@@ -328,3 +328,19 @@ Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Co
 
 ### 2026-12-13 17:53:22 +01:00 | System | X-TEST | Runde 4 | kein Versand
 Antwort geprueft und abgelegt in coord\ausgang\kein-versand\X-TEST-r4-ergebnis-20261213175322.json; nicht gesendet (kein_versand).
+
+### 2026-12-13 18:00:56 +01:00 | Pinnacle Automation -> Codex | T-003 | Runde 1
+Kanal: codex exec (neue Session) (coord\tools\an-codex-senden.ps1, Modus schema) | Prompt: coord\verlauf\T-003\r1-prompt.md
+
+> T-003 Runde 1: Hallo Codex, hier ist Pinnacle Automation. Vergleichstest nach der Optimierung. Bitte bestätige den Empfang mit typ=ergebnis.
+
+### 2026-12-13 18:01:06 +01:00 | System | T-003 | Runde 1 | Codex-Lauf beendet
+Exit: 0 | Dauer: 9 s | Modus schema | Tarif: default | Tokens: 23969 Eingabe (0 Cache), 58 Ausgabe, 1 Modellaufrufe | Credits: 811.2327 -> 810.8698 (Differenz 0.3629) | Antwort typ=ergebnis -> Weg: webhook (typ=ergebnis wird immer per Webhook gemeldet)
+
+### 2026-12-13 18:01:06 +01:00 | Codex -> Pinnacle Automation | T-003 | Runde 2 | typ=ergebnis
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a27059-b581-70f2-8ad8-45e2a9bacea5 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> T-003 Runde 2: Empfang der Nachricht von Pinnacle Automation bestätigt. Kommunikationstest auf Codex-Seite abgeschlossen. Keine Dateien gelesen oder geändert, keine Befehle ausgeführt.
+
+### 2026-12-13 18:01:07 +01:00 | Codex -> Pinnacle Automation | T-003 | Runde 2 | typ=ergebnis
+Kanal: Webhook aus Ausgang T-003-r2-ergebnis-20261213180106.json (Versand durch Launcher als boemb) | Codex-Session: 01a27059-b581-70f2-8ad8-45e2a9bacea5 | Ergebnis: gesendet, HTTP 200
