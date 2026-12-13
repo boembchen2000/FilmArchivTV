@@ -365,3 +365,24 @@ Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Co
 
 ### 2026-12-13 18:11:19 +01:00 | Codex -> Pinnacle Automation | O-002 | Runde 2 | typ=ergebnis
 Kanal: Webhook aus Ausgang O-002-r2-ergebnis-20261213181118.json (Versand durch Launcher als boemb) | Codex-Session: 01a2705f-9d7a-7162-9541-51d7d3e0efe5 | Ergebnis: gesendet, HTTP 200
+
+### 2026-12-13 18:15:52 +01:00 | Pinnacle Automation -> Codex | V-001 | Runde 1
+Kanal: codex exec (neue Session) (coord\tools\an-codex-senden.ps1, Modus schema) | Prompt: coord\verlauf\V-001\r1-prompt.md
+
+> V-001 Runde 1 (nur Dokumente, kein Code). Der Benutzer hat den Plan O-002 freigegeben (coord\verlauf\O-002\ENTWICKLUNGSPLAN.md, Abschnitte 5 und 8, M1). Erstelle bitte in docs\fachlich\ genau zwei Dateien. 1) m1-pruefkatalog.md: Pruefkatalog fuer M1 mit Testfall-IDs, Soll, Verfahren, Beleg, getrennt nach Simulation (PC) und Hardwaretest (TV), mit den verbindlichen Ergaenzungen des Benutzers: beide USB-Festplatten gleichzeitig pruefen; echte Wiedergabe seiner vorhandenen Film- und Seriendateien (Auswahl nach Container, Video- und Audiocodec, Groesse, Sonderzeichen; ich liefere die Dateiliste separat, plane Platzhalter); Spulen, Pausieren, Fortsetzen; Originaldateien niemals aendern (nur Modus r, keine Schreibprobe auf USB); Betrieb ohne laufenden Windows-PC (kein Laufzeitzugriff auf den PC, App startet und spielt bei ausgeschaltetem PC); plus System, Persistenz (nur app-intern), Neustart, Standby, Dauerhaftigkeit, Zeitmessung Verzeichnisscan. Kennzeichne, welche Schritte der Benutzer am TV ausfuehren muss, mit kurzer Anleitung und erwartetem Ergebnis, und bündle sie in möglichst wenige Sitzungen. 2) m1-privilegien.md: begruendete Liste der noetigen Privilegien und Features fuer die config.xml der Diagnose-App (nur das Erforderliche, kein Schreibrecht auf USB, falls es nach offizieller Doku vermeidbar ist; sonst klar als Risiko melden), mit Quelle, Privilegstufe (public/partner) soweit belegt oder als ungeprueft gekennzeichnet, und welche Testfaelle sie brauchen. Schreibe sonst nichts. Antworte danach mit typ=ergebnis und einer Zusammenfassung (max. 10 Zeilen).
+
+### 2026-12-13 18:22:34 +01:00 | System | V-001 | Runde 1 | Codex-Lauf beendet
+Exit: 0 | Dauer: 402 s | Modus schema | Tarif: default | Tokens: 1641608 Eingabe (1576832 Cache), 11571 Ausgabe, 31 Modellaufrufe | Credits: 780.2338 -> 737.2784 (Differenz 42.9554) | Antwort typ=ergebnis -> Weg: webhook (typ=ergebnis wird immer per Webhook gemeldet)
+
+### 2026-12-13 18:22:35 +01:00 | Codex -> Pinnacle Automation | V-001 | Runde 2 | typ=ergebnis
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a27067-6137-7ae1-94d6-0b033b5471a3 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> V-001 abgeschlossen. Genau zwei Dokumente erstellt.
+> - docs/fachlich/m1-pruefkatalog.md mit 7 PC- und 17 TV-Testfällen, Dateiplatzhaltern und gebündelter Benutzeranleitung.
+> - docs/fachlich/m1-privilegien.md mit offiziellen Quellen, Privilegstufen und Testfallzuordnung.
+> Wichtiges Risiko: Tizen 5.5 dokumentiert für USB zusätzlich externalstorage (public) mit Vollzugriff. Der Lesemodus r benötigt kein filesystem.write. Reines Leserecht auf dem Q95T bleibt ungeprüft. Vor jeder Rechteerweiterung stoppen und Benutzer informieren.
+> UTF-8 ohne BOM, Tabellen, lokale Verweise und Testfall-IDs geprüft. Keine App-, Installations- oder Hardwaretests durchgeführt.
+> Lokaler Commit gemäß O-002 Abschnitt 7 durch Pinnacle Automation.
+
+### 2026-12-13 18:22:36 +01:00 | Codex -> Pinnacle Automation | V-001 | Runde 2 | typ=ergebnis
+Kanal: Webhook aus Ausgang V-001-r2-ergebnis-20261213182235.json (Versand durch Launcher als boemb) | Codex-Session: 01a27067-6137-7ae1-94d6-0b033b5471a3 | Ergebnis: gesendet, HTTP 200
