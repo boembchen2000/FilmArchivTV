@@ -1,0 +1,43 @@
+# FilmArchiv TV – nichts Geheimes oder Persönliches ins Repository
+
+# Zertifikate und Zugangsdaten (Samsung/Tizen)
+certs/
+*.p12
+author.p12
+distributor.p12
+*.pfx
+*.pem
+*.key
+.sign/
+.env
+.env.*
+secrets/
+tmdb*
+*tmdb*key*
+*.dpapi
+
+# Pakete und Build-Ausgaben
+*.wgt
+*.tpk
+.buildResult/
+.buildResult
+build/
+dist/
+out/
+node_modules/
+
+# Persönliche Katalog-Exporte und Medien (enthalten Dateilisten/Cover des Benutzers)
+daten-export/
+export/
+Katalog*.json
+SerienKatalog*
+*.mp4
+
+# Protokolle, Temporäres, Editor
+*.log
+tmp/
+.tmp/
+.vscode/*.local
+.idea/
+Thumbs.db
+desktop.ini
