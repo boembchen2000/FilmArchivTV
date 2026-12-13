@@ -53,6 +53,13 @@
             try { return new TextDecoder("utf-8").decode(h.readData()); } finally { h.close(); }
         }
 
+        /** Verschiebt <von> nach <nach> (beide nur in wgt-private; überschreibt atomar). */
+        function verschiebe(von, nach) {
+            return new Promise(function (ok, err) {
+                try { fs.moveFile(schutz.pruefeSchreibziel(von), schutz.pruefeSchreibziel(nach), true, ok, err); } catch (e) { err(e); }
+            });
+        }
+
         function leseJson(pfad) {
             var t = leseText(pfad);
             if (t === null) return null;
@@ -60,7 +67,7 @@
         }
 
         return { schreibeBytes: schreibeBytes, schreibeText: schreibeText, schreibeJson: schreibeJson,
-                 leseText: leseText, leseJson: leseJson, existiert: existiert, ordnerAnlegen: ordnerAnlegen };
+                 leseText: leseText, leseJson: leseJson, existiert: existiert, ordnerAnlegen: ordnerAnlegen, verschiebe: verschiebe };
     }
 
     if (typeof window !== "undefined") { window.FATV = window.FATV || {}; window.FATV.speicher = speicher; }

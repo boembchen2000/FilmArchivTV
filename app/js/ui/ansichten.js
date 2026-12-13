@@ -24,6 +24,7 @@
     }
     function prozent(v) { return v && v.dauer ? Math.max(2, Math.min(100, Math.round(v.position / v.dauer * 100))) : 0; }
     function verlaufFuer(app, schluessel) { return app.modell.verlauf.filter(function (v) { return v.schluessel === schluessel; })[0] || null; }
+    function dateiText(d) { return d.titel || d.pfad.split("/").pop().replace(/\.mp4$/i, ""); }
     function folgenText(st, fo) { return "Staffel " + st.staffel + " · Folge " + fo.folge; }
     function zeilenScroll(ansicht, z, s, tileB, abstand) {
         var reihe = document.querySelector('[data-reihe="' + z + '"]');
@@ -57,11 +58,12 @@
         var heroHtml, knoepfe = [], bild;
         if (e) {
             var titel = e.art === "film" ? e.film.titel : fm.serienName(e.serie.name);
-            var unter = e.art === "film" ? (e.film.genre ? "Film · " + e.film.genre : "Film") : folgenText(e.staffel, e.folge) + (e.datei.titel ? " · „" + e.datei.titel + "“" : "");
+            var unter = e.art === "film" ? (e.film.genre ? "Film · " + e.film.genre : "Film") : e.art === "datei" ? dateiText(e.datei) : folgenText(e.staffel, e.folge) + (e.datei.titel ? " · „" + e.datei.titel + "“" : "");
             bild = e.art === "film" ? e.film.bild : (e.datei.bild || e.serie.bild);
             knoepfe = [{ t: '<span class="ico">▶</span>Fortsetzen', a: function () { app.abspielen(e, v.position); } },
                        { t: '<span class="ico">↺</span>Von vorn', a: function () { app.abspielen(e, 0); } },
                        e.art === "film" ? { t: "Details", a: function () { app.oeffne("filmdetails", { film: e.film }); } }
+                                        : e.art === "datei" ? { t: "Zur Serie", a: function () { app.oeffne("serie", { serie: e.serie }); } }
                                         : { t: "Alle Folgen", a: function () { app.oeffne("folgen", { serie: e.serie, staffel: e.serie.staffeln.indexOf(e.staffel) }); } }];
             heroHtml = '<div class="eyebrow">Weiterschauen · zuletzt gesehen</div>' +
                 '<div style="font-size:' + (titel.length > 24 ? 80 : 112) + 'px;font-weight:800;letter-spacing:-3px;line-height:1.05;margin-top:10px">' + h(titel) + "</div>" +
@@ -85,7 +87,7 @@
             if (weiter.length) {
                 reihen.push({ titel: "Weiterschauen", klein: fm.mehrzahl(weiter.length, "Titel", "Titel"), b: 384, html: weiter.map(function (w, s) {
                     var x = w.e, t = x.art === "film" ? x.film.titel : fm.serienName(x.serie.name);
-                    var u = x.art === "film" ? "Film · " + fm.restMin(w.v.position, w.v.dauer) : "S" + x.staffel.staffel + " · F" + x.folge.folge + (x.datei.titel ? " „" + x.datei.titel + "“" : "") + " · " + fm.restMin(w.v.position, w.v.dauer);
+                    var u = x.art === "film" ? "Film · " + fm.restMin(w.v.position, w.v.dauer) : (x.art === "datei" ? dateiText(x.datei) : "S" + x.staffel.staffel + " · F" + x.folge.folge + (x.datei.titel ? " „" + x.datei.titel + "“" : "")) + " · " + fm.restMin(w.v.position, w.v.dauer);
                     return kachel(t, u, x.art === "film" ? x.film.bild : (x.datei.bild || x.serie.bild), reihen.length + 1, s, 384, 216, prozent(w.v));
                 }).join(""), aktionen: weiter.map(function (w) { return function () { app.abspielen(w.e, w.v.position); }; }) });
             }

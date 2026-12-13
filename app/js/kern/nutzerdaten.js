@@ -38,11 +38,13 @@
         var jetzt = optionen.jetzt || Date.now;
         var meldungen = [], ergebnisse = [];
         var kette = Promise.resolve(), wartend = {}, frei = { verlauf: Promise.resolve(true), liste: Promise.resolve(true) };
+        var schreibfehler = 0;
 
         function fehlerMelden(text) { meldungen.push(text); if (optionen.fehler) { try { optionen.fehler(text); } catch (e) { /* Anzeige darf nie stören */ } } }
         function lese(pfad) {
             var r = { vorhanden: false, lesbar: true, text: null };
-            try { r.vorhanden = sp.existiert(pfad); if (r.vorhanden) r.text = sp.leseText(pfad); } catch (e) { r.lesbar = false; r.fehler = String(e && e.message || e); }
+            // Wirft existiert()/leseText(), ist der Zustand UNKLAR: wie "vorhanden, aber nicht lesbar" behandeln (Sperre, nichts überschreiben)
+            try { r.vorhanden = sp.existiert(pfad); if (r.vorhanden) r.text = sp.leseText(pfad); } catch (e) { r.vorhanden = true; r.lesbar = false; r.fehler = String(e && e.message || e); }
             return r;
         }
 
@@ -57,22 +59,35 @@
             var liste = quelle ? saeubern(art, quelle.roh) : [];
             if (quelle && liste.length < quelle.roh.length) meldungen.push(art + ": " + (quelle.roh.length - liste.length) + " ungültige Einträge verworfen");
 
-            // Hauptdatei vorhanden, aber nicht lesbar/gültig: erst sichern, dann darf überschrieben werden
-            if (haupt.vorhanden && !hp.gueltig) {
-                if (!haupt.lesbar || haupt.text === null) {
-                    meldungen.push(art + ": Datei nicht lesbar – Speichern gesperrt, damit nichts überschrieben wird");
-                    frei[art] = Promise.resolve(false);
-                    ergebnisse.push(Promise.resolve(art + ": Datei nicht lesbar, es wird nichts überschrieben."));
-                } else {
-                    meldungen.push(art + ": Datei beschädigt");
-                    var sicherung = "wgt-private/defekt/" + art + "-" + jetzt() + ".txt";
-                    var p = Promise.resolve().then(function () { return sp.schreibeText(sicherung, haupt.text); }).then(function () { return true; }, function () { return false; });
-                    frei[art] = p;
-                    ergebnisse.push(p.then(function (ok) {
-                        return ok ? art + ": beschädigte Datei gesichert unter " + sicherung : art + ": Sicherung der beschädigten Datei FEHLGESCHLAGEN – Speichern gesperrt.";
-                    }));
-                }
+            // Unklarer Zustand (Hauptdatei ODER .neu nicht lesbar/prüfbar): nichts schreiben, damit vorhandene Daten nie überschrieben werden
+            if (!haupt.lesbar || !neu.lesbar || (haupt.vorhanden && haupt.text === null) || (neu.vorhanden && neu.text === null)) {
+                meldungen.push(art + ": Datei nicht lesbar – Speichern gesperrt, damit nichts überschrieben wird");
+                frei[art] = Promise.resolve(false);
+                ergebnisse.push(Promise.resolve(art + ": Datei nicht lesbar, es wird nichts überschrieben."));
+                return liste;
             }
+            // Hauptdatei beschädigt: erst sichern; danach darf (frühestens) überschrieben werden
+            var sicherungP = Promise.resolve(true);
+            if (haupt.vorhanden && !hp.gueltig) {
+                meldungen.push(art + ": Datei beschädigt");
+                var sicherung = "wgt-private/defekt/" + art + "-" + jetzt() + ".txt";
+                sicherungP = Promise.resolve().then(function () { return sp.schreibeText(sicherung, haupt.text); }).then(function () { return true; }, function () { return false; });
+                ergebnisse.push(sicherungP.then(function (ok) {
+                    if (!ok) schreibfehler++;
+                    return ok ? art + ": beschädigte Datei gesichert unter " + sicherung : art + ": Sicherung der beschädigten Datei FEHLGESCHLAGEN – Speichern gesperrt.";
+                }));
+            }
+            // .neu ist der gültige und neuere/einzige Stand: zuerst (nach der Sicherung) in die Hauptdatei überführen; .neu nie direkt als Schreibziel weiterverwenden
+            var ueberfuehren = !!quelle && quelle === np;
+            var pfadHaupt = DATEIEN[art];
+            frei[art] = sicherungP.then(function (ok) {
+                if (!ok) return false;
+                if (!ueberfuehren) return true;
+                return sp.verschiebe(pfadHaupt + ".neu", pfadHaupt).then(function () { return true; }, function (e) {
+                    schreibfehler++; fehlerMelden(art + ": Wiederherstellung aus .neu fehlgeschlagen (" + (e && e.message || e) + ") – Speichern gesperrt"); return false;
+                });
+            });
+            if (ueberfuehren) ergebnisse.push(frei[art].then(function (ok) { return ok ? art + ": Stand aus unterbrochenem Speichern wiederhergestellt." : art + ": Wiederherstellung FEHLGESCHLAGEN – Speichern gesperrt."; }));
             return liste;
         }
 
@@ -84,9 +99,9 @@
             if (schonGeplant) return kette;
             kette = kette.then(function () { return frei[art]; }).then(function (ok) {
                 var s = wartend[art]; delete wartend[art];
-                if (!ok) { fehlerMelden(art + ": Speichern übersprungen (Sicherung/Lesen der alten Datei nicht möglich)"); return; }
+                if (!ok) { schreibfehler++; fehlerMelden(art + ": Speichern übersprungen (Sicherung/Lesen/Wiederherstellung der alten Datei nicht möglich)"); return; }
                 return sp.schreibeJson(DATEIEN[art], s);
-            }).catch(function (e) { delete wartend[art]; fehlerMelden(art + ": Speichern fehlgeschlagen (" + (e && e.message || e) + ")"); });
+            }).catch(function (e) { schreibfehler++; /* nur der eigene Auftrag ist verloren; ein inzwischen eingereihter neuerer Stand bleibt in wartend */ fehlerMelden(art + ": Speichern fehlgeschlagen (" + (e && e.message || e) + ")"); });
             return kette;
         }
 
@@ -96,7 +111,14 @@
             sicherungen: function () { return Promise.all(ergebnisse); },
             speichereVerlauf: function (v) { return speichere("verlauf", v); },
             speichereListe: function (l) { return speichere("liste", l); },
-            fertig: function () { return kette; },
+            /** Promise<{ ok, meldungen }>: wartet auf alle Schreibaufträge, Sicherungen und Wiederherstellungen (auch neu eingereihte). */
+            fertig: function fertig() {
+                var k = kette;
+                return Promise.all([k, frei.verlauf, frei.liste, Promise.all(ergebnisse)]).then(function (r) {
+                    if (k !== kette) return fertig();
+                    return { ok: r[1] !== false && r[2] !== false && schreibfehler === 0, meldungen: meldungen.slice() };
+                });
+            },
             meldungen: function () { return meldungen.slice(); }
         };
     }

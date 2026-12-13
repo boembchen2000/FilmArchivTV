@@ -37,7 +37,14 @@
         beenden: function () {   // ausstehende Schreibvorgänge abschließen (höchstens 3 s), dann beenden
             var weg = function () { try { tizen.application.getCurrentApplication().exit(); } catch (e) { /* nichts */ } };
             var fertig = false, einmal = function () { if (!fertig) { fertig = true; weg(); } };
-            setTimeout(einmal, 3000); nd.fertig().then(einmal, einmal);
+            // Ergebnis sauber protokollieren (Konsole + wgt-private/beenden-log.txt, ohne darauf zu warten); beendet wird nach Abschluss ODER nach höchstens 3 s
+            var protokoll = function (text) {
+                try { console.log("[FilmArchiv TV] Beenden: " + text); } catch (e) { /* keine Konsole */ }
+                try { sp.schreibeText("wgt-private/beenden-log.txt", new Date().toISOString() + " " + text + "\n").catch(function () { /* nur Protokoll */ }); } catch (e) { /* nur Protokoll */ }
+            };
+            setTimeout(function () { if (!fertig) { protokoll("Zeitüberschreitung nach 3 s – ausstehende Schreibvorgänge evtl. unvollständig"); einmal(); } }, 3000);
+            nd.fertig().then(function (r) { if (!fertig) protokoll(r && r.ok ? "alle Daten gesichert" : "beendet MIT Fehlern: " + ((r && r.meldungen) || []).join(" | ")); einmal(); },
+                             function (e) { if (!fertig) protokoll("Fehler beim Abschluss: " + (e && e.message || e)); einmal(); });
         },
         playerQuelle: { backend: function () { return F.avplay(window.webapis); }, uri: dateiUri }
     });

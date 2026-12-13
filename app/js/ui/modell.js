@@ -5,10 +5,14 @@
     var katalog = knoten ? require("../kern/katalog.js") : window.FATV.katalog;
 
     /** Bilder nur von lokaler Herkunft: file:///, relative Pfade; alles andere (http:, data:, javascript:, //host) wird verworfen. */
-    function lokaleUri(u) {
-        if (typeof u !== "string" || !u) return null;
-        if (/^file:\/\/\//i.test(u)) return u;
-        if (/^[a-z][a-z0-9+.\-]*:/i.test(u) || u.indexOf("//") === 0 || u.indexOf("\\") >= 0) return null;
+    function lokaleUri(u0) {
+        if (typeof u0 !== "string") return null;
+        // Der Browser entfernt Leerraum/Steuerzeichen am Rand und Tab/Zeilenumbruch mitten in der URL: erst trimmen, Steuerzeichen/Unicode-Leerraum ablehnen
+        var u = u0.replace(/^[\u0000-\u0020\u007f-\u00a0\u1680\u2000-\u200f\u2028-\u202f\u205f\u3000\ufeff]+|[\u0000-\u0020\u007f-\u00a0\u1680\u2000-\u200f\u2028-\u202f\u205f\u3000\ufeff]+$/g, "");
+        if (!u) return null;
+        if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029\ufeff\u200b-\u200f\\]/.test(u)) return null;
+        if (/^file:\/\/\/[^\/]/i.test(u)) return u;
+        if (/^[a-z][a-z0-9+.\-]*:/i.test(u) || u.indexOf("//") === 0 || /^\/\//.test(u)) return null;
         return u;
     }
 
@@ -78,6 +82,10 @@
         for (var g = 0; g < m.genres.length; g++) for (var i = 0; i < m.genres[g].filme.length; i++) {
             if (m.genres[g].filme[i].schluessel === schluessel) return { art: "film", film: m.genres[g].filme[i] };
         }
+        for (var o = 0; o < m.serien.length; o++) {      // Dateien ohne Staffel/Folge
+            var og = m.serien[o].ohne || [];
+            for (var k = 0; k < og.length; k++) if (og[k].schluessel === schluessel) return { art: "datei", serie: m.serien[o], datei: og[k] };
+        }
         for (var s = 0; s < m.serien.length; s++) {
             var se = m.serien[s];
             for (var t = 0; t < se.staffeln.length; t++) for (var f = 0; f < se.staffeln[t].folgen.length; f++) {
@@ -96,6 +104,8 @@
     function merkePosition(verlauf, schluessel, position, dauer, fallbackDauer, bestaetigt, jetzt) {
         if (!schluessel) return { verlauf: verlauf, geaendert: false };
         var ohne = verlauf.filter(function (v) { return v.schluessel !== schluessel; });
+        var alt = verlauf.filter(function (v) { return v.schluessel === schluessel; })[0];
+        if (!bestaetigt && alt && alt.position === position) return { verlauf: verlauf, geaendert: false };   // unbestätigt und unverändert: nichts anfassen
         if (!(position > 0)) {
             if (!bestaetigt) return { verlauf: verlauf, geaendert: false };
             return { verlauf: ohne, geaendert: ohne.length !== verlauf.length };
