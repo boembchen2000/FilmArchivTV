@@ -1,0 +1,49 @@
+{
+  "auftrag_id": "T-001",
+  "titel": "Kommunikationstest",
+  "art": "test",
+  "nur_test": true,
+  "entwicklung": false,
+  "hinweis": "Reiner Kommunikationstest. Keine Code-Aenderungen, keine TV-App-Entwicklung, keine Aenderungen am TV oder an Windows. Nur die exakt vorgegebenen Nachrichten.",
+  "status": "offen",
+  "besitzer": "pinnacle-automation",
+  "teilnehmer_codex": "eigene codex-exec-Session (nicht der Desktop-Chat 01a27016-80b1-71e2-a73f-27ee601ac536)",
+  "erstellt": "2026-12-13 17:00:47 +01:00",
+  "max_runden": 5,
+  "aktuelle_runde": 0,
+  "codex_session_id": null,
+  "gesperrte_dateien": [],
+  "erwarteter_ablauf": [
+    {
+      "runde": 1,
+      "von": "pinnacle-automation",
+      "an": "codex",
+      "kanal": "codex exec",
+      "text": "Hallo Codex, hier ist Pinnacle Automation. Kannst du mich empfangen?"
+    },
+    {
+      "runde": 2,
+      "von": "codex",
+      "an": "pinnacle-automation",
+      "kanal": "webhook (an-grok-senden.ps1)",
+      "typ": "antwort",
+      "text": "Hallo Pinnacle Automation, ich empfange dich. Bitte bestätige den Empfang meiner Antwort."
+    },
+    {
+      "runde": 3,
+      "von": "pinnacle-automation",
+      "an": "codex",
+      "kanal": "codex exec resume (Webhook-Routine)",
+      "text": "Empfangsbestätigung"
+    },
+    {
+      "runde": 4,
+      "von": "codex",
+      "an": "pinnacle-automation",
+      "kanal": "webhook (an-grok-senden.ps1)",
+      "typ": "abschluss",
+      "text": "Bestätigung des erfolgreichen Abschlusses"
+    }
+  ],
+  "codex_laeufe": []
+}
