@@ -54,3 +54,18 @@ Genaue Anleitung: `docs/fachlich/m1-pruefkatalog.md`, Abschnitt „Kurzanleitung
 - `tizen build-web` meldet nach dem Paket-Update einen Java-Klassenfehler (ClassNotFoundException WebConstant); für das Paket wird `tizen package` direkt aus dem Quellordner verwendet – wird nach der Zertifikatssitzung geprüft.
 - AV1 (T18) und MPEG-4 Part 2 (T19) voraussichtlich nicht abspielbar (Befund, kein Fehler).
 - Die DHCP-Adresse 192.168.3.52 des PCs kann sich ändern; dann Host-IP am TV anpassen (PA sagt es an).
+
+## Aktualisierung 13.12.2026, ca. 19:25: TV-1 und PC erledigt – jetzt TV-2
+
+Stand: Developer Mode an, sdb verbunden (192.168.3.9, Tizen 5.5, Q95T), Zertifikatsprofil „FilmArchivTV“ aktiv (bis 13.12.2027), Diagnose-App **installiert und einmal gestartet** (App-ID `FaTvDiag01.Diagnose`). Die Schritte „TV-1“ und „PC“ oben sind damit erledigt.
+
+### TV-2 jetzt (ca. 30–40 Minuten, am Fernseher)
+
+**0. USB-Platten anschließen (ca. 2 Min):** Beide USB-Festplatten (Filme J: und SerienSSD H:) **gleichzeitig** an die One Connect Box bzw. den TV anstecken und eingesteckt lassen. Fragt der TV nach **Formatieren, Reparieren, Überprüfen oder Initialisieren**: immer **Abbrechen/Nein** (nichts bestätigen). Auf Pop-ups wie „USB-Gerät erkannt“ nur schließen.
+1. **App starten:** Apps → „FilmArchiv TV – Systemtest“ (liegt weit hinten oder unter „Zuletzt“; läuft bereits, falls PA sie gestartet hat – dann mit Zurück beenden und neu öffnen).
+2. **System** öffnen, **Platten** öffnen: beide Platten müssen erscheinen. Melden: Namen und ob „mehrdeutig“ dabeisteht. **Wenn der TV eine Meldung zu Rechten/Speicherzugriff zeigt, bitte genau abschreiben.**
+3. **Browser:** je Platte einen Ordner öffnen, mit Zurück eine Ebene hoch. **Scan:** starten, einmal abbrechen, neu starten und zu Ende laufen lassen; angezeigte Zeiten und Zähler notieren oder fotografieren.
+4. **Testdateien:** T13 (Film) und T01 (Folge) abspielen; dann nach Wunsch T04, T17 (HEVC), T05 (AC-3), T22 (7 GB, in der Mitte und hinten springen). Im Player: OK Pause/Weiter, ← −10 s, → +30 s, ↑ Vorlauf, ↓ Rücklauf, Zurück beendet. Je Datei kurz melden: Bild, Ton, Synchronität, Ruckeln, Fehlertext. T06 über den **Browser** wählen (Kurzname in der Liste).
+5. **Prüfwert:** speichern, App ganz beenden, neu öffnen – derselbe Wert muss stehen.
+6. **Ohne PC (ca. 10 Min, auch später):** Windows-PC ausschalten, App öffnen, T13 und T01 abspielen, TV kurz Standby, dann Neustart (Ein-Taste halten bis Samsung-Logo), Prüfwert und Wiedergabe erneut prüfen. Wichtig: Dazu muss der Debug-Modus nicht beendet werden; PA wertet nur aus, was Sie melden.
+7. Optional nur auf Wunsch: Platte sicher auswerfen/wieder anstecken, Developer Mode am Ende wieder ausschalten (nur nach ausdrücklicher Zustimmung).

@@ -39,3 +39,17 @@ Zusätzlich verhindert `tests/m1/schutz.test.js` (Codex) automatisch, dass solch
 ## Nachtrag Paketprüfung (13.12.2026, ca. 18:53)
 
 Unsigniertes Testpaket aus genau den geprüften Quelldateien erstellt (ZIP, außerhalb von Git: C:\Users\boemb\.filmarchivtv\tmp\FaTvDiag01-unsigniert.wgt, SHA256 66BB966197E70FCADC85B57663BAC6D4D7F7B9253C4036A509A471D763736D63, 8 Dateien, identische Größen wie geprüft). Signiertes Paket folgt erst nach der Zertifikatssitzung; dann Grep-Prüfung am signierten .wgt wiederholen.
+
+## Prüfung am signierten Paket (13.12.2026, ca. 19:20, Europe/Berlin)
+
+Paket: `C:\Users\boemb\.filmarchivtv\build\FaTvDiag01-signiert.wgt` (außerhalb von Git, `*.wgt` ist in `.gitignore`), 20.870 Byte, SHA256 `2FD84CBA5D520E8C6E3FFEBAC12C1A945DE4369B60C0B0701AEFD7ADDC2C344F`. Gebaut mit `tizen package -t wgt -s FilmArchivTV` aus einer Arbeitskopie `C:\Users\boemb\.filmarchivtv\build\m1-diagnose` (Kopie der geprüften Quelle; `tizen build-web` wird nicht benötigt).
+
+Entpackt und verglichen: 8 Inhaltsdateien, alle **SHA256-identisch** mit `systemtest/m1-diagnose/` (config.xml, index.html, css/app.css, js/app.js, js/player.js, js/protokoll.js, js/testdateien.js, js/usbquelle.js); zusätzlich nur `author-signature.xml` und `signature1.xml`. Keine fehlende oder zusätzliche Inhaltsdatei.
+
+`config.xml` im Paket: Privilegien genau `filesystem.read` und `externalstorage`, kein weiteres.
+
+Grep am entpackten Paket (js/html/css/xml, ohne Signaturdateien) mit denselben Mustern wie oben: **0 Treffer** für deleteFile, deleteDirectory, moveTo, copyTo, rename, createFile, createDirectory, write…(, writeData/String/Bytes/Base64, openStream, tizen.content, filesystem.write, mediastorage, Modi w/a/rw/rwo/wa, unlink, truncate, XMLHttpRequest, fetch, WebSocket, eval, url(. Treffer für `http://` nur die drei Namespace-/Privileg-URIs in config.xml. Dateiöffnungen unverändert nur dreimal mit `"r"` (app.js:141, usbquelle.js:99, usbquelle.js:153).
+
+Zertifikat: Das Distributor-Zertifikat (VD DEVELOPER Public CA Class, gültig bis 13.12.2027) enthält die Geräte-ID des TV (`URN:tizen:deviceid=`, übereinstimmend mit der per sdb gemeldeten DUID); `device-profile.xml` enthält sie ebenfalls. Kennwörter wurden nicht gelesen oder ausgegeben.
+
+Installation auf dem TV (nur dieses Paket, sonst keine Änderung): `tizen install -n FaTvDiag01-signiert.wgt -t GQ65Q95TCTXZG` → „Installed the package: Id(FaTvDiag01.Diagnose)“. Ein einmaliger Start mit `tizen run -p FaTvDiag01.Diagnose` meldete „successfully launched pid = 5991“; die App erscheint in der Geräte-App-Liste als „FilmArchiv TV – Systemtest“.
