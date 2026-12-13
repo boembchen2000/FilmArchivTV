@@ -5,7 +5,10 @@
     var schutz = (typeof module !== "undefined" && module.exports) ? require("./pfadschutz.js") : window.FATV.pfadschutz;
 
     /** speicher(fs) mit fs = tizen.filesystem (Tizen >= 5.0: openFile, createDirectory, moveFile, pathExists). */
-    function speicher(fs) {
+    function speicher(fs, opt) {
+        opt = opt || {};
+        var moveMs = opt.moveMs > 0 ? opt.moveMs : 3000;
+        var move = { defekt: false, fehler: "" };     // moveFile auf dem Gerät unbrauchbar (Fehler oder keine Antwort) -> Ersatzweg
         function ordnerAnlegen(pfad) {
             schutz.pruefeSchreibziel(pfad);
             return new Promise(function (ok, err) {
@@ -30,15 +33,17 @@
             return schreibeBytes(pfad, new TextEncoder().encode(text));
         }
 
-        /** Atomar: erst <pfad>.neu schreiben, dann über das Ziel verschieben. */
+        /** Atomar: erst <pfad>.neu schreiben, dann über das Ziel verschieben (Ersatzweg siehe verschiebe). */
         function schreibeJson(pfad, wert) {
             var neu = schutz.pruefeSchreibziel(pfad + ".neu");
             schutz.pruefeSchreibziel(pfad);
-            return schreibeText(neu, JSON.stringify(wert)).then(function () {
-                return new Promise(function (ok, err) {
-                    fs.moveFile(schutz.pruefeSchreibziel(neu), schutz.pruefeSchreibziel(pfad), true, ok, err);
-                });
-            });
+            return schreibeText(neu, JSON.stringify(wert)).then(function () { return verschiebe(neu, pfad); });
+        }
+
+        function leseBytes(pfad) {
+            schutz.pruefeSchreibziel(pfad);
+            var h = fs.openFile(pfad, "r");
+            try { var b = h.readData(); return b instanceof Uint8Array ? b : new Uint8Array(b); } finally { h.close(); }
         }
 
         function existiert(pfad) {
@@ -54,10 +59,28 @@
             try { return new TextDecoder("utf-8").decode(h.readData()); } finally { h.close(); }
         }
 
-        /** Verschiebt <von> nach <nach> (beide nur in wgt-private; überschreibt atomar). */
+        /**
+         * Verschiebt <von> nach <nach> (beide nur in wgt-private; überschreibt). Bevorzugt moveFile (atomar). Schlägt moveFile fehl oder
+         * antwortet es nicht innerhalb von moveMs, wird der Inhalt gelesen und direkt in das Ziel geschrieben (Ersatzweg); <von> wird danach
+         * bestmöglich gelöscht. Nach dem ersten Fehler wird moveFile nicht mehr versucht.
+         */
         function verschiebe(von, nach) {
             return new Promise(function (ok, err) {
-                try { fs.moveFile(schutz.pruefeSchreibziel(von), schutz.pruefeSchreibziel(nach), true, ok, err); } catch (e) { err(e); }
+                try { schutz.pruefeSchreibziel(von); schutz.pruefeSchreibziel(nach); } catch (e) { return err(e); }
+                function ersatz(grund) {
+                    move.defekt = true; move.fehler = String(grund && grund.message || grund || "unbekannt").slice(0, 80);
+                    Promise.resolve().then(function () { return schreibeBytes(nach, leseBytes(von)); }).then(function () {
+                        try { fs.deleteFile(von, function () { /* Aufräumen ist optional */ }, function () { /* Aufräumen ist optional */ }); } catch (e) { /* dito */ }
+                        ok();
+                    }, err);
+                }
+                if (move.defekt) return ersatz(move.fehler);
+                var fertig = false;
+                var timer = setTimeout(function () { if (!fertig) { fertig = true; ersatz("moveFile ohne Antwort"); } }, moveMs);
+                try {
+                    fs.moveFile(von, nach, true, function () { if (!fertig) { fertig = true; clearTimeout(timer); ok(); } },
+                                function (e) { if (!fertig) { fertig = true; clearTimeout(timer); ersatz(e); } });
+                } catch (e) { if (!fertig) { fertig = true; clearTimeout(timer); ersatz(e); } }
             });
         }
 
@@ -67,7 +90,8 @@
             try { return JSON.parse(t); } catch (e) { return null; }
         }
 
-        return { schreibeBytes: schreibeBytes, schreibeText: schreibeText, schreibeJson: schreibeJson,
+        return { diagnose: function () { return { moveDefekt: move.defekt, moveFehler: move.fehler }; },
+                 schreibeBytes: schreibeBytes, schreibeText: schreibeText, schreibeJson: schreibeJson,
                  leseText: leseText, leseJson: leseJson, existiert: existiert, ordnerAnlegen: ordnerAnlegen, verschiebe: verschiebe };
     }
 

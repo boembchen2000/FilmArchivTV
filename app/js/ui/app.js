@@ -113,7 +113,7 @@
         };
         app.sucheText = "";
         app.einlesestatus = function (text) { var e = document.getElementById("einlesestatus"); if (e) e.textContent = text || ""; };
-        var wartendesModell = null;
+        var wartendesModell = null, zurueckGeplant = false;
         /** Neues Modell (z. B. nach dem Hintergrund-Einlesen). Während Wiedergabe oder offenem Dialog zurückgestellt – der Player darf nie überzeichnet werden. */
         app.neuesModell = function (m) {
             if (player || dialog) { wartendesModell = m; return; }
@@ -145,7 +145,17 @@
             if (art === "up") return false;
             if (["links", "rechts", "oben", "unten", "ok", "zurueck"].indexOf(r) < 0) return false; // Medientasten nur im Player
             if (dialog) { dialogTaste(r); return true; }
-            if (r === "zurueck") { app.zurueck(); return true; }
+            if (r === "zurueck") {
+                // Startseite: der Beenden-Dialog entsteht im nächsten Timer-Durchlauf (die Taste wird sofort quittiert, auch bei beschäftigtem Browser)
+                if (stapel.length === 1 && stapel[0].name === "start") {
+                    if (!zurueckGeplant) {
+                        zurueckGeplant = true;
+                        setTimeout(function () { zurueckGeplant = false; if (!dialog && !player) app.zurueck(); }, 0);
+                    }
+                    return true;
+                }
+                app.zurueck(); return true;
+            }
             if (fz.z !== -1 && ansicht.taste) {
                 var erg = ansicht.taste(r);
                 if (erg === "nav") { fz.z = -1; zeigeFokus(); return true; }

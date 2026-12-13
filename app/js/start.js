@@ -8,6 +8,9 @@
     var uri = function (p) { try { return tizen.filesystem.toURI(p); } catch (e) { return null; } };
     var platten = null; // [{label, id, art}] nach der Erkennung
     var scanLaeuft = true;
+    var letzterStatus = "";
+    var live = null;     // Stand des Index im Speicher (aus dem Einlesen); unabhängig davon, ob das Schreiben nach wgt-private gelang
+    var vorabLeser = F.covervorab.paketleser(tizen.filesystem, window.XMLHttpRequest);
 
     // Medientasten der Fernbedienung (Privileg tv.inputdevice, Anforderung aus M1)
     ["MediaPlayPause", "MediaPlay", "MediaPause", "MediaStop", "MediaRewind", "MediaFastForward"].forEach(function (name) {
@@ -31,7 +34,7 @@
     var ui = null;
     var nd = F.nutzerdaten.nutzerdaten(sp, { fehler: function (t) { if (ui) ui.meldung("Speichern nicht möglich: " + t); } }), daten = nd.laden();
     function modell(verlauf) {
-        var m = F.modell.baue(F.katalog.laden(sp), verlauf, uri);
+        var m = F.modell.baue(live || F.katalog.laden(sp), verlauf, uri);
         // Erkannte, aber noch nicht im Index gespeicherte Platten: Startseite zeigt "wird eingelesen" statt "Keine Platte gefunden"
         m.scanLaeuft = scanLaeuft;
         m.erkannt = { filme: false, serien: false };
@@ -43,32 +46,30 @@
         liste: daten.liste,
         verlaufGeaendert: function (v) { nd.speichereVerlauf(v); },
         listeGeaendert: function (l) { nd.speichereListe(l); },
-        beenden: function () {   // ausstehende Schreibvorgänge abschließen (höchstens 3 s), dann beenden
+        beenden: function () {   // ausstehende Schreibvorgänge (Verlauf, Liste) abschließen – höchstens 3 s –, dann genau einmal beenden
             var weg = function () { try { tizen.application.getCurrentApplication().exit(); } catch (e) { /* nichts */ } };
-            var fertig = false, protokollPromise = null, einmal = function () { if (!fertig) { fertig = true; weg(); } };
-            // Ergebnis EINMAL protokollieren (Konsole + wgt-private/beenden-log.txt) und das Schreiben abwarten (höchstens weitere 0,5 s);
-            // beendet wird nach Abschluss ODER nach höchstens 3 s; die Gesamtwartezeit beträgt höchstens 3,5 s. Beenden und Protokoll sind je nur einmal möglich.
+            var fertig = false, protokollGestartet = false, einmal = function () { if (!fertig) { fertig = true; weg(); } };
+            // Das Protokoll (Konsole + wgt-private/beenden-log.txt) wird nur ANGESTOSSEN, nie abgewartet; es gibt höchstens einen Schreibversuch.
             var protokoll = function (text) {
+                if (protokollGestartet) return;
+                protokollGestartet = true;
                 try { console.log("[FilmArchiv TV] Beenden: " + text); } catch (e) { /* keine Konsole */ }
-                try { return sp.schreibeText("wgt-private/beenden-log.txt", new Date().toISOString() + " " + text + "\n").then(function () { /* geschrieben */ }, function () { /* nur Protokoll */ }); } catch (e) { return Promise.resolve(); }
+                try { sp.schreibeText("wgt-private/beenden-log.txt", new Date().toISOString() + " " + text + "\n").then(function () { /* geschrieben */ }, function () { /* nur Protokoll */ }); } catch (e) { /* nur Protokoll */ }
             };
-            // Das Protokoll wird abgewartet (höchstens weitere 0,5 s), danach wird beendet
-            var mitProtokoll = function (text) {          // schreibt das Protokoll höchstens einmal
-                if (protokollPromise) return protokollPromise;      // weitere Aufrufe warten auf das erste (laufende) Schreiben
-                protokollPromise = Promise.resolve().then(function () { return protokoll(text); });
-                setTimeout(einmal, 500);
-                return protokollPromise;
-            };
-            setTimeout(function () { if (!fertig) mitProtokoll("Zeitüberschreitung nach 3 s – ausstehende Schreibvorgänge evtl. unvollständig").then(einmal); }, 3000);
-            nd.fertig().then(function (r) { if (!fertig) mitProtokoll(r && r.ok ? "alle Daten gesichert" : "beendet MIT Fehlern: " + ((r && r.meldungen) || []).join(" | ")).then(einmal); },
-                             function (e) { if (!fertig) mitProtokoll("Fehler beim Abschluss: " + (e && e.message || e)).then(einmal); });
+            var ende = function (text) { protokoll(text); einmal(); };
+            // Notbremse: hängt nd.fertig(), wird nach 3 s trotzdem beendet
+            setTimeout(function () { if (!fertig) ende("Zeitüberschreitung nach 3 s – ausstehende Schreibvorgänge evtl. unvollständig"); }, 3000);
+            nd.fertig().then(function (r) { ende(r && r.ok ? "alle Daten gesichert" : "beendet MIT Fehlern: " + ((r && r.meldungen) || []).join(" | ")); },
+                             function (e) { ende("Fehler beim Abschluss: " + (e && e.message || e)); });
         },
         playerQuelle: { backend: function () { return F.avplay(window.webapis); }, uri: dateiUri }
     });
-    F.einlesen.einlesen(tq, sp, { fortschritt: ui.einlesestatus, verkleinern: F.bilder.verkleinern, vorab: F.covervorab.laden(F.covervorab.paketleser(tizen.filesystem, window.XMLHttpRequest)), zuordnung: function (z) { platten = z; modellAktualisieren(); }, zwischenspeicher: true,
-        zwischenstand: function () { modellAktualisieren(); } }).then(function () {
+    F.einlesen.einlesen(tq, sp, { fortschritt: function (t) { letzterStatus = t; ui.einlesestatus(t); }, verkleinern: F.bilder.verkleinern, vorab: F.covervorab.laden(vorabLeser), zuordnung: function (z) { platten = z; modellAktualisieren(); }, zwischenspeicher: true,
+        vorabInfo: function () { return "Windows-Cover nicht lesbar" + (vorabLeser.fehler ? " (" + vorabLeser.fehler.slice(0, 90) + ")" : ""); },
+        zwischenstand: function (cache, art) { live = cache; if (art !== "still") modellAktualisieren(); } }).then(function () {
         scanLaeuft = false;
-        ui.einlesestatus("");
+        // Hinweise zu Fehlern bleiben sichtbar (Diagnose auf dem TV), sonst wird die Statuszeile geleert
+        ui.einlesestatus(/Fehler|nicht gespeichert|nicht lesbar|Ersatzweg/.test(letzterStatus) ? letzterStatus : "");
         ui.neuesModell(modell(ui.modell.verlauf));
     }, function (f) { scanLaeuft = false; modellAktualisieren(); ui.einlesestatus("Einlesen fehlgeschlagen: " + (f && f.message || f)); });
     if (daten.meldungen.length) nd.sicherungen().then(function (m) {

@@ -80,5 +80,5 @@ test("Startseite: 'Keine Platte gefunden' nur, wenn wirklich keine Platte erkann
 
 test("Navigation: fokussierter Eintrag hat dunklen Text auf Bernstein, auch als aktuelle Seite", () => {
   const css = fs.readFileSync(path.join(__dirname, "..", "app", "css", "app.css"), "utf8");
-  assert.match(css, /\.nav span\.fn,\.nav span\.on\.fn\{color:#141414;background:#f2b33d/);
+  assert.match(css, /\.nav span\.fn,\.nav span\.on\.fn\{color:#141414;-webkit-text-fill-color:#141414;background:#f2b33d/);
 });

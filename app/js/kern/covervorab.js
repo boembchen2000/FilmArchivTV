@@ -93,10 +93,10 @@
             return { datei: f, name: DATEI.exec(f)[1], breite: groesse[f].breite, hoehe: groesse[f].hoehe };
         }
         function lade(treffer) { return leser.lies(treffer.datei); }
-        return { suche: suche, lade: lade, waehle: waehle, anzahl: anzahl };
+        return { suche: suche, lade: lade, waehle: waehle, anzahl: anzahl, modus: function () { return leser && leser.modus; } };
     }
 
-    var ZEIT_DATEI_MS = 5000, ZEIT_ZUORDNUNG_MS = 10000;
+    var ZEIT_DATEI_MS = 5000, ZEIT_ZUORDNUNG_MS = 10000, MAX_FEHLER = 3;
 
     /** Erfüllt p innerhalb von ms nicht, wird abgelehnt (unabhängiger Timer). */
     function mitZeitlimit(p, ms, text) {
@@ -108,15 +108,21 @@
     }
 
     /**
-     * paketleser(fs, XHR, zeiten) – liest nur unter wgt-package/cover-vorab/ (Pfadschutz), nie schreibend. modus = zuletzt erfolgreicher Weg.
-     * Jeder Lesevorgang hat ein Zeitlimit: zeiten.dateiMs (Standard 5000) je Cover, zeiten.zuordnungMs (Standard 10000) für die Zuordnung.
-     * Bleibt eine Antwort aus, wird abgelehnt; der Aufrufer fällt dann auf das eingebettete covr zurück bzw. arbeitet ohne Vorab-Cover.
+     * paketleser(fs, XHR, zeiten) – liest nur unter wgt-package/cover-vorab/ (Pfadschutz), nie schreibend.
+     * Drei Wege, jeder mit Zeitlimit (zeiten.dateiMs, Standard 5000, je Cover; zeiten.zuordnungMs, Standard 10000, für die Zuordnung):
+     *   "filesystem": tizen.filesystem.openFile("wgt-package/cover-vorab/<rel>", "r")
+     *   "xhr":        GET auf die RELATIVE URL "cover-vorab/<rel>"
+     *   "resolve":    tizen.filesystem.resolve("wgt-package/cover-vorab/<rel>", …, "r") -> toURI() (file:///…/cover-vorab/<rel>) -> GET
+     * Der zuletzt erfolgreiche Weg wird zuerst versucht (modus); ein Weg, der dreimal in Folge ohne je erfolgreich gewesen zu sein scheitert, wird
+     * nicht mehr benutzt. Sind alle Wege gesperrt, lehnt lies() sofort ab (keine Wartezeit je Cover). fehler = Grund (für die Anzeige).
      */
     function paketleser(fs, XHR, zeiten) {
         zeiten = zeiten || {};
         var zeitDatei = zeiten.dateiMs > 0 ? zeiten.dateiMs : ZEIT_DATEI_MS;
         var zeitZuordnung = zeiten.zuordnungMs > 0 ? zeiten.zuordnungMs : ZEIT_ZUORDNUNG_MS;
-        var leser = { modus: null };
+        var leser = { modus: null, fehler: "" };
+        var fehlzaehler = { filesystem: 0, xhr: 0, resolve: 0 }, erfolg = {};
+
         function ueberFs(rel) {
             var h = fs.openFile(schutz.pruefePaketLeseziel("wgt-package/cover-vorab/" + rel), schutz.pruefeLesemodus("r"));
             try {
@@ -126,8 +132,7 @@
                 return b;
             } finally { h.close(); }
         }
-        function ueberXhr(rel, ms) {
-            schutz.pruefePaketLeseziel("wgt-package/cover-vorab/" + rel);
+        function holeUrl(url, ms) {
             return new Promise(function (ok, err) {
                 if (!XHR) return err(new Error("kein XHR"));
                 var fertig = false, x = null, timer = null;
@@ -144,23 +149,60 @@
                 }
                 try {
                     x = new XHR();
-                    x.open("GET", "cover-vorab/" + rel, true);
+                    x.open("GET", url, true);
                     x.responseType = "arraybuffer";
                     try { x.timeout = ms; } catch (e) { /* ohne timeout-Eigenschaft sichert der eigene Timer ab */ }
                     x.onload = function () { (x.status === 200 || x.status === 0) && x.response && x.response.byteLength ? ende(ok, new Uint8Array(x.response)) : ende(err, new Error("XHR " + x.status)); };
                     x.onerror = function () { ende(err, new Error("XHR-Fehler")); };
                     x.ontimeout = function () { abbrich("XHR-Zeitüberschreitung"); };
                     x.onabort = function () { ende(err, new Error("XHR abgebrochen")); };
-                    timer = setTimeout(function () { abbrich("Zeitüberschreitung beim Lesen von " + rel); }, ms);   // unabhängig von den XHR-Ereignissen
+                    timer = setTimeout(function () { abbrich("Zeitüberschreitung beim Lesen von " + url); }, ms);   // unabhängig von den XHR-Ereignissen
                     x.send();
                 } catch (e) { ende(err, e); }
             });
         }
+        function ueberXhr(rel, ms) {
+            schutz.pruefePaketLeseziel("wgt-package/cover-vorab/" + rel);
+            return holeUrl("cover-vorab/" + rel, ms);
+        }
+        function ueberResolve(rel, ms) {
+            var pfad = schutz.pruefePaketLeseziel("wgt-package/cover-vorab/" + rel);
+            return new Promise(function (ok, err) {
+                if (!fs || typeof fs.resolve !== "function") return err(new Error("resolve nicht verfügbar"));
+                fs.resolve(pfad, function (datei) { try { ok(datei.toURI()); } catch (e) { err(e); } }, err, schutz.pruefeLesemodus("r"));
+            }).then(function (uri) {
+                if (typeof uri !== "string" || uri.indexOf("file:///") !== 0 || uri.indexOf("..") >= 0 || uri.indexOf("%") >= 0 ||
+                    uri.slice(-("/cover-vorab/" + rel).length) !== "/cover-vorab/" + rel) throw new Error("unerwartete URI");
+                return holeUrl(uri, ms);
+            });
+        }
+        var WEGE = [
+            ["filesystem", function (rel, ms) { return mitZeitlimit(Promise.resolve().then(function () { return ueberFs(rel); }), ms, "Zeitüberschreitung beim Lesen von " + rel); }],
+            ["xhr", ueberXhr],
+            ["resolve", function (rel, ms) { return mitZeitlimit(ueberResolve(rel, ms), ms * 2, "Zeitüberschreitung bei resolve"); }]
+        ];
         leser.lies = function (rel) {
             var ms = rel === ZUORDNUNG ? zeitZuordnung : zeitDatei;
-            // tizen.filesystem ist hier synchron; das Zeitlimit greift trotzdem, falls ein Aufruf später einmal asynchron wird oder hängt.
-            return mitZeitlimit(Promise.resolve().then(function () { var b = ueberFs(rel); leser.modus = "filesystem"; return b; }), ms, "Zeitüberschreitung beim Lesen von " + rel)
-                .catch(function () { return ueberXhr(rel, ms).then(function (b) { leser.modus = "xhr"; return b; }); });
+            var wege = WEGE.filter(function (w) { return erfolg[w[0]] || fehlzaehler[w[0]] < MAX_FEHLER; })
+                .sort(function (a, b) { function wert(w) { return (erfolg[w[0]] ? 2 : 0) + (w[0] === leser.modus ? 1 : 0); } return wert(b) - wert(a); });
+            if (!wege.length) return Promise.reject(new Error("Lesen aus dem Paket nicht möglich (" + leser.fehler + ")"));
+            var meldungen = [];
+            function versuche(i) {
+                if (i >= wege.length) {
+                    leser.fehler = meldungen.join("; ").slice(0, 160);
+                    return Promise.reject(new Error(meldungen.join("; ")));
+                }
+                var w = wege[i];
+                return Promise.resolve().then(function () { return w[1](rel, ms); }).then(function (b) {
+                    erfolg[w[0]] = true; fehlzaehler[w[0]] = 0; leser.modus = w[0]; leser.fehler = "";
+                    return b;
+                }, function (e) {
+                    fehlzaehler[w[0]]++;
+                    meldungen.push(w[0] + ": " + String(e && e.message || e));
+                    return versuche(i + 1);
+                });
+            }
+            return versuche(0);
         };
         return leser;
     }
@@ -170,7 +212,7 @@
         return leser.lies(ZUORDNUNG).then(function (b) {
             var j = JSON.parse(new TextDecoder("utf-8").decode(b));
             return j && j.version === 2 && j.cover ? index(j, leser) : null;
-        }).catch(function () { return null; });
+        }).catch(function (e) { if (!leser.fehler) leser.fehler = "Zuordnung: " + String(e && e.message || e).slice(0, 80); return null; });
     }
 
     var api = { schluessel: schluessel, bildGroesse: bildGroesse, pruefeJpeg: pruefeJpeg, waehle: waehle, index: index, paketleser: paketleser, laden: laden };

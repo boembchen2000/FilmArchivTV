@@ -39,6 +39,6 @@ test("P4-2: lokaleUri lässt nur Cover unter wgt-private/cover zu", () => {
 
 test("P4-3: start.js schreibt das Abschlussprotokoll höchstens einmal und der Kommentar ist aktuell", () => {
   const s = lies("app/js/start.js");
-  assert.match(s, /if \(protokollPromise\) return protokollPromise;/);
-  assert.doesNotMatch(s, /ohne darauf zu warten/);
+  assert.match(s, /if \(protokollGestartet\) return;/);
+  assert.doesNotMatch(s, /protokollPromise/);
 });

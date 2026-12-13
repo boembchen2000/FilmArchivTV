@@ -21,7 +21,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#0b0b0e;color:#f
 /* Buttons */
 .btns{display:flex}
 .btn{height:72px;padding:0 34px;white-space:nowrap;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;border:3px solid transparent}
-.btn.f{background:#fff;color:#0b0b0e;box-shadow:0 0 0 4px #0b0b0e,0 0 0 8px rgba(255,255,255,.55),0 12px 40px rgba(0,0,0,.6);transform:scale(1.04)}
+.btn.f{background:#fff;color:#0b0b0e;-webkit-text-fill-color:#0b0b0e;box-shadow:0 0 0 4px #0b0b0e,0 0 0 8px rgba(255,255,255,.55),0 12px 40px rgba(0,0,0,.6);transform:scale(1.04)}
 .ico{font-size:26px;line-height:1}
 .hint{font-size:24px;color:#c4c4cc;display:flex;align-items:center}
 .key{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:36px;padding:0 10px;border:2px solid #8d8d97;border-radius:8px;font-size:20px;font-weight:700;color:#fff}
@@ -61,7 +61,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#0b0b0e;color:#f
 .nav span{padding:8px 20px;border-radius:10px}
 .nav span + span{margin-left:8px}
 /* Fokus in der Navigation: Bernstein mit dunklem Text (auch wenn der Eintrag zugleich die aktuelle Seite .on ist) */
-.nav span.fn,.nav span.on.fn{color:#141414;background:#f2b33d;padding:8px 20px}
+.nav span.fn,.nav span.on.fn{color:#141414;-webkit-text-fill-color:#141414;background:#f2b33d;padding:8px 20px}
 .nav .on.fn:after{display:none}
 .platte-aus .dot{background:#6b6b75}
 .hero-bild{position:absolute;right:0;top:0;width:1500px;height:844px;object-fit:cover}

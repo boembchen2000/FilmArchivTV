@@ -45,32 +45,30 @@ function startUmgebung(schreibDauer) {
   return { ctx, lauf, geschrieben, beendet: () => beendetUm };
 }
 
-test("P5-1: ein zweiter Abschlusszweig wartet auf das erste Protokoll-Schreiben; Gesamtwartezeit höchstens 3,5 s", async () => {
+test("P5-1: exit() kommt direkt nach nd.fertig() – auch wenn das Protokoll-Schreiben noch 200 ms dauert; Protokoll nur einmal angestoßen", async () => {
   const u = startUmgebung(200);           // Protokoll-Schreiben dauert 200 ms
   u.ctx.__ui.beenden();
-  await u.lauf(2990);
-  u.ctx.__fertig();                      // Abschlusszweig A: Protokoll beginnt bei ~2990 ms
-  await u.lauf(3000);                    // Abschlusszweig B: 3-s-Frist
-  await u.lauf(3100);
-  assert.strictEqual(u.beendet(), null, "vor Abschluss des Protokoll-Schreibens wird nicht beendet");
-  await u.lauf(3250);
-  assert.ok(u.beendet() !== null && u.beendet() <= 3500, "nach dem Schreiben wird beendet: " + u.beendet());
+  await u.lauf(100);
+  assert.strictEqual(u.beendet(), null, "vor nd.fertig() nicht beenden");
+  u.ctx.__fertig();
+  await u.lauf(100);
+  assert.ok(u.beendet() !== null && u.beendet() <= 100, "sofort nach nd.fertig(): " + u.beendet());
+  await u.lauf(5000);
   assert.strictEqual(u.geschrieben.length, 1, "Protokoll nur einmal geschrieben");
 });
 
-test("P5-1c: hängt das Protokoll-Schreiben, beendet die 0,5-s-Frist spätestens nach 3,5 s", async () => {
+test("P5-1c: hängen nd.fertig() und das Protokoll, beendet die 3-s-Notbremse genau einmal", async () => {
   const u = startUmgebung(60000);
   u.ctx.__ui.beenden();
-  await u.lauf(3000);
-  await u.lauf(3400);
+  await u.lauf(2900);
   assert.strictEqual(u.beendet(), null);
-  await u.lauf(3500);
-  assert.strictEqual(u.beendet(), 3500);
+  await u.lauf(3000);
+  assert.strictEqual(u.beendet(), 3000);
 });
 
-test("P5-1b: das erste Protokoll-Promise wird gespeichert und bei weiteren Aufrufen zurückgegeben", () => {
+test("P5-1b: start.js wartet nicht auf das Protokoll (nur anstoßen) und kennt die 3-s-Frist", () => {
   const s = lies("app/js/start.js");
-  assert.match(s, /if \(protokollPromise\) return protokollPromise;/);
-  assert.match(s, /höchstens 3,5 s/);
-  assert.doesNotMatch(s, /protokolliert/);
+  assert.match(s, /protokollGestartet/);
+  assert.doesNotMatch(s, /protokollPromise/);
+  assert.match(s, /\}, 3000\);/);
 });

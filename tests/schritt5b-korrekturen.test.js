@@ -184,12 +184,18 @@ test("P2-6: eine gültige .neu wird erst in die Hauptdatei überführt und nie d
   const g = mockfs([]); g.legeDatei(DATEIEN.liste + ".neu", stand([{ schluessel: "F|x.mp4", art: "film", titel: "X", zeit: 1 }], 5));
   const nd2 = nutzerdaten(speicher(g.fs)); assert.strictEqual(nd2.laden().liste.length, 1); await nd2.fertig();
   assert.ok(g.dateien.has(DATEIEN.liste) && !g.dateien.has(DATEIEN.liste + ".neu"));
-  // scheitert die Überführung: keine Schreibzugriffe, Hinweis, Daten bleiben
+  // scheitert moveFile: Überführung über den Ersatzweg (lesen, direkt ins Ziel schreiben) – Daten gehen nicht verloren
   const h = mockfs([]); h.legeDatei(DATEIEN.verlauf + ".neu", stand([V("a.mp4", 7, 1)], 5));
   h.fs.moveFile = (a, b, o, ok, err) => err(new Error("kein Platz"));
-  const nd3 = nutzerdaten(speicher(h.fs)); nd3.laden(); nd3.speichereVerlauf([]); const r3 = await nd3.fertig();
-  assert.strictEqual(r3.ok, false); assert.strictEqual(h.log.filter((l) => l.op === "writeData").length, 0);
-  assert.ok(h.dateien.has(DATEIEN.verlauf + ".neu"));
+  const nd3 = nutzerdaten(speicher(h.fs)); assert.strictEqual(nd3.laden().verlauf[0].position, 7); nd3.speichereVerlauf([V("a.mp4", 8, 2)]); const r3 = await nd3.fertig();
+  assert.strictEqual(r3.ok, true);
+  assert.strictEqual(nutzerdaten(speicher(h.fs)).laden().verlauf[0].position, 8);
+  // scheitert auch das direkte Schreiben ins Ziel: Fehler gemeldet, die .neu bleibt erhalten
+  const h2 = mockfs([]); h2.legeDatei(DATEIEN.verlauf + ".neu", stand([V("a.mp4", 7, 1)], 5));
+  h2.fs.moveFile = (a, b, o, ok, err) => err(new Error("kein Platz"));
+  const echt = h2.fs.openFile; h2.fs.openFile = (p, m) => { if (m === "w" && p === DATEIEN.verlauf) throw new Error("kein Zugriff"); return echt.call(h2.fs, p, m); };
+  const nd4 = nutzerdaten(speicher(h2.fs)); nd4.laden(); nd4.speichereVerlauf([]); const r4 = await nd4.fertig();
+  assert.strictEqual(r4.ok, false); assert.ok(h2.dateien.has(DATEIEN.verlauf + ".neu"));
 });
 
 test("P2-6b: beschädigte Hauptdatei + gültige .neu: erst Sicherung, dann Überführung", async () => {

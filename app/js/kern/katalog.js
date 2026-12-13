@@ -74,21 +74,33 @@
         return wieder;
     }
 
+    /** Eintrag einer Platte im Index (auch für den Stand im Speicher verwendet). */
+    function baueEintrag(platte, dateien) {
+        return { id: platte.id, art: platte.art, ordner: platte.ordner, gescannt: Date.now(),
+                 erkennungsVersion: serienerkennung.VERSION, dateien: dateien };
+    }
+
+    function gueltig(c) { return !!(c && c.version === VERSION && c.platten && typeof c.platten === "object"); }
+
     function speichern(sp, platte, dateien) {
-        var cache = sp.leseJson(CACHE_PFAD) || { version: VERSION, platten: {} };
-        if (cache.version !== VERSION) cache = { version: VERSION, platten: {} };
-        cache.platten[platte.id] = { id: platte.id, art: platte.art, ordner: platte.ordner, gescannt: Date.now(),
-                                     erkennungsVersion: serienerkennung.VERSION, dateien: dateien };
+        var cache = ladeStand(sp) || { version: VERSION, platten: {} };
+        cache.platten[platte.id] = baueEintrag(platte, dateien);
         return sp.schreibeJson(CACHE_PFAD, cache).then(function () { return cache; });
     }
 
-    function laden(sp) {
-        var cache = sp.leseJson(CACHE_PFAD);
-        return cache && cache.version === VERSION ? cache : null;
+    /** Liest den Index; ist die Hauptdatei unbrauchbar (z. B. Beenden mitten im Schreiben), gilt die vollständig geschriebene .neu-Datei. */
+    function ladeStand(sp) {
+        var c = null, n = null;
+        try { c = sp.leseJson(CACHE_PFAD); } catch (e) { c = null; }
+        if (gueltig(c)) return c;
+        try { n = sp.leseJson(CACHE_PFAD + ".neu"); } catch (e) { n = null; }
+        return gueltig(n) ? n : null;
     }
 
+    function laden(sp) { return ladeStand(sp); }
+
     var api = { baueFilme: baueFilme, baueSerien: baueSerien, zuletztHinzugefuegt: zuletztHinzugefuegt, filmTitel: filmTitel,
-                wiederverwenden: wiederverwenden, speichern: speichern, laden: laden, CACHE_PFAD: CACHE_PFAD };
+                wiederverwenden: wiederverwenden, baueEintrag: baueEintrag, speichern: speichern, laden: laden, CACHE_PFAD: CACHE_PFAD };
     if (typeof window !== "undefined") { window.FATV = window.FATV || {}; window.FATV.katalog = api; }
     if (knoten) module.exports = api;
 }());
