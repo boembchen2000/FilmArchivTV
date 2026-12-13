@@ -32,6 +32,29 @@ powershell -NoProfile -ExecutionPolicy Bypass -File coord\tools\an-grok-senden.p
 
 `codex queue --thread <id> --message <text> --resume` (Codex CLI 0.177.4) kann eine Nachricht in einen bestehenden Codex-Desktop-Chat einreihen. Es ist **nicht** der Standardweg, weil die Zustellung nicht verlässlich bestätigt wird (siehe PROTOKOLL.md, Einrichtung).
 
+## Launcher-Aufruf (für die Webhook-Routine von Pinnacle Automation)
+
+Jede Antwort an Codex läuft über denselben Launcher, als Benutzer `boemb` im Projektordner:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\boemb\Projekte\FilmArchivTV\coord\tools\an-codex-senden.ps1 -AuftragId <Id> -Runde <n> -Nachricht "<exakter Text>" -Resume
+```
+
+- `-Resume` nimmt die Session aus `coord\auftraege\<Id>.json` (`codex_session_id`). Ohne `-Resume`/`-SessionId` startet eine neue Session.
+- Optional `-Prompt "<Text>"` oder `-PromptDatei <Pfad>` für einen vollständigen eigenen Prompt; sonst baut der Launcher einen Standard-Prompt (AGENTS.md lesen, Antwort mit `-Ausgang`, Runde n+1).
+- Nach dem Codex-Lauf sendet der Launcher **automatisch** alle Dateien `coord\ausgang\<Id>-r*.json` signiert an den Webhook (dadurch wird Pinnacle Automation wieder geweckt) und gibt `Ausgang <Datei>: Exit <code>, HTTP <status>` aus.
+- Ausgabe außerdem: `Session-ID`, `Codex-Exit`, letzte Codex-Ausgabe. Exitcodes siehe Skriptkopf (0 ok, 2 Parameter/Rundenlimit/Auftrag abgeschlossen, 4 Codex-Fehler, 6 Zeitlimit, 7 Sperre).
+- Der Launcher lehnt Runde > 5 und Aufträge mit Status `abgeschlossen`/`abgebrochen` ab.
+
+### Prüfung der Ausgang-Dateien (Sicherheit)
+
+Ausgang-Dateien werden nur als Daten gelesen (`ConvertFrom-Json`), nie ausgeführt (kein `Invoke-Expression`, kein Dot-Sourcing, keine Befehlsfelder). Geprüft wird:
+- Datei liegt in `coord\ausgang\`, höchstens 32 KB, ein JSON-Objekt
+- nur die Felder `absender, auftrag_id, runde, typ, nachricht, codex_session_id, erstellt, grund`, nur einfache Werte
+- `absender = codex`, `runde` Zahl 1–5, `typ` ∈ antwort/rueckfrage/ergebnis/abschluss/fehler, `nachricht` 1–8000 Zeichen
+- `auftrag_id` gültig und `coord\auftraege\<Id>.json` existiert; `codex_session_id` (falls vorhanden) eine UUID
+Ungültige Dateien werden nicht gesendet (Exit 2) und bleiben zur Prüfung liegen.
+
 ## Nachrichtenformat (Webhook-Body, JSON, UTF-8)
 
 | Feld | Inhalt |

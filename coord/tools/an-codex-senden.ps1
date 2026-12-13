@@ -109,7 +109,9 @@ try {
         $Prompt = "Nachricht von Pinnacle Automation (Grok Bot) fuer FilmArchivTV.$NL" +
                   "Auftrag: $AuftragId | Runde: $Runde von max. $max$NL" +
                   "Lies zuerst AGENTS.md (Abschnitt 'Kommunikation mit Pinnacle Automation') und coord\auftraege\$AuftragId.json.$NL" +
-                  "Antworte ausschliesslich ueber coord\tools\an-grok-senden.ps1 (Runde $($Runde + 1)).$NL$NL" +
+                  "Antworte ausschliesslich ueber coord\tools\an-grok-senden.ps1 mit -Ausgang (Runde $($Runde + 1)), z. B.:$NL" +
+                  "powershell -NoProfile -ExecutionPolicy Bypass -File coord\tools\an-grok-senden.ps1 -AuftragId $AuftragId -Runde $($Runde + 1) -Typ <antwort|rueckfrage|ergebnis|abschluss|fehler> -Nachricht ""<Text>"" -Ausgang$NL" +
+                  "Der Launcher signiert und sendet die Nachricht nach deinem Lauf. Rufe das Skript pro Lauf nur einmal auf.$NL$NL" +
                   "Nachricht:$NL$Nachricht"
     }
     $stempel = (Get-Date).ToString('yyyyMMdd-HHmmss')

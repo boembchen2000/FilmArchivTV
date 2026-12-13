@@ -1,0 +1,7 @@
+{
+    "status":  "Rueckfrage an Benutzer",
+    "hinweis":  "Kein Auftrag mit Grenzen definiert; Codex verlangt Bestaetigung mit Kennwort im Protokoll - nicht beantwortet.",
+    "runde":  1,
+    "auftrag_id":  "Q-001",
+    "codex_session_id":  "01a27016-80b1-71e2-a73f-27ee601ac536"
+}

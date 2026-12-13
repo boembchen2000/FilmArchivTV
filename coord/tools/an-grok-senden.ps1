@@ -87,8 +87,20 @@ if ($AusgangDatei) {
     if (-not (Test-Path $AusgangDatei)) { Exit-Mit 2 "Ausgang-Datei fehlt: $AusgangDatei" }
     $voll = (Resolve-Path $AusgangDatei).Path
     if (-not $voll.StartsWith($AusgangDir + '\', [StringComparison]::OrdinalIgnoreCase)) { Exit-Mit 2 'Ausgang-Datei liegt nicht in coord\ausgang\.' }
+    # Sicherheit: Die Datei wird ausschliesslich als Daten gelesen (ConvertFrom-Json) und strikt geprueft.
+    # Es wird nie etwas daraus ausgefuehrt (kein Invoke-Expression, kein Dot-Sourcing, keine Befehlsfelder).
+    if ((Get-Item $voll).Length -gt 32768) { Exit-Mit 2 'Ausgang-Datei ist groesser als 32 KB.' }
     try { $a = Get-Content $voll -Raw -Encoding UTF8 | ConvertFrom-Json } catch { Exit-Mit 2 'Ausgang-Datei ist kein gueltiges JSON.' }
+    if ($a -isnot [System.Management.Automation.PSCustomObject]) { Exit-Mit 2 'Ausgang-Datei: JSON-Objekt erwartet.' }
+    $erlaubteFelder = @('absender', 'auftrag_id', 'runde', 'typ', 'nachricht', 'codex_session_id', 'erstellt', 'grund')
+    foreach ($feld in $a.PSObject.Properties) {
+        if ($erlaubteFelder -notcontains $feld.Name) { Exit-Mit 2 "Ausgang-Datei: unbekanntes Feld '$($feld.Name)'." }
+        if ($null -ne $feld.Value -and $feld.Value -isnot [string] -and $feld.Value -isnot [int] -and $feld.Value -isnot [long]) { Exit-Mit 2 "Ausgang-Datei: Feld '$($feld.Name)' hat keinen einfachen Wert." }
+    }
+    foreach ($pf in @('absender', 'auftrag_id', 'runde', 'typ', 'nachricht')) { if (-not $a.PSObject.Properties[$pf]) { Exit-Mit 2 "Ausgang-Datei: Pflichtfeld '$pf' fehlt." } }
     if ($a.absender -ne 'codex') { Exit-Mit 2 'Ausgang-Datei: absender muss codex sein.' }
+    if ($a.runde -isnot [int] -and $a.runde -isnot [long]) { Exit-Mit 2 'Ausgang-Datei: runde muss eine Zahl sein.' }
+    if ($a.codex_session_id -and [string]$a.codex_session_id -notmatch '^[0-9a-fA-F-]{36}$') { Exit-Mit 2 'Ausgang-Datei: codex_session_id ist keine UUID.' }
     $AuftragId = [string]$a.auftrag_id; $Runde = [int]$a.runde; $Typ = [string]$a.typ; $Nachricht = [string]$a.nachricht
     if ($a.codex_session_id) { $CodexSessionId = [string]$a.codex_session_id }
     $KanalText = "Webhook aus Ausgang $(Split-Path $voll -Leaf) (Versand durch Launcher als boemb)"
@@ -103,6 +115,7 @@ if ($Runde -lt 1 -or $Runde -gt $MaxRunden) { Exit-Mit 2 "Runde $Runde liegt aus
 $erlaubt = @('antwort', 'rueckfrage', 'ergebnis', 'abschluss', 'fehler')
 if ($erlaubt -notcontains $Typ) { Exit-Mit 2 "Ungueltiger Typ '$Typ'. Erlaubt: $($erlaubt -join ', ')." }
 if ([string]::IsNullOrWhiteSpace($Nachricht)) { Exit-Mit 2 'Nachricht ist leer.' }
+if (-not (Test-Path (Join-Path $CoordDir ('auftraege\' + $AuftragId + '.json')))) { Exit-Mit 2 "Auftrag $AuftragId existiert nicht in coord\auftraege\." }
 if ($Nachricht.Length -gt 8000) { Exit-Mit 2 'Nachricht ist laenger als 8000 Zeichen.' }
 
 # Session-ID: Parameter > Umgebungsvariable CODEX_THREAD_ID > Auftragsdatei
