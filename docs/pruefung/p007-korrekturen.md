@@ -27,3 +27,12 @@ Auftrag des Nutzers (freigegeben): Cover-Cache, Beenden-Dialog/Fokusfarbe, Titel
 
 ## Installation
 `tizen install -n FaTvMain01-signiert.wgt -t GQ65Q95TCTXZG` – erfolgreich; Start per `was_execute`. FaTvDiag01 nicht angefasst (fehlt in `vd_applist` seit der Installation von 3b3404d; Ursache unklar).
+
+## Nachtrag P-008 (Commit 3cf5661, 13.12.2026 22:35 MEZ)
+TV-Test von 2ac8750: Lesepfad filesystem ok, moveFile versagt (Ersatzweg greift), Kacheln trotzdem leer, Fokusknopf weiss auf weiss.
+- Kacheln leer: modell.lokaleUri (app/js/ui/modell.js, Whitelist) liess nur URIs mit dem Teilstueck "wgt-private/cover/" durch; tizen.filesystem.toURI("wgt-private/...") liefert auf dem Geraet die echte Geraetedatei (ohne "wgt-private") -> bild = null -> Platzhalter. (Hypothese, hohe Sicherheit; die Eingabe ist im Code eindeutig, der konkrete URI-Text wird jetzt unten rechts angezeigt.)
+- Loesung: Windows-Cover werden gar nicht mehr kopiert; Index-Feld vorab = "<art>/<id>.jpg", Anzeige per relativer Paket-URL cover-vorab/... ; covr-Cover ueber die Geraete-URI des Ordners (coverBasis, validiert); faellt <img> aus, liest start.js bildErsatz die Bytes (Modus r) und liefert eine Blob-URL.
+- Anzeige wird alle 3 s bzw. bei Aenderung der Titelbild-Zahl aufgefrischt; app.neuesModell(m, true) behaelt Ansicht und Fokus.
+- Fokusfarben: im CSS keine unbekannte Syntax gefunden (keine Variablen, keine :is/:where/:has, keine Listen in :not, keine Transition auf Farben); zusaetzlich Inline-Stil mit !important beim Fokussieren und Diagnosezeile unten rechts (berechnete Farben). Ursache auf dem Geraet nicht bewiesen.
+- Ersatzweg: .neu wird vollstaendig geschrieben, Ziel direkt geschrieben und zurueckgelesen (Groesse), Fehler -> .neu bleibt, katalog.laden/nutzerdaten lesen die .neu.
+- Tests: 120 gruen (neu: css-chromium69.test.js, Erweiterungen in p007-korrekturen.test.js).
