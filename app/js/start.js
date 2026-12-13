@@ -7,6 +7,7 @@
     var sp = F.speicher(tizen.filesystem), tq = F.tizenquelle(tizen.filesystem);
     var uri = function (p) { try { return tizen.filesystem.toURI(p); } catch (e) { return null; } };
     var platten = null; // [{label, id, art}] nach der Erkennung
+    var scanLaeuft = true;
 
     // Medientasten der Fernbedienung (Privileg tv.inputdevice, Anforderung aus M1)
     ["MediaPlayPause", "MediaPlay", "MediaPause", "MediaStop", "MediaRewind", "MediaFastForward"].forEach(function (name) {
@@ -29,7 +30,15 @@
     // Verlauf/Positionen und Meine Liste: nur wgt-private, atomar, robust gegen kaputte Dateien (kern/nutzerdaten.js)
     var ui = null;
     var nd = F.nutzerdaten.nutzerdaten(sp, { fehler: function (t) { if (ui) ui.meldung("Speichern nicht möglich: " + t); } }), daten = nd.laden();
-    function modell(verlauf) { return F.modell.baue(F.katalog.laden(sp), verlauf, uri); }
+    function modell(verlauf) {
+        var m = F.modell.baue(F.katalog.laden(sp), verlauf, uri);
+        // Erkannte, aber noch nicht im Index gespeicherte Platten: Startseite zeigt "wird eingelesen" statt "Keine Platte gefunden"
+        m.scanLaeuft = scanLaeuft;
+        m.erkannt = { filme: false, serien: false };
+        (platten || []).forEach(function (p) { if (p.art === "filme") m.erkannt.filme = true; if (p.art === "serien") m.erkannt.serien = true; });
+        return m;
+    }
+    function modellAktualisieren() { if (ui) ui.neuesModell(modell(ui.modell.verlauf)); }
     ui = F.oberflaeche(wurzel, modell(daten.verlauf), {
         liste: daten.liste,
         verlaufGeaendert: function (v) { nd.speichereVerlauf(v); },
@@ -56,10 +65,12 @@
         },
         playerQuelle: { backend: function () { return F.avplay(window.webapis); }, uri: dateiUri }
     });
-    F.einlesen.einlesen(tq, sp, { fortschritt: ui.einlesestatus, verkleinern: F.bilder.verkleinern, zuordnung: function (z) { platten = z; } }).then(function () {
+    F.einlesen.einlesen(tq, sp, { fortschritt: ui.einlesestatus, verkleinern: F.bilder.verkleinern, zuordnung: function (z) { platten = z; modellAktualisieren(); }, zwischenspeicher: true,
+        zwischenstand: function () { modellAktualisieren(); } }).then(function () {
+        scanLaeuft = false;
         ui.einlesestatus("");
         ui.neuesModell(modell(ui.modell.verlauf));
-    }, function (f) { ui.einlesestatus("Einlesen fehlgeschlagen: " + (f && f.message || f)); });
+    }, function (f) { scanLaeuft = false; modellAktualisieren(); ui.einlesestatus("Einlesen fehlgeschlagen: " + (f && f.message || f)); });
     if (daten.meldungen.length) nd.sicherungen().then(function (m) {
         ui.meldung(m.length ? m.join(" · ") : "Gespeicherte Daten waren teilweise unbrauchbar – brauchbare Einträge wurden übernommen.");
     });

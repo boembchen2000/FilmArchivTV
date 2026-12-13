@@ -60,7 +60,8 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#0b0b0e;color:#f
 .ansicht{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden}
 .nav span{padding:8px 20px;border-radius:10px}
 .nav span + span{margin-left:8px}
-.nav span.fn{color:#0b0b0e;background:#fff;padding:8px 20px}
+/* Fokus in der Navigation: Bernstein mit dunklem Text (auch wenn der Eintrag zugleich die aktuelle Seite .on ist) */
+.nav span.fn,.nav span.on.fn{color:#141414;background:#f2b33d;padding:8px 20px}
 .nav .on.fn:after{display:none}
 .platte-aus .dot{background:#6b6b75}
 .hero-bild{position:absolute;right:0;top:0;width:1500px;height:844px;object-fit:cover}

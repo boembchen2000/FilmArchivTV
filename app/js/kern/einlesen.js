@@ -9,7 +9,9 @@
 
     /**
      * einlesen(tq, sp, optionen) – tq: tizenquelle (oder Test-Ersatz), sp: speicher.
-     * optionen: { cover: true, abbruch(), fortschritt(text), verkleinern, zuordnung([{label,id,art}]) – sofort nach der Erkennung }
+     * optionen: { cover: true, abbruch(), fortschritt(text), verkleinern, zuordnung([{label,id,art}]) – sofort nach der Erkennung,
+     *             zwischenspeicher: true = Index je Platte schon VOR dem (langsamen) Cover-Schritt speichern und zwischenstand(cache) melden,
+     *             zwischenstand(cache) – nach jedem Zwischen- und Endstand des Index }
      * Ergebnis: { platten: [{label,id,art,anzahl,neu}], cache }
      */
     function einlesen(tq, sp, optionen) {
@@ -35,6 +37,13 @@
                         F.katalog.wiederverwenden(scan.dateien, vorher);
                         var offen = scan.dateien.filter(function (d) { return d.video === undefined; });
                         var c = Promise.resolve();
+                        // Zwischenstand: Titel schon vor den Covern sichtbar machen (Erst-Scan bei leerem wgt-private dauert wegen der Cover lange)
+                        var vorherSpeichern = Promise.resolve();
+                        if (optionen.zwischenspeicher && !scan.abgebrochen) {
+                            vorherSpeichern = F.katalog.speichern(sp, { id: z.id, art: z.art, ordner: gefunden.filter(function (g) { return g.label === z.label; })[0].klasse.ordner }, scan.dateien)
+                                .then(function (cache) { if (optionen.zwischenstand) optionen.zwischenstand(cache); }, function () { /* Zwischenstand optional; der Endstand wird ohnehin gespeichert */ });
+                        }
+                        c = c.then(function () { return vorherSpeichern; });
                         if (optionen.cover !== false) offen.forEach(function (d, n) {
                             c = c.then(function () {
                                 if (optionen.abbruch && optionen.abbruch()) return;
@@ -47,6 +56,7 @@
                             if (scan.abgebrochen) return; // Teilscan nie als gültigen Stand speichern
                             return F.katalog.speichern(sp, { id: z.id, art: z.art, ordner: gefunden.filter(function (g) { return g.label === z.label; })[0].klasse.ordner }, scan.dateien);
                         }).then(function () {
+                            if (optionen.zwischenstand && !scan.abgebrochen) { try { optionen.zwischenstand(F.katalog.laden(sp)); } catch (e) { /* Anzeige darf das Einlesen nicht stören */ } }
                             ergebnis.push({ label: z.label, id: z.id, art: z.art, anzahl: scan.dateien.length, neu: z.neu,
                                             fehler: scan.fehler, abgebrochen: scan.abgebrochen });
                         });

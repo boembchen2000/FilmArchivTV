@@ -51,6 +51,14 @@
         for (var i = 0; i < m.verlauf.length && !e; i++) { if ((!m.verlauf[i].dauer || m.verlauf[i].position / m.verlauf[i].dauer <= 0.95)) { e = F.modell.findeEintrag(m, m.verlauf[i].schluessel); if (e) v = m.verlauf[i]; } }
         var ansicht = { modus: "zeilen", nav: 0 };
         if (!m.platten.filme && !m.platten.serien) {
+            var erkannt = m.erkannt || {};
+            if (m.scanLaeuft || erkannt.filme || erkannt.serien) {
+                ansicht.html = leer(m.scanLaeuft ? "Platten werden eingelesen …" : "Platten erkannt, aber keine Titel gefunden",
+                    m.scanLaeuft ? "Die Platten wurden erkannt. Die Titel erscheinen, sobald das Einlesen so weit ist; die Titelbilder werden danach ergänzt."
+                                 : "Die Platten sind angeschlossen, es wurden aber keine abspielbaren Titel gefunden.");
+                ansicht.laengen = function () { return []; };
+                return ansicht;
+            }
             ansicht.html = leer("Keine Platte gefunden", "Bitte die Filmplatte und/oder die Serienplatte an der One Connect Box anschließen. FilmArchiv TV liest die Platten nur – es wird nichts darauf verändert.");
             ansicht.laengen = function () { return []; };
             return ansicht;
