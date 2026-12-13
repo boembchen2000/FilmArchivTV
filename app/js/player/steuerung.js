@@ -21,6 +21,7 @@
         var warSpielend = false, festlegen = null, suchlauf = null, letzteTaste = 0, sucht = false, laedtFrist = null, aus = false, gespielt = false;
         var gen = 0;                              // Generationszähler: Rückrufe älterer Läufe/Zustände werden ignoriert
         var sprungFrist = null;
+        var letzteZeit = null, fortschritt = 0;   // echter Wiedergabefortschritt (nur natürliche Zeitschritte, keine Sprungweiten)
         var rueckfall = false, rueckPos = 0;      // Fortsetzungssprung misslungen: Wiedergabe läuft von vorn, die alte Stelle bleibt gespeichert, bis echter Fortschritt bestätigt ist
 
         function melde() { if (o.melden) o.melden(Object.assign({}, s)); }
@@ -53,8 +54,10 @@
         }
 
         function starten(uri, position, rechteck, pruefung) {
+            aufraeumen();                          // entwertet ALLE Rückrufe/Timer eines früheren Laufs – vor jedem frühen Return
+            sucht = false; warSpielend = false; rueckfall = false; letzteZeit = null; fortschritt = 0; gespielt = false;
+            var meine = gen;
             if (pruefung && !pruefung.abspielbar) { setze({ zustand: "fehler", fehler: pruefung.fehlertext }); return; }
-            var meine = ++gen; rueckfall = false;
             setze({ zustand: "laedt", position: position || 0, hinweis: pruefung && pruefung.hinweis || null });
             laedtFrist = uhr.setTimeout(function () { if (meine !== gen) return; fehler(pruefung ? pruefung.fehlertext : "Zeitüberschreitung beim Öffnen."); }, 20000);
             try {
@@ -65,12 +68,16 @@
                         var los = function (erfolg) {
                             if (meine !== gen || aus || s.zustand !== "laedt") return;
                             uhr.clearTimeout(laedtFrist);
-                            if (erfolg === false) { rueckfall = true; rueckPos = position; s.position = 0; s.hinweis = "Die gespeicherte Stelle konnte nicht angesprungen werden – Wiedergabe beginnt von vorn."; }
+                            if (erfolg === false) { rueckfall = true; rueckPos = position; letzteZeit = null; fortschritt = 0; s.position = 0; s.hinweis = "Die gespeicherte Stelle konnte nicht angesprungen werden – Wiedergabe beginnt von vorn."; }
                             try { backend.spiele(); setze({ zustand: "spielt" }); } catch (e) { fehler(pruefung ? pruefung.fehlertext : String(e)); }
                         };
                         if (position > 1 && (!s.dauer || position < s.dauer - 2)) springe(position, los); else { s.position = 0; los(true); }
                     },
-                    zeit: function (sek) { if (meine === gen && !aus && !sucht && s.zustand !== "fehler" && sek >= 0) { s.position = sek; if (rueckfall && sek >= 10) rueckfall = false; melde(); } },
+                    zeit: function (sek) { if (meine === gen && !aus && !sucht && s.zustand !== "fehler" && sek >= 0) { s.position = sek;
+                        if (s.zustand === "spielt" && letzteZeit !== null) { var dd = sek - letzteZeit; if (dd > 0 && dd <= 3) fortschritt += dd; }   // Sprünge zählen nicht
+                        letzteZeit = sek;
+                        if (rueckfall && fortschritt >= 10) rueckfall = false;
+                        melde(); } },
                     ende: function () { if (meine !== gen || aus || s.zustand === "fehler") return; rueckfall = false; beenden("ende"); },
                     fehler: function () { if (meine !== gen) return; fehler(pruefung ? pruefung.fehlertext : "Wiedergabefehler."); },
                     puffert: function (b) { if (meine === gen && !aus && s.zustand !== "fehler") setze({ puffert: !!b }); }
@@ -105,7 +112,7 @@
             setze({ ziel: ziel, stufe: null });
             springe(ziel, function (erfolg) {
                 sucht = false;
-                if (erfolg) { s.position = ziel; rueckfall = false; } else s.hinweis = "Sprung nicht möglich – die Stelle bleibt unverändert.";
+                if (erfolg) { s.position = ziel; letzteZeit = null; } else s.hinweis = "Sprung nicht möglich – die Stelle bleibt unverändert.";
                 if (warSpielend) { try { backend.spiele(); } catch (e) { return fehler(String(e)); } setze({ zustand: "spielt", ziel: null }); }
                 else setze({ zustand: "pausiert", ziel: null });
             });

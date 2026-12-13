@@ -71,8 +71,13 @@ test("P2-8: misslingt der Fortsetzungssprung, bleibt die alte Position erhalten"
   assert.strictEqual(b.ende[0][0], 1872); assert.strictEqual(b.ende[0][2], false);
   // echter Fortschritt (>= 10 s von vorn) gilt dagegen als neue Position
   const c = aufbau({ seek: "fehler" });
-  c.st.starten("file:///a", 1872, {}, { abspielbar: true }); c.cb().bereit(7000); c.cb().zeit(25); c.st.taste("stopp");
-  assert.deepStrictEqual(c.ende[0], [25, "stopp", true]);
+  c.st.starten("file:///a", 1872, {}, { abspielbar: true }); c.cb().bereit(7000);
+  for (let i = 1; i <= 24; i++) c.cb().zeit(i);            // 12 s echter Fortschritt in 0,5-s-Schritten
+  c.st.taste("stopp");
+  assert.deepStrictEqual(c.ende[0], [24, "stopp", true]);
+  const c2 = aufbau({ seek: "fehler" });                    // ein einzelner Positionssprung zählt nicht als Fortschritt
+  c2.st.starten("file:///a", 1872, {}, { abspielbar: true }); c2.cb().bereit(7000); c2.cb().zeit(25); c2.st.taste("stopp");
+  assert.deepStrictEqual(c2.ende[0], [1872, "stopp", false]);
   // Rückfall durch Frist (kein Rückruf)
   const d = aufbau(); d.st.starten("file:///a", 1872, {}, { abspielbar: true }); d.cb().bereit(7000); d.lauf(11000); d.st.taste("stopp");
   assert.deepStrictEqual(d.ende[0], [1872, "stopp", false]);
@@ -92,7 +97,12 @@ test("P2-4: lokaleUri trimmt, lehnt Steuer-/Leerzeichen-Tricks und alles nicht e
   assert.strictEqual(L("HTTPS://x/a"), null);
   assert.strictEqual(L("blob:abc"), null); assert.strictEqual(L("ftp://x"), null); assert.strictEqual(L("file://host/x"), null);
   assert.strictEqual(L(""), null); assert.strictEqual(L("   "), null); assert.strictEqual(L(null), null); assert.strictEqual(L(5), null);
-  assert.strictEqual(L(" file:///opt/a/b.jpg "), "file:///opt/a/b.jpg", "Ränder werden entfernt, lokales bleibt");
+  assert.strictEqual(L(" file:///opt/a/b.jpg "), null, "Leerraum am Rand: abgelehnt, nicht bereinigt");
+  assert.strictEqual(L("/etc/passwd"), null); assert.strictEqual(L("/a.jpg"), null);
+  assert.strictEqual(L("a b.jpg"), null); assert.strictEqual(L("a b.jpg"), null); assert.strictEqual(L("a​b.jpg"), null);
+  assert.strictEqual(L("../x.jpg"), null); assert.strictEqual(L("a/../x.jpg"), null); assert.strictEqual(L("file:///a/../x"), null);
+  assert.strictEqual(L("file:///a?b"), null); assert.strictEqual(L("file:///a#b"), null); assert.strictEqual(L("a:b.jpg"), null);
+  assert.strictEqual(L("file:///opt/Filme/Über Nacht/c.jpg"), "file:///opt/Filme/Über Nacht/c.jpg");
   assert.strictEqual(L("file:///opt/a b/c.jpg"), "file:///opt/a b/c.jpg");
   assert.strictEqual(L("wgt-private/cover/a.jpg"), "wgt-private/cover/a.jpg");
 });
@@ -189,4 +199,51 @@ test("P2-6b: beschädigte Hauptdatei + gültige .neu: erst Sicherung, dann Über
   assert.strictEqual(nd.laden().verlauf[0].position, 42); await nd.fertig();
   assert.strictEqual(f.dateien.get("wgt-private/defekt/verlauf-5.txt").bytes.toString(), "{kaputt");
   assert.strictEqual(nutzerdaten(speicher(f.fs)).laden().verlauf[0].position, 42);
+});
+
+test("P3-1: fehlt fs.pathExists oder wirft es, wirft existiert() und nichts wird überschrieben", async () => {
+  const f = mockfs([]);
+  f.legeDatei(DATEIEN.liste, stand([{ schluessel: "F|x.mp4", art: "film", titel: "X", zeit: 1 }], 1));
+  delete f.fs.pathExists;
+  const sp = speicher(f.fs);
+  assert.throws(() => sp.existiert(DATEIEN.liste), /pathExists/);
+  const nd = nutzerdaten(sp); nd.laden(); nd.speichereListe([]); const r = await nd.fertig();
+  assert.strictEqual(r.ok, false); assert.strictEqual(f.log.filter((l) => l.op === "writeData").length, 0);
+  assert.ok(f.dateien.get(DATEIEN.liste).bytes.toString().includes('"titel":"X"'));
+});
+
+test("P3-2: starten() entwertet alte Rückrufe auch bei nicht abspielbarer Prüfung und setzt sucht zurück", () => {
+  const a = aufbau(); bereit(a, 7000, 600);
+  const alt = a.cb();
+  a.st.taste("rechts", "down"); a.lauf(50); a.st.taste("rechts", "up"); a.lauf(1000);     // Sprung läuft (sucht = true)
+  a.st.starten("file:///b", 0, {}, { abspielbar: false, fehlertext: "Format nicht unterstützt" });
+  assert.strictEqual(a.st.status().zustand, "fehler");
+  alt.ende(); alt.fehler("alt"); alt.bereit(10); a.seekOk()(); a.lauf(30000);
+  assert.strictEqual(a.st.status().zustand, "fehler"); assert.strictEqual(a.st.status().fehler, "Format nicht unterstützt");
+  assert.strictEqual(a.ende.length, 0);
+  // regulärer Neustart nach einem laufenden Sprung: nicht mehr gesperrt
+  const b = aufbau(); bereit(b, 7000, 600);
+  b.st.taste("rechts", "down"); b.lauf(50); b.st.taste("rechts", "up"); b.lauf(1000);
+  b.st.starten("file:///c", 0, {}, { abspielbar: true }); b.cb().bereit(7000); b.cb().zeit(5);
+  b.st.taste("rechts", "down"); b.lauf(50);
+  assert.strictEqual(b.st.status().zustand, "spult", "sucht wurde zurückgesetzt");
+});
+
+test("P3-3: der Rückfallschutz bleibt nach einem manuellen Sprung bestehen, bis 10 s echter Fortschritt gemessen sind", () => {
+  const a = aufbau({ seek: "fehler" });
+  a.st.starten("file:///a", 1872, {}, { abspielbar: true }); a.cb().bereit(7000);       // Fortsetzungssprung misslingt
+  const b = aufbau({ seek: "ok" });
+  b.st.starten("file:///a", 0, {}, { abspielbar: true }); b.cb().bereit(7000); b.cb().zeit(1);
+  // Variante mit manuellem Sprung im Rückfall: Sprung zum Anfang (Ziel 0), sofort Stopp
+  const c = aufbau();
+  c.st.starten("file:///a", 1872, {}, { abspielbar: true }); c.cb().bereit(7000); c.lauf(11000);       // Rückfall durch Frist
+  c.st.taste("links", "down"); c.lauf(50); c.st.taste("links", "up");
+  c.lauf(950); c.seekOk() && c.seekOk()();                                                               // manueller Sprung bestätigt
+  c.cb().zeit(0); c.st.taste("stopp");
+  assert.deepStrictEqual(c.ende[0].slice(1), ["stopp", false], "alte Fortsetzungsposition bleibt");
+  assert.strictEqual(c.ende[0][0], 1872);
+  // nach 10 s echtem Fortschritt entfällt der Schutz
+  const d = aufbau(); d.st.starten("file:///a", 1872, {}, { abspielbar: true }); d.cb().bereit(7000); d.lauf(11000);
+  for (let i = 1; i <= 22; i++) d.cb().zeit(i * 0.5);
+  d.st.taste("stopp"); assert.deepStrictEqual(d.ende[0], [11, "stopp", true]);
 });

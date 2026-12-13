@@ -5,15 +5,13 @@
     var katalog = knoten ? require("../kern/katalog.js") : window.FATV.katalog;
 
     /** Bilder nur von lokaler Herkunft: file:///, relative Pfade; alles andere (http:, data:, javascript:, //host) wird verworfen. */
-    function lokaleUri(u0) {
-        if (typeof u0 !== "string") return null;
-        // Der Browser entfernt Leerraum/Steuerzeichen am Rand und Tab/Zeilenumbruch mitten in der URL: erst trimmen, Steuerzeichen/Unicode-Leerraum ablehnen
-        var u = u0.replace(/^[\u0000-\u0020\u007f-\u00a0\u1680\u2000-\u200f\u2028-\u202f\u205f\u3000\ufeff]+|[\u0000-\u0020\u007f-\u00a0\u1680\u2000-\u200f\u2028-\u202f\u205f\u3000\ufeff]+$/g, "");
-        if (!u) return null;
-        if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029\ufeff\u200b-\u200f\\]/.test(u)) return null;
-        if (/^file:\/\/\/[^\/]/i.test(u)) return u;
-        if (/^[a-z][a-z0-9+.\-]*:/i.test(u) || u.indexOf("//") === 0 || /^\/\//.test(u)) return null;
-        return u;
+    function lokaleUri(u) {
+        // Strenge Whitelist (kein Trimmen, kein Leerraum/Steuerzeichen am Rand): nur file:/// oder ein relativer Pfad aus sicheren Zeichen ohne Schema, ohne führenden "/" und ohne ".."
+        if (typeof u !== "string" || !u || u.length > 2048) return null;
+        if (/(^|\/)\.\.(\/|$)/.test(u)) return null;
+        if (/^file:\/\/\/[A-Za-z0-9._~!$&'()*+,;=:@%\u00c0-\u024f \/-]+$/.test(u)) return u;
+        if (/^[A-Za-z0-9._\u00c0-\u024f-][A-Za-z0-9._%\u00c0-\u024f \/-]*$/.test(u)) return u;
+        return null;
     }
 
     /** baue(cache, verlauf, bildUri) -> { genres, zuletzt, serien, platten, verlauf } */

@@ -43,7 +43,8 @@
 
         function existiert(pfad) {
             schutz.pruefeSchreibziel(pfad); // nur innerhalb wgt-private lesen
-            return !!(fs.pathExists && fs.pathExists(pfad));
+            if (typeof fs.pathExists !== "function") throw new Error("pathExists nicht verfügbar – Zustand unklar");   // nie "fehlt" melden, wenn nicht prüfbar
+            return !!fs.pathExists(pfad);
         }
 
         function leseText(pfad) {

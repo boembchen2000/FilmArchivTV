@@ -40,11 +40,13 @@
             // Ergebnis sauber protokollieren (Konsole + wgt-private/beenden-log.txt, ohne darauf zu warten); beendet wird nach Abschluss ODER nach höchstens 3 s
             var protokoll = function (text) {
                 try { console.log("[FilmArchiv TV] Beenden: " + text); } catch (e) { /* keine Konsole */ }
-                try { sp.schreibeText("wgt-private/beenden-log.txt", new Date().toISOString() + " " + text + "\n").catch(function () { /* nur Protokoll */ }); } catch (e) { /* nur Protokoll */ }
+                try { return sp.schreibeText("wgt-private/beenden-log.txt", new Date().toISOString() + " " + text + "\n").then(function () { /* geschrieben */ }, function () { /* nur Protokoll */ }); } catch (e) { return Promise.resolve(); }
             };
-            setTimeout(function () { if (!fertig) { protokoll("Zeitüberschreitung nach 3 s – ausstehende Schreibvorgänge evtl. unvollständig"); einmal(); } }, 3000);
-            nd.fertig().then(function (r) { if (!fertig) protokoll(r && r.ok ? "alle Daten gesichert" : "beendet MIT Fehlern: " + ((r && r.meldungen) || []).join(" | ")); einmal(); },
-                             function (e) { if (!fertig) protokoll("Fehler beim Abschluss: " + (e && e.message || e)); einmal(); });
+            // Das Protokoll wird abgewartet (höchstens weitere 0,5 s), danach wird beendet
+            var mitProtokoll = function (text) { var p = protokoll(text); setTimeout(einmal, 500); return p; };
+            setTimeout(function () { if (!fertig) mitProtokoll("Zeitüberschreitung nach 3 s – ausstehende Schreibvorgänge evtl. unvollständig").then(einmal); }, 3000);
+            nd.fertig().then(function (r) { if (!fertig) mitProtokoll(r && r.ok ? "alle Daten gesichert" : "beendet MIT Fehlern: " + ((r && r.meldungen) || []).join(" | ")).then(einmal); },
+                             function (e) { if (!fertig) mitProtokoll("Fehler beim Abschluss: " + (e && e.message || e)).then(einmal); });
         },
         playerQuelle: { backend: function () { return F.avplay(window.webapis); }, uri: dateiUri }
     });
