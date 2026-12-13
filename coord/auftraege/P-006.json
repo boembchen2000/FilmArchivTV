@@ -1,0 +1,86 @@
+{
+    "auftrag_id":  "P-006",
+    "titel":  "Delta-Pruefung FilmArchiv TV: Windows-Cover plus TV-Fixes (Diff 9871f48..40a79d4, nur Code in app/)",
+    "art":  "pruefung",
+    "nur_test":  false,
+    "entwicklung":  false,
+    "ziel":  "Reine Lesepruefung NUR des Diffs \"git diff 9871f48 40a79d4 -- app\" ohne die JPEGs unter app/cover-vorab/. Sind Pfadschutz fuer wgt-package nur lesend, XHR-Fallback nur relativ und lokal, Schreiben nur nach wgt-private, Leerzustandslogik korrekt, keine USB-Schreibzugriffe? KEINE Dateien aendern oder anlegen.",
+    "hinweis":  "Budget: max. 8 Credits. Nur git diff/show lesen; app/cover-vorab/*.jpg nicht lesen; zuordnung-kompakt.json nur strukturell. Keine Installation, kein TV-/USB-Zugriff, kein Netz. Secrets nicht lesen. Nur Befunde melden.",
+    "freigabe":  {
+                     "datum":  "2026-12-13",
+                     "quelle":  "Benutzer-Entscheidung: neuen Code kurz pruefen, bei Freigabe installieren",
+                     "bedingungen":  "max. 8 Credits; nur Diff 9871f48..40a79d4"
+                 },
+    "status":  "abgeschlossen",
+    "besitzer":  "pinnacle-automation",
+    "erstellt":  "2026-12-13 21:59:07 +01:00",
+    "max_runden":  3,
+    "aktuelle_runde":  2,
+    "erlaubte_dateien":  [
+                             "keine (reine Leseprüfung)"
+                         ],
+    "gesperrte_dateien":  [
+                              "alle Dateien (nichts ändern, nichts anlegen)"
+                          ],
+    "erwarteter_typ":  "ergebnis",
+    "quittung_lokal":  true,
+    "routine_faelle":  [
+                           "empfangsbestaetigung",
+                           "abschlussbestaetigung"
+                       ],
+    "abschluss_an_grok":  false,
+    "ergebnis_schliesst":  true,
+    "kein_versand":  false,
+    "gestartet":  "2026-12-13 21:59:27 +01:00",
+    "codex_session_id":  "01a27134-11a5-7e83-88f2-dc28750fa9c0",
+    "codex_session_quelle":  "JSONL-Ereignis thread.started",
+    "codex_laeufe":  [
+                         {
+                             "runde":  1,
+                             "von":  "pinnacle-automation",
+                             "an":  "codex",
+                             "kanal":  "codex exec (neue Session)",
+                             "modus":  "schema",
+                             "gestartet":  "2026-12-13 21:59:27",
+                             "dauer_s":  46,
+                             "codex_exit":  0,
+                             "zeitlimit_ueberschritten":  false,
+                             "session_id":  "01a27134-11a5-7e83-88f2-dc28750fa9c0",
+                             "service_tier_angefordert":  "default",
+                             "service_tier_wirksam":  "default",
+                             "tokens":  {
+                                            "input":  155381,
+                                            "cached_input":  118656,
+                                            "output":  1424,
+                                            "reasoning_output":  70,
+                                            "modellaufrufe":  5
+                                        },
+                             "credits_vorher":  {
+                                                    "stand":  666.4486,
+                                                    "zeit_utc":  "2026-12-13T20:25:34.768Z",
+                                                    "quelle":  "rollout-2026-12-13T21-25-00-01a27114-8638-71d1-b98f-68dd0c2e6510.jsonl"
+                                                },
+                             "credits_nachher":  {
+                                                     "stand":  666.4486,
+                                                     "zeit_utc":  "2026-12-13T21:00:11.209Z",
+                                                     "quelle":  "rollout-2026-12-13T21-59-27-01a27134-11a5-7e83-88f2-dc28750fa9c0.jsonl"
+                                                 },
+                             "credits_verbrauch":  0,
+                             "antwort_typ":  "ergebnis",
+                             "weg":  "webhook",
+                             "weg_grund":  "typ=ergebnis wird immer per Webhook gemeldet",
+                             "versand_status":  "gesendet",
+                             "ausgang_versand":  [
+                                                     {
+                                                         "datei":  "P-006-r2-ergebnis-20261213220013.json",
+                                                         "exit":  0,
+                                                         "http_status":  200
+                                                     }
+                                                 ],
+                             "prompt":  "coord/verlauf/P-006/r1-prompt.md",
+                             "antwort":  "coord/verlauf/P-006/r1-antwort.md"
+                         }
+                     ],
+    "abgeschlossen":  "2026-12-13 22:00:14 +01:00",
+    "abgeschlossen_durch":  "typ=ergebnis in Runde 2 (Launcher, gesendet)"
+}
