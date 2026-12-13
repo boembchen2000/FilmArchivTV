@@ -48,10 +48,10 @@ stehen unverändert in `docs/Projektauftrag.md` (Abschnitte 11–23). Diese Date
 | 1 | Projektordner | erledigt |
 | 2 | AGENTS.md und Projektdokumentation | erledigt |
 | 3 | Lokales Git, Ausgangsstand | erledigt |
-| 4 | Windows-Entwicklungsumgebung analysieren | in Arbeit |
-| 5 | Samsung-Voraussetzungen prüfen (Recherche) | in Arbeit |
-| 6 | TV und Netzwerk prüfen | in Arbeit |
-| 7 | Entwicklermodus **gemeinsam mit dem Benutzer** aktivieren | offen |
+| 4 | Windows-Entwicklungsumgebung analysieren | erledigt (Inventur) |
+| 5 | Samsung-Voraussetzungen prüfen (Recherche) | erledigt (nur recherchiert, nicht praktisch geprüft) |
+| 6 | TV und Netzwerk prüfen | erledigt (nur lesend) |
+| 7 | Entwicklermodus **gemeinsam mit dem Benutzer** aktivieren | **nächster Schritt** (Benutzer muss am TV handeln) |
 | 8 | Entwicklungswerkzeuge nach Freigabe einrichten | wartet auf Freigabe |
 | 9 | Entwicklerzertifikat (Samsung-Konto nötig) | offen |
 | 10 | Verbindung zum TV | offen |
