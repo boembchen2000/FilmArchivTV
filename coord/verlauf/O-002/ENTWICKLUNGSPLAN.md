@@ -86,3 +86,33 @@ USB-Lesen ohne Schreib-/Partnerprivileg; Dauerhaftigkeit der Entwickler-Installa
 - **Von Codex übernommen:** Regelportierung erst ab M3 nach Freigabe (Phase 15) statt vorab; konkrete Messziele und Speicherrechnung; Eigentümerverzeichnisse, Tags, getrennte Arbeitskopie für das Paket; Stopp-Regeln bei USB-Schreibzwang; keine routinemäßigen Meilensteinfreigaben nach der Planfreigabe; DHCP-Reservierung nicht als Voraussetzung.
 - **Von PA ergänzt:** Wegen der gesperrten `.git`-Sandbox committet PA für Codex; Laufzeit für JS-Tests (Node) als offene Prüffrage; Aufträge sind auf 5 Runden/20 min begrenzt, deshalb Pakete schneiden; Zielwerte (100 ms, 3 s, 300 ms, 51 MiB) sind Annahmen, keine Messungen; Codex-Meldung zum Git-Index ist ein belegter Befund, kein Hinweis auf Rechteerweiterung.
 - **Offen/uneinig:** nichts, was eine Benutzerentscheidung über Punkt 8 hinaus erfordert.
+
+## 11. Verbindliche Ergänzungen des Benutzers (13.12.2026)
+
+Der Benutzer hat den Plan O-002 am 13.12.2026 grundsätzlich freigegeben (Vorbereitung und Machbarkeitstest M1 unter den bereits vereinbarten Genehmigungsvorbehalten). Folgende Ergänzungen sind verbindlich und gelten für alle Aufträge:
+
+### M1 (Machbarkeitstest)
+
+- Beide USB-Festplatten werden gleichzeitig geprüft (Erkennung, Verzeichnisscan, Lesen).
+- Die echte Wiedergabe der vorhandenen Film- und Seriendateien des Benutzers wird getestet, mit Auswahl nach Container, Video-/Audiocodec, Größe und Sonderzeichen (Liste: `coord\verlauf\V\M1-TESTDATEIEN.md`).
+- Spulen (Seek), Pausieren und Fortsetzen werden geprüft.
+- Originaldateien werden niemals verändert (nur Lesezugriff, keine Schreibprobe auf USB).
+- Der Betrieb ohne laufenden Windows-PC wird berücksichtigt: Die App darf zur Laufzeit keinen Zugriff auf den PC benötigen; der Test erfolgt bei ausgeschaltetem PC.
+
+### M2 (Designentwurf)
+
+- Vor der Designfreigabe liegen realistische 16:9-Bildschirmentwürfe vor: Startseite, Filmübersicht, Filmdetailansicht, Serien- und Staffelübersicht, Episodenauswahl, Player-Oberfläche.
+- Netflix ist das Vorbild für Qualität, Bedienbarkeit und Optik.
+
+### Arbeitsweise
+
+- So parallel und selbstständig wie möglich arbeiten; alle persönlichen Eingriffe des Benutzers werden gebündelt (`coord\verlauf\V\BENUTZER-SCHRITTE.md`); Wartezeiten werden für andere Arbeit genutzt.
+- Keine weiteren Optimierungen der funktionierenden Agentenkommunikation.
+- Creditverbrauch wird je Codex-Auftrag protokolliert; bei auffällig hohem Verbrauch (Grenze: über 40 Credits für einen einzelnen Auftrag) werden keine neuen Aufträge gesendet und der Benutzer informiert.
+- Die eigentliche App wird erst nach dem Machbarkeitsbericht und der Freigabe durch den Benutzer entwickelt.
+
+### Stand der Vorbereitung (13.12.2026, Pinnacle Automation)
+
+- USB-Bestandsaufnahme (nur lesend) und Auswahl der Testdateien: siehe `coord\verlauf\V\M1-TESTDATEIEN.md`.
+- Installationsdetails (Quelle, Version, Größe) und gebündelte Benutzerschritte: `coord\verlauf\V\BENUTZER-SCHRITTE.md`.
+- Laufzeit für Simulationstests: Auf dem PC ist weder Node.js noch ein anderer JavaScript-Interpreter vorhanden (Edge headless führt Skripte hier nicht aus, Windows Script Host spricht nur ES3). Deshalb wird Node.js (portable ZIP) zur Freigabe vorgeschlagen; bis dahin schreibt Codex Tests und Code so, dass sie ohne DOM-Abhängigkeit unter Node laufen können, und markiert sie als „nicht ausgeführt“.
