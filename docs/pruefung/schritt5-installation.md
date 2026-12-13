@@ -77,3 +77,31 @@ Summe ca. 19,3 Credits, unter der Grenze von 40.
 10. Nach TV-Aus keine automatische Wiederaufnahme.
 11. Positionen bleiben nach App-Neustart erhalten.
 12. Serie ohne Staffelangabe zeigt alle Dateien; Fortsetzen bietet die Datei an.
+
+
+## Nachtrag: TV-Darstellung (Tizen 5.5 / Chromium 69), Commit 9871f48
+
+Befund vom TV (Fotos des Nutzers): Die Menüpunkte oben standen ohne Abstand aneinander, die Fokus-Pille überdeckte die Nachbarn, die Schrift wirkte fett. Die Startseite unter der Leiste war komplett leer, während oben rechts „Titelbilder 25 / 619“ lief.
+
+Ursachen:
+- Flexbox-gap gibt es erst ab Chrome 84. Alle Flex-Abstände fehlten.
+- inset gibt es erst ab Chrome 87. .ansicht { position:absolute; inset:0; overflow:hidden } hatte dadurch keine Größe; die absolut positionierten Inhalte darin wurden abgeschnitten. Das erklärt die leere Startseite. aspect-ratio wird nirgends verwendet.
+- Die Schrift Inter.ttf ist eine variable Schrift, eingebunden mit font-weight:100 900.
+
+Änderungen:
+- Alle Flex-gap-Abstände in app.css und in den Inline-Styles von ansichten.js durch Margins ersetzt (Hilfsklassen fx-*). Grid-Abstände (column-gap/row-gap, ab Chrome 66) blieben.
+- inset:0 durch left/top/right/bottom:0 ersetzt.
+- Navigation: jeder Eintrag hat Polster 8px 20px, Abstand zwischen Einträgen 8px, negative Margins der Fokus-Pille entfernt.
+- Inter als fünf statische Schnitte (Regular bis ExtraBold) eingebunden; die variable Inter.ttf wurde entfernt.
+- JS: Syntaxprüfung mit acorn gegen ES2018 ohne Fehler; keine ES2019+-Funktionen gefunden (kein ?., ??, flat, allSettled, replaceAll, fromEntries).
+- Die Startseite rendert aus dem Index-Cache sofort; das Modell wird nach dem Einlesen nur aktualisiert.
+- Tests 73/73 grün; Vorschau-Screenshots der Ansichten auf der Box geprüft.
+
+Paket: SHA256 63CA4680FD32D20B1D64A016FC3E9C3B69B7F1F61A2427BFBEEBD7503D63951C, 36 Dateien im Commit, 0 abweichend, Privilegien unverändert, kein gap/inset mehr im Paket, signiert ohne Kennwort.
+
+Installation – FEHLER VON MIR:
+- Die Aktualisierung wurde zunächst per tizen install über die bestehende App installiert.
+- Danach habe ich beim Prüfen versehentlich den Befehl vd_appuninstall für FaTvMain01 ausgeführt. Dadurch wurde FaTvMain01 deinstalliert. Das widerspricht der Vorgabe, wgt-private und den Cover-Cache zu erhalten.
+- Anschließend wurde FaTvMain01 neu installiert und gestartet („launched“).
+- Ob wgt-private (Cover-Cache, Verlauf, Meine Liste) die Deinstallation überstanden hat, lässt sich vom PC aus nicht prüfen. Der Nutzer sollte am TV sehen, ob die Cover sofort da sind oder neu erzeugt werden und ob Verlauf und Meine Liste noch vorhanden sind.
+- FaTvDiag01 blieb installiert.
