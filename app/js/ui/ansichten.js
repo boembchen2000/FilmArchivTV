@@ -53,9 +53,12 @@
         if (!m.platten.filme && !m.platten.serien) {
             var erkannt = m.erkannt || {};
             if (m.scanLaeuft || erkannt.filme || erkannt.serien) {
-                ansicht.html = leer(m.scanLaeuft ? "Platten werden eingelesen …" : "Platten erkannt, aber keine Titel gefunden",
-                    m.scanLaeuft ? "Die Platten wurden erkannt. Die Titel erscheinen, sobald das Einlesen so weit ist; die Titelbilder werden danach ergänzt."
-                                 : "Die Platten sind angeschlossen, es wurden aber keine abspielbaren Titel gefunden.");
+                var schonErkannt = !!(erkannt.filme || erkannt.serien);
+                var titel, text;
+                if (m.scanLaeuft && !schonErkannt) { titel = "Platten werden gesucht …"; text = "FilmArchiv TV sucht die angeschlossenen Platten. Die Titel erscheinen, sobald das Einlesen so weit ist."; }
+                else if (m.scanLaeuft) { titel = "Platten werden eingelesen …"; text = "Die Platten wurden erkannt. Die Titel erscheinen, sobald das Einlesen so weit ist; die Titelbilder werden danach ergänzt."; }
+                else { titel = "Platten erkannt, aber keine Titel gefunden"; text = "Die Platten sind angeschlossen, es wurden aber keine abspielbaren Titel gefunden."; }
+                ansicht.html = leer(titel, text);
                 ansicht.laengen = function () { return []; };
                 return ansicht;
             }

@@ -10,7 +10,7 @@
     /**
      * einlesen(tq, sp, optionen) – tq: tizenquelle (oder Test-Ersatz), sp: speicher.
      * optionen: { cover: true, abbruch(), fortschritt(text), verkleinern, zuordnung([{label,id,art}]) – sofort nach der Erkennung,
-     *             vorab: Promise|Objekt aus covervorab.laden() (optional),
+     *             vorab: Promise|Objekt aus covervorab.laden() (optional, wird parallel geladen), vorabZeitlimitMs: Wartezeit des Cover-Schritts auf die Zuordnung (Standard 15000),
      *             zwischenspeicher: true = Index je Platte schon VOR dem (langsamen) Cover-Schritt speichern und zwischenstand(cache) melden,
      *             zwischenstand(cache) – nach jedem Zwischen- und Endstand des Index }
      * Ergebnis: { platten: [{label,id,art,anzahl,neu}], cache }
@@ -21,7 +21,24 @@
         var alt = F.katalog.laden(sp) || { platten: {} };
         var bekannte = Object.keys(alt.platten).map(function (k) { return alt.platten[k]; });
         var vorab = null;   // Vorab-Cover (Windows-FilmArchiv); fehlt oder fehlerhaft -> null -> überall eingebettetes covr
-        return Promise.resolve(optionen.vorab).then(function (v) { vorab = v || null; }, function () { vorab = null; }).then(function () { return tq.platten(); }).then(function (labels) {
+        // Die Zuordnung wird parallel geladen und NICHT vor der Plattenerkennung abgewartet; erst der Cover-Schritt wartet (höchstens vorabZeitlimitMs).
+        var vorabStand = "laedt", vorabWarten = null;
+        var vorabAbgelaufen = false;   // nach dem Zeitlimit wird ein spätes Ergebnis nicht mehr übernommen
+        Promise.resolve(optionen.vorab).then(function (v) { if (!vorabAbgelaufen) vorab = v || null; vorabStand = "fertig"; }, function () { vorab = null; vorabStand = "fertig"; });
+        function warteVorab() {
+            if (vorabWarten) return vorabWarten;
+            vorabWarten = new Promise(function (ok) {
+                if (vorabStand === "fertig") return ok();
+                var ende = Date.now() + (optionen.vorabZeitlimitMs > 0 ? optionen.vorabZeitlimitMs : 15000);
+                (function pruefe() {
+                    if (vorabStand === "fertig") return ok();
+                    if (Date.now() >= ende) { vorab = null; vorabAbgelaufen = true; return ok(); }   // Zeitlimit: ohne Vorab-Cover weiter (covr)
+                    setTimeout(pruefe, 50);
+                }());
+            });
+            return vorabWarten;
+        }
+        return tq.platten().then(function (labels) {
             return Promise.all(labels.map(function (l) {
                 return tq.wurzelOrdner(l).then(function (o) { return { label: l, klasse: F.plattenerkennung.klassifiziere(o) }; });
             }));
@@ -43,9 +60,10 @@
                         var vorherSpeichern = Promise.resolve();
                         if (optionen.zwischenspeicher && !scan.abgebrochen) {
                             vorherSpeichern = F.katalog.speichern(sp, { id: z.id, art: z.art, ordner: gefunden.filter(function (g) { return g.label === z.label; })[0].klasse.ordner }, scan.dateien)
-                                .then(function (cache) { if (optionen.zwischenstand) optionen.zwischenstand(cache); }, function () { /* Zwischenstand optional; der Endstand wird ohnehin gespeichert */ });
+                                .then(function (cache) { if (optionen.zwischenstand) { try { optionen.zwischenstand(cache); } catch (e) { /* Anzeige darf das Einlesen nicht stören */ } } }, function () { /* Zwischenstand optional; der Endstand wird ohnehin gespeichert */ });
                         }
                         c = c.then(function () { return vorherSpeichern; });
+                        if (optionen.cover !== false && offen.length) c = c.then(warteVorab);
                         if (optionen.cover !== false) offen.forEach(function (d, n) {
                             c = c.then(function () {
                                 if (optionen.abbruch && optionen.abbruch()) return;

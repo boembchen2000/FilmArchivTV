@@ -47,6 +47,9 @@
         return !(erwartet && erwartet.breite && (g.breite !== erwartet.breite || g.hoehe !== erwartet.hoehe));
     }
 
+    /** Gültiges Maß: positive Ganzzahl von 1 bis 10000; alles andere (Bruch, Text, zu groß, 0, negativ) gilt als "Maße unbekannt". */
+    function gueltigesMass(n) { return typeof n === "number" && isFinite(n) && Math.floor(n) === n && n >= 1 && n <= 10000; }
+
     function flaeche(g) { var s = Math.min(1, 480 / g.breite, 640 / g.hoehe); return g.breite * g.hoehe * s * s; }
 
     /**
@@ -72,7 +75,7 @@
         var gr = (json && json.groesse) || {};
         Object.keys(gr).forEach(function (f) {
             var g = gr[f];
-            if (DATEI.test(f) && g && g.length === 2 && g[0] > 0 && g[1] > 0) groesse[f] = { breite: g[0] | 0, hoehe: g[1] | 0 };
+            if (DATEI.test(f) && g && g.length === 2 && gueltigesMass(g[0]) && gueltigesMass(g[1])) groesse[f] = { breite: g[0], hoehe: g[1] };
         });
         var cover = (json && json.cover) || {};
         Object.keys(cover).forEach(function (k) {
@@ -93,8 +96,26 @@
         return { suche: suche, lade: lade, waehle: waehle, anzahl: anzahl };
     }
 
-    /** paketleser(fs, XHR) – liest nur unter wgt-package/cover-vorab/ (Pfadschutz), nie schreibend. modus = zuletzt erfolgreicher Weg. */
-    function paketleser(fs, XHR) {
+    var ZEIT_DATEI_MS = 5000, ZEIT_ZUORDNUNG_MS = 10000;
+
+    /** Erfüllt p innerhalb von ms nicht, wird abgelehnt (unabhängiger Timer). */
+    function mitZeitlimit(p, ms, text) {
+        return new Promise(function (ok, err) {
+            var fertig = false;
+            var t = setTimeout(function () { if (!fertig) { fertig = true; err(new Error(text)); } }, ms);
+            p.then(function (v) { if (!fertig) { fertig = true; clearTimeout(t); ok(v); } }, function (e) { if (!fertig) { fertig = true; clearTimeout(t); err(e); } });
+        });
+    }
+
+    /**
+     * paketleser(fs, XHR, zeiten) – liest nur unter wgt-package/cover-vorab/ (Pfadschutz), nie schreibend. modus = zuletzt erfolgreicher Weg.
+     * Jeder Lesevorgang hat ein Zeitlimit: zeiten.dateiMs (Standard 5000) je Cover, zeiten.zuordnungMs (Standard 10000) für die Zuordnung.
+     * Bleibt eine Antwort aus, wird abgelehnt; der Aufrufer fällt dann auf das eingebettete covr zurück bzw. arbeitet ohne Vorab-Cover.
+     */
+    function paketleser(fs, XHR, zeiten) {
+        zeiten = zeiten || {};
+        var zeitDatei = zeiten.dateiMs > 0 ? zeiten.dateiMs : ZEIT_DATEI_MS;
+        var zeitZuordnung = zeiten.zuordnungMs > 0 ? zeiten.zuordnungMs : ZEIT_ZUORDNUNG_MS;
         var leser = { modus: null };
         function ueberFs(rel) {
             var h = fs.openFile(schutz.pruefePaketLeseziel("wgt-package/cover-vorab/" + rel), schutz.pruefeLesemodus("r"));
@@ -105,21 +126,41 @@
                 return b;
             } finally { h.close(); }
         }
-        function ueberXhr(rel) {
+        function ueberXhr(rel, ms) {
             schutz.pruefePaketLeseziel("wgt-package/cover-vorab/" + rel);
             return new Promise(function (ok, err) {
                 if (!XHR) return err(new Error("kein XHR"));
-                var x = new XHR();
-                x.open("GET", "cover-vorab/" + rel, true);
-                x.responseType = "arraybuffer";
-                x.onload = function () { (x.status === 200 || x.status === 0) && x.response && x.response.byteLength ? ok(new Uint8Array(x.response)) : err(new Error("XHR " + x.status)); };
-                x.onerror = function () { err(new Error("XHR-Fehler")); };
-                x.send();
+                var fertig = false, x = null, timer = null;
+                function ende(fn, wert) {
+                    if (fertig) return;
+                    fertig = true;
+                    if (timer !== null) clearTimeout(timer);
+                    fn(wert);
+                }
+                function abbrich(grund) {
+                    if (fertig) return;
+                    ende(err, new Error(grund));   // zuerst ablehnen: ein synchrones onabort aus abort() soll den Grund nicht überschreiben
+                    try { if (x && typeof x.abort === "function") x.abort(); } catch (e) { /* schon beendet */ }
+                }
+                try {
+                    x = new XHR();
+                    x.open("GET", "cover-vorab/" + rel, true);
+                    x.responseType = "arraybuffer";
+                    try { x.timeout = ms; } catch (e) { /* ohne timeout-Eigenschaft sichert der eigene Timer ab */ }
+                    x.onload = function () { (x.status === 200 || x.status === 0) && x.response && x.response.byteLength ? ende(ok, new Uint8Array(x.response)) : ende(err, new Error("XHR " + x.status)); };
+                    x.onerror = function () { ende(err, new Error("XHR-Fehler")); };
+                    x.ontimeout = function () { abbrich("XHR-Zeitüberschreitung"); };
+                    x.onabort = function () { ende(err, new Error("XHR abgebrochen")); };
+                    timer = setTimeout(function () { abbrich("Zeitüberschreitung beim Lesen von " + rel); }, ms);   // unabhängig von den XHR-Ereignissen
+                    x.send();
+                } catch (e) { ende(err, e); }
             });
         }
         leser.lies = function (rel) {
-            return Promise.resolve().then(function () { var b = ueberFs(rel); leser.modus = "filesystem"; return b; })
-                .catch(function () { return ueberXhr(rel).then(function (b) { leser.modus = "xhr"; return b; }); });
+            var ms = rel === ZUORDNUNG ? zeitZuordnung : zeitDatei;
+            // tizen.filesystem ist hier synchron; das Zeitlimit greift trotzdem, falls ein Aufruf später einmal asynchron wird oder hängt.
+            return mitZeitlimit(Promise.resolve().then(function () { var b = ueberFs(rel); leser.modus = "filesystem"; return b; }), ms, "Zeitüberschreitung beim Lesen von " + rel)
+                .catch(function () { return ueberXhr(rel, ms).then(function (b) { leser.modus = "xhr"; return b; }); });
         };
         return leser;
     }
