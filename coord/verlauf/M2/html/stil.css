@@ -1,0 +1,50 @@
+@font-face{font-family:"FA";src:local("Inter"),local("Inter Regular");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#0b0b0e;color:#fff;font-family:"Inter","Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.screen{position:relative;width:1920px;height:1080px;overflow:hidden;background:#0b0b0e}
+/* Kopfzeile */
+.top{position:absolute;left:96px;right:96px;top:44px;height:64px;display:flex;align-items:center;z-index:20}
+.logo{font-weight:800;font-size:34px;letter-spacing:-.5px;margin-right:64px}
+.logo b{color:#f2b33d;font-weight:800}
+.nav{display:flex;gap:44px;font-size:28px;font-weight:600;color:#a9a9b3}
+.nav .on{color:#fff;position:relative}
+.nav .on:after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:4px;border-radius:2px;background:#f2b33d}
+.status{margin-left:auto;display:flex;gap:28px;align-items:center;font-size:22px;color:#c9c9d1;font-weight:500}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#46c46e;margin-right:10px;vertical-align:1px}
+.clock{font-size:26px;color:#fff;font-weight:600;margin-left:8px}
+/* Buttons */
+.btns{display:flex;gap:22px}
+.btn{height:72px;padding:0 34px;white-space:nowrap;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;gap:14px;border:3px solid transparent}
+.btn.f{background:#fff;color:#0b0b0e;box-shadow:0 0 0 4px #0b0b0e,0 0 0 8px rgba(255,255,255,.55),0 12px 40px rgba(0,0,0,.6);transform:scale(1.04)}
+.ico{font-size:26px;line-height:1}
+.hint{font-size:24px;color:#c4c4cc;display:flex;align-items:center;gap:12px}
+.key{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:36px;padding:0 10px;border:2px solid #8d8d97;border-radius:8px;font-size:20px;font-weight:700;color:#fff}
+/* Zeilen und Kacheln */
+.rowlabel{font-size:30px;font-weight:700;margin-bottom:18px;display:flex;align-items:baseline;gap:18px}
+.rowlabel small{font-size:22px;font-weight:500;color:#a9a9b3}
+.row{display:flex;gap:24px;position:relative}
+.poster{flex:0 0 auto;width:210px;height:315px;border-radius:10px;overflow:hidden;background:#1c1c22;position:relative}
+.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.tile{flex:0 0 auto;border-radius:10px;overflow:hidden;background:#1c1c22;position:relative}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.f.poster,.f.tile{transform:scale(1.08);box-shadow:0 0 0 4px #0b0b0e,0 0 0 9px #fff,0 18px 50px rgba(0,0,0,.75);z-index:5}
+.cap{position:absolute;left:0;right:0;bottom:0;padding:44px 18px 14px;background:linear-gradient(transparent,rgba(0,0,0,.88));font-size:24px;font-weight:700;line-height:1.2}
+.cap small{display:block;font-size:20px;font-weight:500;color:#d0d0d8;margin-top:4px}
+.prog{position:absolute;left:0;right:0;bottom:0;height:8px;background:rgba(255,255,255,.28)}
+.prog i{display:block;height:100%;background:#f2b33d}
+.badge{position:absolute;top:12px;left:12px;background:#f2b33d;color:#141414;font-size:18px;font-weight:800;padding:4px 10px;border-radius:6px;letter-spacing:.5px}
+.fb{display:flex;flex-direction:column;justify-content:flex-end;padding:22px;height:100%}
+.fb .t{font-size:30px;font-weight:800;line-height:1.12;letter-spacing:-.3px}
+.fb .m{font-size:19px;color:rgba(255,255,255,.75);margin-top:8px;font-weight:600}
+.focuslabel{position:absolute;font-size:26px;font-weight:700;white-space:nowrap}
+.focuslabel small{display:block;font-size:22px;color:#b9b9c2;font-weight:500;margin-top:4px}
+.chip{height:52px;padding:0 24px;border-radius:26px;background:rgba(255,255,255,.1);font-size:23px;font-weight:600;color:#d6d6dd;display:inline-flex;align-items:center;gap:10px;border:2px solid rgba(255,255,255,.12)}
+.chip.on{background:#fff;color:#0b0b0e;border-color:#fff}
+.meta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:25px;color:#d6d6dd;font-weight:500}
+.meta .tag{border:2px solid rgba(255,255,255,.35);border-radius:6px;padding:2px 10px;font-size:21px;font-weight:700;color:#fff}
+.sep{color:#6f6f7a}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;height:100%;background:#f2b33d}
+.keys{position:absolute;left:96px;right:96px;bottom:40px;display:flex;gap:40px;font-size:22px;color:#b4b4bd;align-items:center;z-index:20}
+.keys span{display:flex;align-items:center;gap:10px}
+
