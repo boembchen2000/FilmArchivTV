@@ -30,7 +30,13 @@
         return modus;
     }
 
-    var api = { WURZEL: WURZEL, pruefeSchreibziel: pruefeSchreibziel, pruefeLesemodus: pruefeLesemodus };
+    /** Lesepfade im eigenen Paketordner: nur wgt-package/cover-vorab/(filme|serien)/<sha256>.jpg bzw. die Zuordnung (nur Lesen, nie ein Schreibziel). */
+    function pruefePaketLeseziel(pfad) {
+        if (typeof pfad !== "string" || !/^wgt-package\/cover-vorab\/(?:(?:filme|serien)\/[0-9a-f]{64}\.jpg|zuordnung-kompakt\.json)$/.test(pfad)) throw SchreibschutzFehler("unzulässiger Paket-Lesepfad: " + pfad);
+        return pfad;
+    }
+
+    var api = { WURZEL: WURZEL, pruefeSchreibziel: pruefeSchreibziel, pruefeLesemodus: pruefeLesemodus, pruefePaketLeseziel: pruefePaketLeseziel };
     if (typeof window !== "undefined") { window.FATV = window.FATV || {}; window.FATV.pfadschutz = api; }
     if (typeof module !== "undefined" && module.exports) module.exports = api;
 }());

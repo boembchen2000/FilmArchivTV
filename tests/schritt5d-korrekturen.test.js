@@ -36,6 +36,7 @@ function startUmgebung(schreibDauer) {
     katalog: { laden: () => ({}) },
     modell: { baue: () => ({}) },
     einlesen: { einlesen: () => new Promise(() => {}) },
+    covervorab: { laden: () => Promise.resolve(null), paketleser: () => ({}) },
     bilder: {}, oberflaeche: (w, m, opt) => { const o = { einlesestatus() {}, meldung() {}, neuesModell() {}, modell: { verlauf: [] }, beenden: opt.beenden }; ctx.__ui = o; return o; }
   };
   vm.createContext(ctx);

@@ -65,7 +65,7 @@
         },
         playerQuelle: { backend: function () { return F.avplay(window.webapis); }, uri: dateiUri }
     });
-    F.einlesen.einlesen(tq, sp, { fortschritt: ui.einlesestatus, verkleinern: F.bilder.verkleinern, zuordnung: function (z) { platten = z; modellAktualisieren(); }, zwischenspeicher: true,
+    F.einlesen.einlesen(tq, sp, { fortschritt: ui.einlesestatus, verkleinern: F.bilder.verkleinern, vorab: F.covervorab.laden(F.covervorab.paketleser(tizen.filesystem, window.XMLHttpRequest)), zuordnung: function (z) { platten = z; modellAktualisieren(); }, zwischenspeicher: true,
         zwischenstand: function () { modellAktualisieren(); } }).then(function () {
         scanLaeuft = false;
         ui.einlesestatus("");

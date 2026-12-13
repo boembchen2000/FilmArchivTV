@@ -10,6 +10,7 @@
     /**
      * einlesen(tq, sp, optionen) – tq: tizenquelle (oder Test-Ersatz), sp: speicher.
      * optionen: { cover: true, abbruch(), fortschritt(text), verkleinern, zuordnung([{label,id,art}]) – sofort nach der Erkennung,
+     *             vorab: Promise|Objekt aus covervorab.laden() (optional),
      *             zwischenspeicher: true = Index je Platte schon VOR dem (langsamen) Cover-Schritt speichern und zwischenstand(cache) melden,
      *             zwischenstand(cache) – nach jedem Zwischen- und Endstand des Index }
      * Ergebnis: { platten: [{label,id,art,anzahl,neu}], cache }
@@ -19,7 +20,8 @@
         var melde = optionen.fortschritt || function () {};
         var alt = F.katalog.laden(sp) || { platten: {} };
         var bekannte = Object.keys(alt.platten).map(function (k) { return alt.platten[k]; });
-        return tq.platten().then(function (labels) {
+        var vorab = null;   // Vorab-Cover (Windows-FilmArchiv); fehlt oder fehlerhaft -> null -> überall eingebettetes covr
+        return Promise.resolve(optionen.vorab).then(function (v) { vorab = v || null; }, function () { vorab = null; }).then(function () { return tq.platten(); }).then(function (labels) {
             return Promise.all(labels.map(function (l) {
                 return tq.wurzelOrdner(l).then(function (o) { return { label: l, klasse: F.plattenerkennung.klassifiziere(o) }; });
             }));
@@ -49,7 +51,7 @@
                                 if (optionen.abbruch && optionen.abbruch()) return;
                                 if (n % 25 === 0) melde("Titelbilder " + n + " / " + offen.length);
                                 return F.coverextraktor.extrahiere(d, function (x) { return tq.oeffneLeser(z.label + "/" + x.pfad, x.bytes); }, sp,
-                                    { verkleinern: optionen.verkleinern }).catch(function (e) { d.fehler = String(e && e.message || e); });
+                                    { verkleinern: optionen.verkleinern, vorab: vorab, art: z.art }).catch(function (e) { d.fehler = String(e && e.message || e); });
                             });
                         });
                         return c.then(function () {
