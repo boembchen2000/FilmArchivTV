@@ -295,7 +295,7 @@ function appUmgebung(extra) {
     vm.createContext(ctx);
     const lade = (f) => vm.runInContext(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), ctx, { filename: f });
     lade("tests/ui/testdaten.js");
-    for (const f of ["kern/serienerkennung.js", "kern/katalog.js", "ui/format.js", "ui/fokus.js", "ui/modell.js", "ui/suche.js", "ui/ansichten.js",
+    for (const f of ["kern/serienerkennung.js", "kern/katalog.js", "ui/format.js", "ui/fokus.js", "ui/auffrischen.js", "ui/modell.js", "ui/suche.js", "ui/ansichten.js",
         "player/spulen.js", "player/letterbox.js", "player/formate.js", "player/steuerung.js", "player/playeransicht.js", "ui/app.js"]) lade("app/js/" + f);
     let beendet = 0;
     const m = ctx.FATV.modell.baue(ctx.FATV_TESTDATEN.cache, ctx.FATV_TESTDATEN.verlauf);
@@ -413,11 +413,12 @@ test("neuesModell(…, true): Ansicht und Fokus bleiben; in Unterseiten wird nur
     const w = a.env.wurzel;
     a.ui.setzeFokus(1, 1);
     assert.ok(w.querySelector('[data-f="1-1"]').classList.contains("f"));
+    const html0 = w.innerHTML;
     const m2 = a.ctx.FATV.modell.baue(a.ctx.FATV_TESTDATEN.cache, a.ctx.FATV_TESTDATEN.verlauf);
     a.ui.neuesModell(m2, true);
     assert.strictEqual(a.ui.modell, m2);
     assert.ok(w.querySelector('[data-f="1-1"]').classList.contains("f"), "Fokus 1-1 nach dem Neuzeichnen");
-    assert.ok(!w.querySelector('[data-f="0-0"]').classList.contains("f"));
+    assert.strictEqual(w.innerHTML, html0, "gleicher Aufbau: kein Neuaufbau der Ansicht (seit P-011; Fokus und Reihen bleiben unberührt)");
     // Unterseite: kein Neuzeichnen
     const film = a.ui.modell.genres[0].filme[0];
     a.ui.oeffne("filmdetails", { film });

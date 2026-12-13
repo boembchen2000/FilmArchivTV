@@ -35,6 +35,19 @@
         ansicht.versatz[z] = neu;
         reihe.style.transform = "translateX(" + (-neu) + "px)";
     }
+    /** Genre-Leiste: die Knöpfe sind unterschiedlich breit – die Verschiebung kommt aus den gemessenen Maßen (ohne Layout: Schätzung wie bei Kacheln). */
+    function genreScroll(ansicht, s) {
+        var reihe = document.querySelector('[data-reihe="0"]'), chip = document.querySelector('[data-f="0-' + s + '"]');
+        if (!reihe || !chip) return;
+        if (typeof chip.getBoundingClientRect !== "function" || typeof reihe.getBoundingClientRect !== "function") { zeilenScroll(ansicht, 0, s, 160, 14); return; }
+        var rr = reihe.getBoundingClientRect(), cr = chip.getBoundingClientRect();
+        var links = cr.left - rr.left, rechts = links + cr.width, sichtbar = 1920 - 96 - 96;
+        ansicht.versatz = ansicht.versatz || {};
+        var alt = ansicht.versatz[0] || 0, neu = alt;
+        if (links - alt < 0) neu = links; else if (rechts - alt > sichtbar) neu = rechts - sichtbar;
+        ansicht.versatz[0] = neu;
+        reihe.style.transform = "translateX(" + (-neu) + "px)";
+    }
     function senkrecht(container, zeile, anker, ab) {
         if (!container) return;
         var y = 0;
@@ -152,7 +165,11 @@
             app.oeffne("filmdetails", { film: gs[z - 1].filme[s] });
         };
         ansicht.nachFokus = function (z, s) {
-            if (z === 0) { zeilenScroll(ansicht, 0, s, 160, 14); return; }
+            if (z === 0) {
+                document.querySelectorAll(".fokusinfo").forEach(function (x) { x.innerHTML = ""; });   // Infozeile der Reihe darüber nicht stehen lassen
+                genreScroll(ansicht, s);
+                return;
+            }
             zeilenScroll(ansicht, z, s, 210, 24);
             var f = gs[z - 1].filme[s], info = document.getElementById("info" + z);
             document.querySelectorAll(".fokusinfo").forEach(function (x) { x.innerHTML = ""; });

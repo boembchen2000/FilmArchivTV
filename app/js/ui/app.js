@@ -6,7 +6,8 @@
 
     function oberflaeche(wurzel, modell, optionen) {
         optionen = optionen || {};
-        var app = { modell: modell }, stapel = [], ansicht = null, fz = null, dialog = null, beobachter = null, meldungUhr = null;
+        var app = { modell: modell }, stapel = [], ansicht = null, fz = null, dialog = null, beobachter = null, meldungUhr = null,
+            ansichtHtml = "", ausstehend = null, ruheUhr = null, letzteTaste = 0;
 
         function uhrzeit() { var d = new Date(); return (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes(); }
         function kopf(navAktiv) {
@@ -14,7 +15,7 @@
             return '<div class="top"><div class="logo">FilmArchiv <b>TV</b></div><div class="nav">' + NAV.map(function (n, i) {
                 return '<span data-nav="' + i + '" class="' + (i === navAktiv ? "on" : "") + '">' + n[0] + "</span>";
             }).join("") + '</div><div class="status"><span class="' + (p.filme ? "" : "platte-aus") + '"><i class="dot"></i>Filme</span><span class="' + (p.serien ? "" : "platte-aus") +
-                '"><i class="dot"></i>Serien</span><span class="clock" id="uhr">' + uhrzeit() + "</span></div></div>" + '<div class="status-einlesen" id="einlesestatus"></div><div class="fokusdiag" id="fokusdiag"></div>';
+                '"><i class="dot"></i>Serien</span><span class="clock" id="uhr">' + uhrzeit() + "</span></div></div>" + '<div class="status-einlesen" id="einlesestatus"></div>';
         }
 
         /** Setzt die Bildquelle; lädt das Bild nicht, wird optionen.bildErsatz(src) (Bytes lesen -> Blob-URL) einmal versucht. */
@@ -45,24 +46,21 @@
             if (!an) return faerbe(el, null);
             var k = el.classList;
             if (k.contains("fn")) faerbe(el, "#f2b33d", "#141414");
+            else if (k.contains("chip")) faerbe(el, "#f2b33d", "#141414");   // Genre-Knopf: Bernstein mit dunklem Text wie die Navigation
             else if (k.contains("btn") || k.contains("staffel-knopf") || k.contains("taste")) faerbe(el, "#ffffff", "#0b0b0e");
         }
-        /** Diagnose (vorübergehend): berechnete Farben des fokussierten Elements unten rechts. */
-        function fokusDiag() {
-            try {
-                var d = document.getElementById("fokusdiag");
-                if (!d || typeof window.getComputedStyle !== "function") return;
-                var el = wurzel.querySelector(".fn, .btn.f");
-                if (!el) { d.textContent = ""; return; }
-                var cs = window.getComputedStyle(el);
-                d.textContent = "Fokus " + el.className + " · Text " + cs.color + " · Fläche " + cs.backgroundColor + (optionen.diagInfo ? " · " + optionen.diagInfo() : "");
-            } catch (e) { /* nur Diagnose */ }
-        }
-
-        function zeichne() {
+        /** behalten = Neuaufbau beim Auffrischen: die Verschiebung der Kachelreihen bleibt erhalten. */
+        function zeichne(behalten) {
+            if (ausstehend && stapel.length === 1) { ausstehend.verlauf = app.modell.verlauf; app.modell = ausstehend; ausstehend = null; }
             var e = stapel[stapel.length - 1];
+            var altVersatz = behalten && ansicht ? ansicht.versatz : null;
             ansicht = F.ansichten[e.name](app, e.param || {});
+            ansichtHtml = ansicht.html;
             wurzel.innerHTML = '<div class="screen"><div class="ansicht">' + ansicht.html + "</div>" + kopf(ansicht.nav) + "</div>";
+            if (altVersatz) {
+                ansicht.versatz = altVersatz;
+                Object.keys(altVersatz).forEach(function (z) { var r = wurzel.querySelector('[data-reihe="' + z + '"]'); if (r) r.style.transform = "translateX(" + (-altVersatz[z]) + "px)"; });
+            }
             if (beobachter) beobachter.disconnect();
             beobachter = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(function (eintraege) {
                 eintraege.forEach(function (x) { if (x.isIntersecting) { x.target.src = x.target.getAttribute("data-src"); x.target.removeAttribute("data-src"); beobachter.unobserve(x.target); } });
@@ -90,7 +88,6 @@
                 if (ansicht.nachFokus) ansicht.nachFokus(fz.z, fz.s);
             }
             if (fz.z === -1 && ansicht.modus === "eigen" && ansicht.fokusAnzeigen) { /* Liste ohne Fokus lassen */ }
-            fokusDiag();
         }
 
         app.oeffne = function (name, param) {
@@ -151,15 +148,42 @@
         app.einlesestatus = function (text) { var e = document.getElementById("einlesestatus"); if (e) e.textContent = text || ""; };
         var wartendesModell = null, zurueckGeplant = false;
         /** Neues Modell (z. B. nach dem Hintergrund-Einlesen). Während Wiedergabe oder offenem Dialog zurückgestellt – der Player darf nie überzeichnet werden. */
+        /* ---------- Auffrischen während des Einlesens ---------- */
+        var RUHE_MS = 2500;      // so lange keine Taste, bevor die Ansicht bei geändertem Aufbau neu aufgebaut wird
+        function jetzt() { return (optionen.jetzt || Date.now)(); }
+        function bildNeu(img, src) { img.setAttribute("data-src", src); if (beobachter) beobachter.observe(img); else setzeBild(img); }
+        function neuaufbauPlanen(m) { ausstehend = m; if (!ruheUhr) ruheUhr = setTimeout(pruefeRuhe, 1000); }
+        function pruefeRuhe() {
+            ruheUhr = null;
+            if (!ausstehend) return;
+            if (player || dialog || jetzt() - letzteTaste < RUHE_MS) { ruheUhr = setTimeout(pruefeRuhe, 500); return; }
+            if (stapel.length !== 1) { var m = ausstehend; ausstehend = null; m.verlauf = app.modell.verlauf; app.modell = m; return; }
+            zeichne(true);      // übernimmt das ausstehende Modell; Fokus und Verschiebung der Reihen bleiben
+        }
+        /** Neues Modell im laufenden Betrieb: nur neue Titelbilder werden in die vorhandenen Kacheln eingetragen (kein Neuaufbau, Fokus und Scrollposition bleiben);
+         *  ändert sich der Aufbau (neue/entfallene Titel), wird der Neuaufbau aufgeschoben, bis ca. 2,5 s keine Taste gedrückt wurde. */
+        function auffrischen(m) {
+            var alt = app.modell, e = stapel[0];
+            if (stapel.length !== 1 || !ansicht || ansicht.modus === "eigen") { ausstehend = null; app.modell = m; return; }
+            app.modell = m;
+            var neu = F.ansichten[e.name](app, e.param || {});
+            var plan = F.auffrischen.plane(ansichtHtml, neu.html);
+            if (plan.art === "neu") { app.modell = alt; neuaufbauPlanen(m); return; }
+            ausstehend = null;
+            neu.versatz = ansicht.versatz; ansicht = neu; ansichtHtml = neu.html;
+            plan.teile.forEach(function (t) {
+                var el = wurzel.querySelector('[data-f="' + t.key + '"]');
+                if (!el) return;
+                if (t.art === "bild") { var im = el.querySelector("img"); if (im) bildNeu(im, t.src); }
+                else { el.innerHTML = t.html; app.bilderLaden(el); }
+            });
+            if (plan.hero) { var hb = wurzel.querySelector("img.hero-bild"); if (hb) bildNeu(hb, plan.hero); }
+        }
         app.neuesModell = function (m, behalten) {
             if (player || dialog) { wartendesModell = m; return; }
             m.verlauf = app.modell.verlauf;       // aktueller Verlauf der Sitzung gewinnt
-            if (behalten) {
-                // Auffrischen im laufenden Betrieb (z. B. neue Titelbilder): Ansicht und Fokus bleiben; in Unterseiten nur das Modell tauschen
-                app.modell = m;
-                if (stapel.length === 1) zeichne();
-                return;
-            }
+            if (behalten) { auffrischen(m); return; }
+            ausstehend = null;
             app.modell = m; stapel.forEach(function (e) { e.fokus = null; }); stapel = [stapel[0]]; zeichne();
         };
 
@@ -185,6 +209,7 @@
 
         app.taste = function (r, art) {
             if (!r) return false;
+            letzteTaste = jetzt();
             if (player) return player.taste(r, art);
             if (art === "up") return false;
             if (["links", "rechts", "oben", "unten", "ok", "zurueck"].indexOf(r) < 0) return false; // Medientasten nur im Player

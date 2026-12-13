@@ -74,7 +74,6 @@
         verlaufGeaendert: function (v) { nd.speichereVerlauf(v); },
         listeGeaendert: function (l) { nd.speichereListe(l); },
         bildErsatz: bildErsatz,
-        diagInfo: function () { return "Cover-Basis " + (coverBasis ? coverBasis.slice(-60) : "?"); },
         beenden: function () {   // ausstehende Schreibvorgänge (Verlauf, Liste) abschließen – höchstens 3 s –, dann genau einmal beenden
             var weg = function () { try { tizen.application.getCurrentApplication().exit(); } catch (e) { /* nichts */ } };
             var fertig = false, protokollGestartet = false, einmal = function () { if (!fertig) { fertig = true; weg(); } };
