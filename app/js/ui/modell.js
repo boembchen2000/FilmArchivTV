@@ -4,9 +4,18 @@
     var knoten = typeof module !== "undefined" && module.exports;
     var katalog = knoten ? require("../kern/katalog.js") : window.FATV.katalog;
 
+    /** Bilder nur von lokaler Herkunft: file:///, relative Pfade; alles andere (http:, data:, javascript:, //host) wird verworfen. */
+    function lokaleUri(u) {
+        if (typeof u !== "string" || !u) return null;
+        if (/^file:\/\/\//i.test(u)) return u;
+        if (/^[a-z][a-z0-9+.\-]*:/i.test(u) || u.indexOf("//") === 0 || u.indexOf("\\") >= 0) return null;
+        return u;
+    }
+
     /** baue(cache, verlauf, bildUri) -> { genres, zuletzt, serien, platten, verlauf } */
     function baue(cache, verlauf, bildUri) {
-        var uri = bildUri || function (p) { return p; };
+        var uri0 = bildUri || function (p) { return p; };
+        var uri = function (p) { return lokaleUri(uri0(p)); };
         var m = { genres: [], zuletzt: [], serien: [], nichtZugeordnet: [], platten: { filme: false, serien: false }, verlauf: [], anzahlFilme: 0, anzahlFolgen: 0 };
         var platten = (cache && cache.platten) || {};
         Object.keys(platten).forEach(function (id) {
@@ -32,13 +41,13 @@
                     serie.staffeln.forEach(function (st) {
                         st.folgen.forEach(function (f) {
                             anz++;
-                            f.dateien = f.dateien.map(function (x) { var d = index[x.pfad]; return Object.assign({}, x, { schluessel: d.schluessel, bild: d.bild, video: d.video, audio: d.audio, dauer: d.dauer }); });
+                            f.dateien = f.dateien.map(function (x) { var d = index[x.pfad]; return Object.assign({}, x, { platte: id, schluessel: d.schluessel, bild: d.bild, video: d.video, audio: d.audio, dauer: d.dauer }); });
                             if (!st.bild) st.bild = f.dateien[0].bild;
                             if (!serie.bild && st.staffel >= 1) serie.bild = f.dateien[0].bild;
                         });
                     });
                     serie.ohne = s.nichtZugeordnet.filter(function (x) { return x.serie && x.serie.toLowerCase() === serie.name.toLowerCase(); })
-                        .map(function (x) { var d = index[x.pfad]; return Object.assign({}, x, { schluessel: d.schluessel, bild: d.bild, video: d.video, audio: d.audio, dauer: d.dauer }); });
+                        .map(function (x) { var d = index[x.pfad]; return Object.assign({}, x, { platte: id, schluessel: d.schluessel, bild: d.bild, video: d.video, audio: d.audio, dauer: d.dauer }); });
                     serie.anzahlFolgen = anz + serie.ohne.length;
                     serie.video = (serie.staffeln[0] && serie.staffeln[0].folgen[0].dateien[0].video) || null;
                     m.anzahlFolgen += serie.anzahlFolgen;
@@ -46,10 +55,11 @@
                 // Serien nur mit Folgen ohne Staffel (z. B. "V Wars - Flg. 3") trotzdem zeigen
                 s.nichtZugeordnet.forEach(function (x) {
                     if (!x.serie) { m.nichtZugeordnet.push(x); return; }
-                    if (s.serien.some(function (se) { return se.name.toLowerCase() === x.serie.toLowerCase(); })) return;
+                    // Serie mit Staffeln: ihre Dateien ohne Staffel stehen schon in serie.ohne
+                    if (s.serien.some(function (se) { return !se.nurOhne && se.name.toLowerCase() === x.serie.toLowerCase(); })) return;
                     var neu = s.serien.find(function (se) { return se.nurOhne && se.name.toLowerCase() === x.serie.toLowerCase(); });
                     var d = index[x.pfad];
-                    var e = Object.assign({}, x, { schluessel: d.schluessel, bild: d.bild, video: d.video, audio: d.audio, dauer: d.dauer });
+                    var e = Object.assign({}, x, { platte: id, schluessel: d.schluessel, bild: d.bild, video: d.video, audio: d.audio, dauer: d.dauer });
                     if (!neu) { neu = { name: x.serie, staffeln: [], ohne: [], nurOhne: true, platte: id, bild: e.bild, anzahlFolgen: 0 }; s.serien.push(neu); }
                     neu.ohne.push(e); neu.anzahlFolgen++; m.anzahlFolgen++;
                 });
@@ -78,7 +88,23 @@
         return null;
     }
 
-    var api = { baue: baue, findeEintrag: findeEintrag };
+    /**
+     * Verlauf nach dem Beenden einer Wiedergabe fortschreiben (rein). bestaetigt = Wiedergabe lief wirklich.
+     * Position > 0: Eintrag ersetzen/vorn einfügen. Position 0 ("Von vorn" und sofort beendet): bei bestätigtem Lauf alten Eintrag entfernen,
+     * bei fehlgeschlagenem Start den alten Stand unangetastet lassen. Rückgabe { verlauf, geaendert }.
+     */
+    function merkePosition(verlauf, schluessel, position, dauer, fallbackDauer, bestaetigt, jetzt) {
+        if (!schluessel) return { verlauf: verlauf, geaendert: false };
+        var ohne = verlauf.filter(function (v) { return v.schluessel !== schluessel; });
+        if (!(position > 0)) {
+            if (!bestaetigt) return { verlauf: verlauf, geaendert: false };
+            return { verlauf: ohne, geaendert: ohne.length !== verlauf.length };
+        }
+        ohne.unshift({ schluessel: schluessel, position: position, dauer: dauer || fallbackDauer || 0, zeit: jetzt });
+        return { verlauf: ohne, geaendert: true };
+    }
+
+    var api = { baue: baue, findeEintrag: findeEintrag, lokaleUri: lokaleUri, merkePosition: merkePosition };
     if (typeof window !== "undefined") { window.FATV = window.FATV || {}; window.FATV.modell = api; }
     if (knoten) module.exports = api;
 }());

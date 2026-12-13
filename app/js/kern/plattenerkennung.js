@@ -39,7 +39,8 @@
      * Liefert [{label, id, art, neu}] – jede bekannte Platte höchstens einmal; Label dient nur als aktueller Zugriffsweg.
      */
     function zuordnen(gefundene, bekannte) {
-        var vergeben = {};
+        var vergeben = {}, belegt = {};
+        (bekannte || []).forEach(function (b) { belegt[b.id] = true; });
         return gefundene.map(function (g) {
             var beste = null, wert = 0;
             (bekannte || []).forEach(function (b) {
@@ -48,7 +49,11 @@
                 if (w > wert) { wert = w; beste = b; }
             });
             if (beste && wert >= 0.5) { vergeben[beste.id] = true; return { label: g.label, id: beste.id, art: g.klasse.art, neu: false }; }
-            return { label: g.label, id: g.klasse.art + "-" + g.klasse.fingerabdruck, art: g.klasse.art, neu: true };
+            // Neue Platte: ID aus dem Inhalt; zwei gleichartige Platten bekommen nie dieselbe ID (keine fremden Katalog-/Verlaufsdaten)
+            var basis = g.klasse.art + "-" + g.klasse.fingerabdruck, id = basis, n = 1;
+            while (belegt[id]) { n++; id = basis + "-" + n; }
+            belegt[id] = true; vergeben[id] = true;
+            return { label: g.label, id: id, art: g.klasse.art, neu: true };
         });
     }
 

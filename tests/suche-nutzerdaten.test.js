@@ -75,7 +75,7 @@ test("Nutzerdaten: kaputte Datei wird gesichert, App startet mit leerem bzw. wie
   const d = nd.laden();
   assert.deepStrictEqual(d.verlauf, []);
   assert.strictEqual(d.meldungen.length, 1);
-  await nd.fertig();
+  await nd.sicherungen();
   assert.ok(f.dateien.has("wgt-private/defekt/verlauf-42.txt"));
   // Hauptdatei kaputt, aber .neu (abgebrochener Austausch) ist gültig
   const g = mockfs([]);

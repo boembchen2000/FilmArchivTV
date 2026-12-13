@@ -36,8 +36,11 @@
             clearTimeout(ausblenden);
             if (!dauerhaft) ausblenden = setTimeout(function () { if (st.status().zustand === "spielt") el.classList.add("ruhig"); }, 5000);
         }
+        var letzterZustand = "";
         function zeichne(s) {
             if (!offen) return;
+            if (s.zustand === "spielt" && letzterZustand !== "spielt") zeigeLeiste(false); // Leiste blendet sich nach dem Start/Weiterspielen selbst aus
+            letzterZustand = s.zustand;
             var dauer = s.dauer || d.dauer || 0;
             var anzeige = s.ziel !== null && s.ziel !== undefined ? s.ziel : s.position;
             var anteil = dauer ? Math.max(0, Math.min(1, anzeige / dauer)) : 0, gespielt = dauer ? Math.max(0, Math.min(1, s.position / dauer)) : 0;
@@ -64,7 +67,7 @@
         }
         var st = F.steuerung.steuerung(quelle.backend(), {
             melden: zeichne,
-            beendet: function (pos, dauer, grund) { schliessen(); app.playerBeendet(eintrag, pos, dauer, grund); }
+            beendet: function (pos, dauer, grund, gestartet) { schliessen(); app.playerBeendet(eintrag, pos, dauer, grund, gestartet); }
         });
         function sichtbar() { st.sichtbarkeit(!document.hidden); }
         document.addEventListener("visibilitychange", sichtbar);

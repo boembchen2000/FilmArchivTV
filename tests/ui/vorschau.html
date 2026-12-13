@@ -41,6 +41,26 @@
     if (p.halten) { var t0 = Date.now(), dauerH = +p.halten.split(":")[1], rich = p.halten.split(":")[0];
       setTimeout(function () { ui.taste(rich, "down"); var iv = setInterval(function () { if (Date.now() - t0 < dauerH + 200) ui.taste(rich, "down"); }, 80); }, 200); }
   }
+  else if (a === "selbsttest") {
+    /* Browser-Selbsttest (Befunde 6 und 9 der Pruefung P-001): Ergebnisse in <pre id="selbsttest"> */
+    var aus = document.body.appendChild(Object.assign(document.createElement("pre"), { id: "selbsttest" }));
+    var ok = function (name, bed) { aus.textContent += (bed ? "OK " : "FEHLER ") + name + "\n"; };
+    var film = m.genres[0].filme[0];
+    ui.oeffne("filmdetails", { film: film });
+    ui.abspielen({ art: "film", film: film }, 100);
+    setTimeout(function () {
+      var neu = FATV.modell.baue(FATV_TESTDATEN.cache, []);
+      ui.neuesModell(neu);                                       // Hintergrund-Einlesen fertig, waehrend der Wiedergabe
+      ok("6: Player bleibt trotz neuem Modell sichtbar", !!document.querySelector(".player") && ui.modell === m);
+      ok("9a: Bedienleiste zu Beginn sichtbar", !document.querySelector(".player.ruhig"));
+    }, 400);
+    setTimeout(function () { ok("9b: Bedienleiste blendet sich beim Spielen aus", !!document.querySelector(".player.ruhig")); }, 6500);
+    setTimeout(function () {
+      ui.taste("zurueck", "down");
+      ok("6b: nach dem Player ist das neue Modell aktiv", !document.querySelector(".player") && ui.modell !== m && ui.modell.platten.filme === true);
+      ok("13b: Verlauf der Sitzung bleibt erhalten", ui.modell.verlauf.some(function (v) { return v.position > 0; }));
+    }, 7000);
+  }
   else if (a !== "start") ui.wurzelAnsicht(a);
   (p.tasten ? p.tasten.split(",") : []).forEach(function (t) { ui.taste(t); });
   document.querySelectorAll("img[data-src]").forEach(function (i) { i.src = i.getAttribute("data-src"); });

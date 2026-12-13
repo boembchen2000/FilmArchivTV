@@ -14,7 +14,7 @@
     /** Prüft ein Schreibziel und gibt es unverändert zurück oder wirft. */
     function pruefeSchreibziel(pfad) {
         if (typeof pfad !== "string" || !pfad) throw SchreibschutzFehler("leeres Ziel");
-        if (pfad.indexOf("\\") >= 0 || pfad.indexOf(":") >= 0 || pfad.indexOf("\0") >= 0) throw SchreibschutzFehler("unzulässige Zeichen in " + pfad);
+        if (pfad.indexOf("\\") >= 0 || pfad.indexOf(":") >= 0 || pfad.indexOf("%") >= 0 || pfad.indexOf("\0") >= 0) throw SchreibschutzFehler("unzulässige Zeichen in " + pfad);
         var teile = pfad.split("/");
         if (teile[0] !== WURZEL) throw SchreibschutzFehler("Ziel außerhalb von wgt-private: " + pfad);
         for (var i = 1; i < teile.length; i++) {

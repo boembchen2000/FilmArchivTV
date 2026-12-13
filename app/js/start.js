@@ -27,18 +27,25 @@
     }
 
     // Verlauf/Positionen und Meine Liste: nur wgt-private, atomar, robust gegen kaputte Dateien (kern/nutzerdaten.js)
-    var nd = F.nutzerdaten.nutzerdaten(sp), daten = nd.laden();
+    var ui = null;
+    var nd = F.nutzerdaten.nutzerdaten(sp, { fehler: function (t) { if (ui) ui.meldung("Speichern nicht möglich: " + t); } }), daten = nd.laden();
     function modell(verlauf) { return F.modell.baue(F.katalog.laden(sp), verlauf, uri); }
-    var ui = F.oberflaeche(wurzel, modell(daten.verlauf), {
+    ui = F.oberflaeche(wurzel, modell(daten.verlauf), {
         liste: daten.liste,
         verlaufGeaendert: function (v) { nd.speichereVerlauf(v); },
         listeGeaendert: function (l) { nd.speichereListe(l); },
-        beenden: function () { tizen.application.getCurrentApplication().exit(); },
+        beenden: function () {   // ausstehende Schreibvorgänge abschließen (höchstens 3 s), dann beenden
+            var weg = function () { try { tizen.application.getCurrentApplication().exit(); } catch (e) { /* nichts */ } };
+            var fertig = false, einmal = function () { if (!fertig) { fertig = true; weg(); } };
+            setTimeout(einmal, 3000); nd.fertig().then(einmal, einmal);
+        },
         playerQuelle: { backend: function () { return F.avplay(window.webapis); }, uri: dateiUri }
     });
     F.einlesen.einlesen(tq, sp, { fortschritt: ui.einlesestatus, verkleinern: F.bilder.verkleinern, zuordnung: function (z) { platten = z; } }).then(function () {
         ui.einlesestatus("");
         ui.neuesModell(modell(ui.modell.verlauf));
     }, function (f) { ui.einlesestatus("Einlesen fehlgeschlagen: " + (f && f.message || f)); });
-    if (daten.meldungen.length) ui.meldung("Gespeicherte Daten waren teilweise beschädigt – Sicherung in wgt-private/defekt, Rest übernommen.");
+    if (daten.meldungen.length) nd.sicherungen().then(function (m) {
+        ui.meldung(m.length ? m.join(" · ") : "Gespeicherte Daten waren teilweise unbrauchbar – brauchbare Einträge wurden übernommen.");
+    });
 }());

@@ -76,20 +76,21 @@
             player = F.playeransicht.oeffne(app, wurzel.querySelector(".screen"), eintrag, position || 0, optionen.playerQuelle);
         };
         /** Position merken und dauerhaft sichern (wgt-private, über optionen.verlaufGeaendert). */
-        function merkePosition(eintrag, position, dauer) {
+        /** Position merken und dauerhaft sichern (wgt-private, über optionen.verlaufGeaendert); Regeln in modell.merkePosition. */
+        function merkePosition(eintrag, position, dauer, bestaetigt) {
             var d = F.playeransicht.dateiVon(eintrag);
-            if (!d || !d.schluessel || !(position > 0)) return;
-            app.modell.verlauf = app.modell.verlauf.filter(function (v) { return v.schluessel !== d.schluessel; });
-            app.modell.verlauf.unshift({ schluessel: d.schluessel, position: position, dauer: dauer || d.dauer || 0, zeit: Date.now() });
-            if (optionen.verlaufGeaendert) optionen.verlaufGeaendert(app.modell.verlauf);
+            if (!d) return;
+            var e = F.modell.merkePosition(app.modell.verlauf, d.schluessel, position, dauer, d.dauer, bestaetigt, Date.now());
+            app.modell.verlauf = e.verlauf;
+            if (e.geaendert && optionen.verlaufGeaendert) optionen.verlaufGeaendert(app.modell.verlauf);
         }
         /** Während der Wiedergabe regelmäßig sichern (Schutz bei Stromausfall/hartem Ausschalten). */
-        app.playerZwischenstand = function (eintrag, position, dauer) { merkePosition(eintrag, position, dauer); };
+        app.playerZwischenstand = function (eintrag, position, dauer) { merkePosition(eintrag, position, dauer, false); };
         /** Nach dem Player: Position sichern und Ansicht auffrischen – nie automatisch weiterspielen. */
-        app.playerBeendet = function (eintrag, position, dauer, grund) {
+        app.playerBeendet = function (eintrag, position, dauer, grund, gestartet) {
             player = null;
-            merkePosition(eintrag, position, dauer);
-            zeichne();
+            merkePosition(eintrag, position, dauer, !!gestartet);
+            if (wartendesModell) { var wm = wartendesModell; wartendesModell = null; app.neuesModell(wm); } else zeichne();
             if (grund === "tv-aus") app.meldung("Wiedergabe beendet. Mit OK auf „Fortsetzen“ geht es an derselben Stelle weiter.");
         };
         app.meldung = function (text) {
@@ -112,7 +113,13 @@
         };
         app.sucheText = "";
         app.einlesestatus = function (text) { var e = document.getElementById("einlesestatus"); if (e) e.textContent = text || ""; };
-        app.neuesModell = function (m) { app.modell = m; stapel.forEach(function (e) { e.fokus = null; }); stapel = [stapel[0]]; zeichne(); };
+        var wartendesModell = null;
+        /** Neues Modell (z. B. nach dem Hintergrund-Einlesen). Während Wiedergabe oder offenem Dialog zurückgestellt – der Player darf nie überzeichnet werden. */
+        app.neuesModell = function (m) {
+            if (player || dialog) { wartendesModell = m; return; }
+            m.verlauf = app.modell.verlauf;       // aktueller Verlauf der Sitzung gewinnt
+            app.modell = m; stapel.forEach(function (e) { e.fokus = null; }); stapel = [stapel[0]]; zeichne();
+        };
 
         function zeigeDialog(titel, text, knoepfe) {
             dialog = { knoepfe: knoepfe, i: 0 };
@@ -127,6 +134,7 @@
             } else if (r === "ok" || r === "zurueck") {
                 var k = r === "ok" ? dialog.knoepfe[dialog.i][1] : null;
                 document.getElementById("dialog").remove(); dialog = null;
+                if (wartendesModell) { var wm = wartendesModell; wartendesModell = null; app.neuesModell(wm); }
                 if (k) k();
             }
         }

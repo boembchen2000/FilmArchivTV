@@ -4,10 +4,11 @@
     var knoten = typeof module !== "undefined" && module.exports;
     var sp = knoten ? require("./spulen.js") : window.FATV.spulen;
 
+    var SPRUNG_FRIST = 10000;   // ms: so lange wartet ein seekTo auf seinen Rückruf
     /**
      * steuerung(backend, optionen) – backend: { oeffne(uri, rechteck, rueckrufe), spiele(), pause(), springe(sek, ok, fehler), schliesse() }
      * rueckrufe: { bereit(dauerSek), zeit(sek), ende(), fehler(text), puffert(bool) }
-     * optionen: { jetzt(), melden(status), beendet(position, dauer, grund), uhr: { setTimeout, clearTimeout } }
+     * optionen: { jetzt(), melden(status), beendet(position, dauer, grund, gestartet), uhr: { setTimeout, clearTimeout } }
      * Kein Autostart: abgespielt wird nur nach starten(), das die Oberfläche erst nach OK aufruft.
      */
     function steuerung(backend, optionen) {
@@ -17,13 +18,31 @@
         var spuler = sp.spuler();
         var SUCHLAUF = [8, 20, 60, 180];          // Sekunden Film je Sekunde bei Vorlauf/Rücklauf-Taste (Stufe 1–4)
         var s = { zustand: "leer", position: 0, dauer: 0, ziel: null, stufe: null, puffert: false, fehler: null, hinweis: null };
-        var warSpielend = false, festlegen = null, suchlauf = null, letzteTaste = 0, sucht = false, laedtFrist = null, aus = false;
+        var warSpielend = false, festlegen = null, suchlauf = null, letzteTaste = 0, sucht = false, laedtFrist = null, aus = false, gespielt = false;
 
         function melde() { if (o.melden) o.melden(Object.assign({}, s)); }
-        function setze(x) { Object.assign(s, x); melde(); }
+        function setze(x) { Object.assign(s, x); if (x.zustand === "spielt") gespielt = true; melde(); }
+
+        /** seekTo mit Frist: genau EIN Ergebnis (ok/fehler/Zeitüberschreitung); danach ignorierte Nachzügler. */
+        function springe(ziel, fertig) {
+            var erledigt = false, frist = null;
+            function ergebnis(erfolg) {
+                if (erledigt) return; erledigt = true;
+                uhr.clearTimeout(frist);
+                if (aus || s.zustand === "fehler") return;
+                fertig(erfolg);
+            }
+            frist = uhr.setTimeout(function () { ergebnis(false); }, SPRUNG_FRIST);
+            try { backend.springe(ziel, function () { ergebnis(true); }, function () { ergebnis(false); }); } catch (e) { ergebnis(false); }
+        }
+
+        function aufraeumen() {   // alle ausstehenden Timer/Zustände entwerten
+            uhr.clearTimeout(festlegen); festlegen = null; uhr.clearTimeout(laedtFrist);
+            suchlauf = null; spuler.beenden(); letzteTaste = 0; sucht = false;
+        }
         function fehler(text) {
             if (aus) return;
-            uhr.clearTimeout(laedtFrist);
+            aufraeumen();
             try { backend.schliesse(); } catch (e) { /* schon zu */ }
             setze({ zustand: "fehler", fehler: text, ziel: null, stufe: null });
         }
@@ -35,15 +54,20 @@
             try {
                 backend.oeffne(uri, rechteck, {
                     bereit: function (dauer) {
-                        if (aus) return;
+                        if (aus || s.zustand !== "laedt") return;
                         s.dauer = dauer > 0 ? dauer : 0;
-                        var los = function () { if (aus) return; uhr.clearTimeout(laedtFrist); try { backend.spiele(); setze({ zustand: "spielt" }); } catch (e) { fehler(pruefung ? pruefung.fehlertext : String(e)); } };
-                        if (position > 1 && (!s.dauer || position < s.dauer - 2)) backend.springe(position, los, los); else { s.position = 0; los(); }
+                        var los = function (erfolg) {
+                            if (aus || s.zustand !== "laedt") return;
+                            uhr.clearTimeout(laedtFrist);
+                            if (erfolg === false) { s.position = 0; s.hinweis = "Die gespeicherte Stelle konnte nicht angesprungen werden – Wiedergabe beginnt von vorn."; }
+                            try { backend.spiele(); setze({ zustand: "spielt" }); } catch (e) { fehler(pruefung ? pruefung.fehlertext : String(e)); }
+                        };
+                        if (position > 1 && (!s.dauer || position < s.dauer - 2)) springe(position, los); else { s.position = 0; los(true); }
                     },
-                    zeit: function (sek) { if (!aus && !sucht && sek >= 0) { s.position = sek; melde(); } },
+                    zeit: function (sek) { if (!aus && !sucht && s.zustand !== "fehler" && sek >= 0) { s.position = sek; melde(); } },
                     ende: function () { beenden("ende"); },
                     fehler: function () { fehler(pruefung ? pruefung.fehlertext : "Wiedergabefehler."); },
-                    puffert: function (b) { if (!aus) setze({ puffert: !!b }); }
+                    puffert: function (b) { if (!aus && s.zustand !== "fehler") setze({ puffert: !!b }); }
                 });
             } catch (e) { fehler(pruefung ? pruefung.fehlertext : String(e)); }
         }
@@ -57,36 +81,41 @@
             if (warSpielend) backend.pause();
             s.zustand = "spult";
         }
-        function zielAnwenden() {
-            uhr.clearTimeout(festlegen); festlegen = null;
-            var ziel = suchlauf ? zielSuchlauf(jetzt()) : spuler.beenden();
-            suchlauf = null; spuler.beenden();
-            if (ziel === null || ziel === undefined) ziel = s.position;
-            sucht = true;
-            setze({ ziel: ziel, stufe: null });
-            var fertig = function () {
-                sucht = false;
-                if (aus) return;
-                s.position = ziel;
-                if (warSpielend) { backend.spiele(); setze({ zustand: "spielt", ziel: null }); } else setze({ zustand: "pausiert", ziel: null });
-            };
-            backend.springe(ziel, fertig, fertig);
-        }
         function zielSuchlauf(t) {
             return sp.begrenze(suchlauf.basis + suchlauf.richtung * (t - suchlauf.seit) / 1000 * SUCHLAUF[suchlauf.stufe], s.dauer);
         }
+        /** Aktuelles Spulziel (auch bei noch gehaltener Taste) – bevor irgendetwas zurückgesetzt wird. */
+        function aktuellesZiel(t) {
+            if (suchlauf) return zielSuchlauf(t);
+            if (spuler.aktiv()) { var z = spuler.ziel(t); if (z !== null && z !== undefined) return z; }
+            return s.ziel !== null && s.ziel !== undefined ? s.ziel : s.position;
+        }
+        function zielAnwenden() {
+            if (s.zustand !== "spult" || sucht) return;
+            var ziel = aktuellesZiel(jetzt());
+            uhr.clearTimeout(festlegen); festlegen = null;
+            suchlauf = null; spuler.beenden(); letzteTaste = 0;
+            sucht = true;
+            setze({ ziel: ziel, stufe: null });
+            springe(ziel, function (erfolg) {
+                sucht = false;
+                if (erfolg) s.position = ziel; else s.hinweis = "Sprung nicht möglich – die Stelle bleibt unverändert.";
+                if (warSpielend) { try { backend.spiele(); } catch (e) { return fehler(String(e)); } setze({ zustand: "spielt", ziel: null }); }
+                else setze({ zustand: "pausiert", ziel: null });
+            });
+        }
         function aktualisiere(t) {
-            if (s.zustand !== "spult") return;
+            if (s.zustand !== "spult" || sucht) return;
             if (suchlauf) { setze({ ziel: zielSuchlauf(t), stufe: (suchlauf.richtung > 0 ? "▸▸ ×" : "◂◂ ×") + SUCHLAUF[suchlauf.stufe] }); return; }
-            // Rückfall, falls das Gerät kein keyup schickt: nach 700 ms ohne Wiederholung gilt die Taste als losgelassen
-            if (spuler.stufe(t) !== null || spuler.aktiv()) {
+            if (spuler.aktiv()) {
+                // Rückfall, falls das Gerät kein keyup schickt: nach 700 ms ohne Wiederholung gilt die Taste als losgelassen
                 if (letzteTaste && t - letzteTaste > 700 && spuler.ziel(t) !== null) loslassen(letzteTaste);
                 var st = spuler.stufe(t);
                 setze({ ziel: spuler.ziel(t), stufe: st ? (spuler.richtung() > 0 ? "▸▸ " : "◂◂ ") + st : null });
             }
         }
         function loslassen(t) {
-            if (s.zustand !== "spult" || suchlauf) return;
+            if (s.zustand !== "spult" || suchlauf || sucht || !spuler.aktiv()) return;
             spuler.loslassen(t); letzteTaste = 0;
             setze({ ziel: spuler.ziel(t), stufe: null });
             uhr.clearTimeout(festlegen);
@@ -95,16 +124,17 @@
 
         function taste(r, art) {
             var t = jetzt();
+            if (aus) return true;
             if (s.zustand === "fehler") { if (art !== "up" && (r === "ok" || r === "zurueck" || r === "stopp")) beenden("fehler"); return true; }
             if (r === "zurueck" || r === "stopp") { if (art !== "up") beenden("stopp"); return true; }
             if (s.zustand === "laedt" || s.zustand === "leer" || sucht) return true;
             if (r === "links" || r === "rechts") {
                 var richtung = r === "rechts" ? 1 : -1;
                 if (art === "up") { loslassen(t); return true; }
-                if (suchlauf) { suchlauf = null; }
+                if (suchlauf) { var b0 = zielSuchlauf(t); suchlauf = null; spuler.beenden(); s.ziel = b0; }
                 spulenBeginnen();
                 uhr.clearTimeout(festlegen);
-                spuler.druecken(richtung, s.position, s.dauer, t);
+                spuler.druecken(richtung, aktuellesBasis(t), s.dauer, t);
                 letzteTaste = t;
                 aktualisiere(t);
                 return true;
@@ -115,12 +145,12 @@
                 spulenBeginnen();
                 uhr.clearTimeout(festlegen);
                 if (suchlauf && suchlauf.richtung === ri) { suchlauf.basis = zielSuchlauf(t); suchlauf.seit = t; suchlauf.stufe = Math.min(SUCHLAUF.length - 1, suchlauf.stufe + 1); }
-                else { var b = spuler.aktiv() ? spuler.ziel(t) : (s.ziel !== null ? s.ziel : s.position); spuler.beenden(); suchlauf = { basis: b, richtung: ri, seit: t, stufe: 0 }; }
+                else { var b = aktuellesZiel(t); spuler.beenden(); suchlauf = { basis: b, richtung: ri, seit: t, stufe: 0 }; }
                 aktualisiere(t);
                 return true;
             }
             if (r === "ok" || r === "playpause") {
-                if (s.zustand === "spult") { warSpielend = warSpielend || r === "playpause" || r === "ok"; zielAnwenden(); }
+                if (s.zustand === "spult") { warSpielend = true; zielAnwenden(); }
                 else if (s.zustand === "spielt") pause(); else weiter();
                 return true;
             }
@@ -128,22 +158,23 @@
             if (r === "pause") { if (s.zustand === "spult") { warSpielend = false; zielAnwenden(); } else pause(); return true; }
             return false;
         }
+        function aktuellesBasis(t) { return s.zustand === "spult" && s.ziel !== null && s.ziel !== undefined && !spuler.aktiv() ? s.ziel : s.position; }
 
         function beenden(grund) {
             if (aus) return;
             aus = true;
-            uhr.clearTimeout(festlegen); uhr.clearTimeout(laedtFrist);
+            aufraeumen();
             try { backend.schliesse(); } catch (e) { /* bereits geschlossen */ }
             var pos = s.position;
             setze({ zustand: "beendet" });
-            if (o.beendet) o.beendet(grund === "ende" ? s.dauer : pos, s.dauer, grund);
+            if (o.beendet) o.beendet(grund === "ende" ? s.dauer : pos, s.dauer, grund, gespielt && grund !== "fehler");
         }
         /** TV-Aus / App verdeckt: sofort beenden, später NICHT automatisch fortsetzen. */
         function sichtbarkeit(sichtbar) { if (!sichtbar) beenden("tv-aus"); }
 
         return { starten: starten, taste: taste, tick: aktualisiere, sichtbarkeit: sichtbarkeit, beenden: beenden, status: function () { return Object.assign({}, s); } };
     }
-    var api = { steuerung: steuerung };
+    var api = { steuerung: steuerung, SPRUNG_FRIST: SPRUNG_FRIST };
 
     if (typeof window !== "undefined") { window.FATV = window.FATV || {}; window.FATV.steuerung = api; }
     if (knoten) module.exports = api;
