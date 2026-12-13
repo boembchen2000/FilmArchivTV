@@ -35,3 +35,7 @@ Zusätzlich verhindert `tests/m1/schutz.test.js` (Codex) automatisch, dass solch
 - T06 in `js/testdateien.js` enthält einen kurzen DOS-Dateinamen (`TH967D~1.MP4`) aus dem Windows-Scan; auf dem TV existiert dieser Name nicht. T06 ist am TV über den Browser auszuwählen oder die Liste ist vor dem Test zu korrigieren.
 - Ob die Plattform `externalstorage` technisch auf Lesen begrenzt, ist nicht belegt (Restrisiko laut m1-privilegien.md); der Code selbst schreibt nicht.
 - Vor der Paketierung wird diese Prüfung am exakt verpackten Inhalt (.wgt) wiederholt (gleiche Grep-Liste, Prüfsumme festhalten).
+
+## Nachtrag Paketprüfung (13.12.2026, ca. 18:53)
+
+Unsigniertes Testpaket aus genau den geprüften Quelldateien erstellt (ZIP, außerhalb von Git: C:\Users\boemb\.filmarchivtv\tmp\FaTvDiag01-unsigniert.wgt, SHA256 66BB966197E70FCADC85B57663BAC6D4D7F7B9253C4036A509A471D763736D63, 8 Dateien, identische Größen wie geprüft). Signiertes Paket folgt erst nach der Zertifikatssitzung; dann Grep-Prüfung am signierten .wgt wiederholen.
