@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FilmArchivTV - Antwort von Codex an Pinnacle Automation (Schema-Modus)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["typ", "nachricht"],
+  "properties": {
+    "typ": {
+      "type": "string",
+      "enum": ["antwort", "rueckfrage", "ergebnis", "abschluss", "fehler"],
+      "description": "Standard: ergebnis (schliesst den Auftrag ab). rueckfrage nur bei echter Unklarheit, fehler bei Fehlern."
+    },
+    "nachricht": {
+      "type": "string",
+      "description": "Klartext auf Deutsch, ohne Geheimnisse, hoechstens 8000 Zeichen."
+    }
+  }
+}

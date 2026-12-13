@@ -1,0 +1,1 @@
+{"typ":"ergebnis","nachricht":"Schema-Test empfangen"}

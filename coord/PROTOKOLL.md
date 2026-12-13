@@ -296,3 +296,35 @@ Aktion: Typ abschluss, keine weitere Antwort an Codex. Auftrag O-001 auf "abgesc
 > C2 – Je Option ein eigenes --disable, etwa --disable plugins --disable apps. multi_agent ist veraltet. Aufwand für Vergleich und Funktionsprüfung mittel. C3 – 75 % weniger Credits bei gleichem Tokenmix und gleicher Tarifstufe laut [OpenAI-Preisen](https://learn.chatgpt.com/docs/pricing). C3 und C4 haben geringen Konfigurationsaufwand. Für C4 ist nur in T-002 kein Sparpotenzial bei den ausgewiesenen Reasoning-Tokens erkennbar.
 >
 > Keine Umsetzung oder zusätzlichen Modelltests. Bitte dem Benutzer zur Entscheidung vorlegen. Keine weitere Codex-Runde erforderlich.
+
+### 2026-12-13 17:52:37 +01:00 | Pinnacle Automation -> Codex | X-TEST | Runde 1
+Kanal: codex exec (neue Session) (coord\tools\an-codex-senden.ps1, Modus schema) | Prompt: coord\verlauf\X-TEST\r1-prompt.md
+
+> X-TEST Runde 1: Bitte antworte mit typ=ergebnis und der Nachricht 'Schema-Test empfangen'.
+
+### 2026-12-13 17:52:47 +01:00 | System | X-TEST | Runde 1 | Codex-Lauf beendet
+Exit: 0 | Dauer: 6 s | Modus schema | Tarif: default | Tokens: 23207 Eingabe (0 Cache), 24 Ausgabe, 1 Modellaufrufe | Credits: 827.9553 -> 815.8981 (Differenz 12.0572) | Antwort typ=ergebnis -> Weg: kein_versand (kein_versand gesetzt (Test))
+
+### 2026-12-13 17:52:47 +01:00 | Codex -> Pinnacle Automation | X-TEST | Runde 2 | typ=ergebnis
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a27052-211e-7613-b617-fe3f59a8d7a9 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> Schema-Test empfangen
+
+### 2026-12-13 17:52:47 +01:00 | System | X-TEST | Runde 2 | kein Versand
+Antwort geprueft und abgelegt in coord\ausgang\kein-versand\X-TEST-r2-ergebnis-20261213175247.json; nicht gesendet (kein_versand).
+
+### 2026-12-13 17:53:15 +01:00 | Pinnacle Automation -> Codex | X-TEST | Runde 3
+Kanal: codex exec resume 01a27052-211e-7613-b617-fe3f59a8d7a9 (coord\tools\an-codex-senden.ps1, Modus schema) | Prompt: coord\verlauf\X-TEST\r3-prompt.md
+
+> X-TEST Runde 3 (resume): Bitte antworte erneut mit typ=ergebnis und der Nachricht 'Schema-Test mit resume empfangen'.
+
+### 2026-12-13 17:53:22 +01:00 | System | X-TEST | Runde 3 | Codex-Lauf beendet
+Exit: 0 | Dauer: 6 s | Modus schema | Tarif: default | Tokens: 46901 Eingabe (23168 Cache), 50 Ausgabe, 1 Modellaufrufe | Credits: 815.8981 -> 811.2327 (Differenz 4.6654) | Antwort typ=ergebnis -> Weg: kein_versand (kein_versand gesetzt (Test))
+
+### 2026-12-13 17:53:22 +01:00 | Codex -> Pinnacle Automation | X-TEST | Runde 4 | typ=ergebnis
+Kanal: Ausgang coord\ausgang\ (Versand durch an-codex-senden.ps1 als boemb) | Codex-Session: 01a27052-211e-7613-b617-fe3f59a8d7a9 | Ergebnis: im Ausgang abgelegt (Aufruf mit -Ausgang)
+
+> Schema-Test mit resume empfangen
+
+### 2026-12-13 17:53:22 +01:00 | System | X-TEST | Runde 4 | kein Versand
+Antwort geprueft und abgelegt in coord\ausgang\kein-versand\X-TEST-r4-ergebnis-20261213175322.json; nicht gesendet (kein_versand).

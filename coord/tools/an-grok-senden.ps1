@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   FilmArchivTV: Sendet eine signierte Nachricht von Codex an Pinnacle Automation (Grok Bot) per Webhook.
 
@@ -25,6 +25,8 @@
   powershell -NoProfile -ExecutionPolicy Bypass -File coord\tools\an-grok-senden.ps1 -AuftragId T-001 -Runde 2 -Typ antwort -Nachricht "Text" -Ausgang
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File coord\tools\an-grok-senden.ps1 -AuftragId T-001 -Runde 2 -Typ antwort -Nachricht "Text"
+.EXAMPLE
+  Launcher (Schema-Modus): ... -AuftragId T-003 -Runde 2 -Typ ergebnis -NachrichtDatei <Textdatei> -Ausgang
 #>
 [CmdletBinding()]
 param(
@@ -32,6 +34,7 @@ param(
     [int]$Runde,
     [string]$Typ,
     [string]$Nachricht,
+    [string]$NachrichtDatei,
     [string]$CodexSessionId,
     [switch]$Ausgang,
     [string]$AusgangDatei
@@ -106,6 +109,14 @@ if ($AusgangDatei) {
     $KanalText = "Webhook aus Ausgang $(Split-Path $voll -Leaf) (Versand durch Launcher als boemb)"
     $MitText = $false
     $Ausgang = $false
+}
+
+# --- Nachricht aus Textdatei (Launcher im Schema-Modus; vermeidet Quoting-Probleme der Kommandozeile) ---
+# Die Datei wird nur als Text gelesen, nie ausgefuehrt.
+if ($NachrichtDatei -and -not $AusgangDatei) {
+    if (-not (Test-Path $NachrichtDatei)) { Exit-Mit 2 "Nachricht-Datei fehlt: $NachrichtDatei" }
+    if ((Get-Item $NachrichtDatei).Length -gt 65536) { Exit-Mit 2 'Nachricht-Datei ist groesser als 64 KB.' }
+    $Nachricht = [IO.File]::ReadAllText((Resolve-Path $NachrichtDatei).Path, (New-Object System.Text.UTF8Encoding($false)))
 }
 
 # --- Parameter pruefen ---

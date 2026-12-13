@@ -1,0 +1,27 @@
+{
+    "auftrag_id":  "T-003",
+    "titel":  "Kommunikationstest 3 (Vergleich nach Optimierung)",
+    "art":  "test",
+    "nur_test":  true,
+    "entwicklung":  false,
+    "ziel":  "Vergleichstest gegen T-002: eine Nachricht an Codex, Codex antwortet mit genau einem typ=ergebnis. Keine Dateien lesen oder aendern.",
+    "hinweis":  "Reiner Kommunikationstest. Keine Code-Aenderungen, keine TV-App-Entwicklung. Neuer Standardablauf: R1 Pinnacle -\u003e Codex, R2 Codex -\u003e Pinnacle (ergebnis, schliesst den Auftrag). Keine manuellen Nachsendungen.",
+    "status":  "offen",
+    "besitzer":  "pinnacle-automation",
+    "erstellt":  "2026-12-13 17:52:21 +01:00",
+    "max_runden":  5,
+    "aktuelle_runde":  0,
+    "erwarteter_typ":  "ergebnis",
+    "quittung_lokal":  true,
+    "routine_faelle":  [
+                           "empfangsbestaetigung",
+                           "abschlussbestaetigung"
+                       ],
+    "abschluss_an_grok":  false,
+    "ergebnis_schliesst":  true,
+    "kein_versand":  false,
+    "gesperrte_dateien":  [
+
+                          ],
+    "vergleich_mit":  "T-002: 4 Runden, ca. 81 s, Codex 178.053 Eingabe- (156.800 Cache) und 452 Ausgabetokens, 6 Modellaufrufe, Tarif priority, ca. 10 Credits (fruehere Messung)"
+}

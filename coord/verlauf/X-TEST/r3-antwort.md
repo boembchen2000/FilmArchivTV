@@ -1,0 +1,1 @@
+{"typ":"ergebnis","nachricht":"Schema-Test mit resume empfangen"}
