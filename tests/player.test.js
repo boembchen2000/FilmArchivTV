@@ -14,7 +14,7 @@ test("Spulen: Antippen = kleiner Schritt 1–3 s, Halten wird stufenweise schnel
     const tempo = sp.strecke(t + 100) - sp.strecke(t); assert.ok(tempo >= tempoVorher - 1e-9, "Tempo nimmt nie ab"); tempoVorher = tempo;
   }
   assert.ok(sp.strecke(10000) > 600, "langes Halten spult viele Minuten");
-  assert.strictEqual(sp.stufe(200), null); assert.strictEqual(sp.stufe(6000), "×900"); assert.strictEqual(sp.stufe(3000), "×250");
+  assert.strictEqual(sp.stufe(200), null); assert.strictEqual(sp.stufe(6000), "×" + Math.round(sp.tempo(6000))); assert.strictEqual(sp.stufe(3000), "×" + Math.round(sp.tempo(3000)));
 });
 
 test("Spuler: mehrfaches Antippen summiert, Grenzen 0 und Ende", () => {

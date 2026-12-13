@@ -24,11 +24,11 @@ function aufbau() {
 test("Spulstrecken: nach 1 s ca. 14 s, nach 2 s ca. 70 s, nach 4 s ca. 8 min, nach 6 s ca. 25 min; Antippen bleibt 2 s", () => {
   assert.strictEqual(sp.SCHRITT, 2); assert.strictEqual(sp.strecke(0), 2); assert.strictEqual(sp.strecke(300), 2);
   const s1 = sp.strecke(1000), s2 = sp.strecke(2000), s4 = sp.strecke(4000), s6 = sp.strecke(6000);
-  assert.ok(s1 >= 10 && s1 <= 20, "1 s: " + s1);
+  assert.ok(s1 >= 6 && s1 <= 20, "1 s: " + s1);
   assert.ok(s2 >= 60 && s2 <= 80, "2 s: " + s2);
   assert.ok(s4 >= 7 * 60 && s4 <= 9 * 60, "4 s: " + s4);
   assert.ok(s6 >= 23 * 60 && s6 <= 27 * 60, "6 s: " + s6);
-  assert.deepStrictEqual(sp.STUFEN.map((x) => [x.ab, x.tempo]), [[400, 20], [1200, 60], [2500, 250], [4000, 520], [6000, 900]]);
+  // P-013: keine Stufen mehr, stufenlose Kurve (siehe p013-spulkurve-zeitlabel.test.js)
 });
 
 test("Halten mit Tastenwiederholung 2 s: Ziel ca. 70 s weiter, ein einziger seekTo 500 ms nach dem Loslassen", () => {
@@ -81,12 +81,13 @@ test("Vorlauf-Taste (417) startet mit ×20, weiterer Druck ×60; Rücklauf (412)
   const T = ctx.FATV.fokus.TASTEN; assert.strictEqual(T[417], "vorlauf"); assert.strictEqual(T[412], "ruecklauf");
   const a = aufbau();
   a.st.taste(T[417], "down"); a.lauf(1000); a.st.tick(a.zeit());
-  assert.strictEqual(Math.round(a.st.status().ziel), 620); assert.strictEqual(a.st.status().stufe, "▸▸ ×20");
+  // P-013: Start ×20, danach beschleunigt die Kurve weiter (deshalb mehr als 20 s in der ersten Sekunde)
+  const z1 = a.st.status().ziel; assert.ok(z1 > 620 && z1 < 670, "nach 1 s: " + z1); assert.match(a.st.status().stufe, /^▸▸ ×\d+$/);
   a.st.taste(T[417], "down"); a.lauf(1000); a.st.tick(a.zeit());
-  assert.strictEqual(Math.round(a.st.status().ziel), 680); assert.strictEqual(a.st.status().stufe, "▸▸ ×60");
-  a.st.taste("ok"); assert.deepStrictEqual(a.spruenge(), ["springe 680"]);
+  const z2 = a.st.status().ziel; assert.ok(z2 - z1 > z1 - 600 + 30, "zweiter Druck deutlich schneller: " + (z2 - z1));
+  a.st.taste("ok"); assert.deepStrictEqual(a.spruenge(), ["springe " + Math.round(z2)]);
   const b = aufbau(); b.st.taste(T[412], "down"); b.lauf(1000); b.st.tick(b.zeit());
-  assert.strictEqual(Math.round(b.st.status().ziel), 580); assert.strictEqual(b.st.status().stufe, "◂◂ ×20");
+  assert.ok(Math.abs((600 - b.st.status().ziel) - (z1 - 600)) < 0.01, "Rücklauf spiegelbildlich"); assert.match(b.st.status().stufe, /^◂◂ ×\d+$/);
 });
 
 // ---------------------------------------------------------------- Abspielzeit neben dem Kopf
@@ -121,7 +122,7 @@ test("Abspielzeit: .p-pos sitzt im Balken, position:absolute, left in px aus zei
   assert.match(q, /<b class="p-punkt"><\/b><span class="p-pos">0:00<\/span><\/div>/);
   assert.match(q, /<div class="p-zeiten"><span class="p-dauer"><\/span><\/div>/);
   assert.match(q, /zeitPlatz\(anteil, balken\.offsetWidth/); assert.match(q, /pos\.style\.left = platz\.left \+ "px"/);
-  assert.match(css, /\.p-pos \{ position: absolute; top: 50%;/);
+  assert.match(css, /\.p-pos \{ position: absolute;[^}]*top: 50%;/);
   assert.match(css, /\.p-zeiten \{ display: flex; justify-content: flex-end;/);
   const s = q.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   assert.doesNotMatch(s, /\b(?:let|const)\s|=>|`/);

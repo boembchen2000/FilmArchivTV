@@ -34,7 +34,7 @@
             '<div class="p-tags">' + (d.video ? '<span class="tag">' + fm.html(fm.format(d.video)) + '</span><span class="tag">' + fm.html(fm.qualitaet(d.video)) + "</span>" : "") +
             (r.art === "letterbox" ? '<span class="tag">Letterbox</span>' : r.art === "pillarbox" ? '<span class="tag">Seitenbalken</span>' : "") + "</div></div>" +
             '<div class="p-mitte"></div><div class="p-hinweis"></div>' +
-            '<div class="p-unten"><div class="p-blase"></div><div class="p-balken"><i class="p-fuell"></i><i class="p-ziel"></i><b class="p-punkt"></b><span class="p-pos">0:00</span></div>' +
+            '<div class="p-unten"><div class="p-balken"><i class="p-fuell"></i><i class="p-ziel"></i><b class="p-punkt"></b><span class="p-pos">0:00</span></div>' +
             '<div class="p-zeiten"><span class="p-dauer"></span></div>' +
             '<div class="keys"><span><span class="key">OK</span>Pause / Weiter</span><span><span class="key">◀ ▶</span>Spulen (halten = schneller)</span><span><span class="key">↩</span>Beenden</span></div></div>' +
             '<div class="p-fehler"></div>';
@@ -67,10 +67,6 @@
             pos.style.left = platz.left + "px";
             pos.className = "p-pos " + platz.seite;
             q(".p-dauer").textContent = dauer ? fm.zeit(dauer) : "";
-            var blase = q(".p-blase");
-            blase.style.left = "calc(" + (anteil * 100) + "% + 96px)";
-            blase.style.display = spult ? "block" : "none";
-            blase.innerHTML = spult ? "<b>" + fm.zeit(anzeige) + "</b>" + (s.stufe ? "<span>" + fm.html(s.stufe) + "</span>" : "") : "";
             q(".p-mitte").innerHTML = s.zustand === "pausiert" ? '<div class="p-symbol">❚❚</div>' : s.zustand === "laedt" || s.puffert ? '<div class="p-laedt"></div>' : "";
             q(".p-hinweis").textContent = s.hinweis || "";
             q(".p-hinweis").style.display = s.hinweis && s.zustand !== "fehler" ? "block" : "none";
@@ -88,14 +84,19 @@
         function sichtbar() { st.sichtbarkeit(!document.hidden); }
         document.addEventListener("visibilitychange", sichtbar);
         var letzterStand = Date.now();
-        uhr = setInterval(function () {
+        // P-013: beim Spulen einmal pro Bild (requestAnimationFrame, ca. 60 Hz) neu zeichnen, sonst alle 100 ms – flüssige Bewegung des Ziels.
+        var raf = typeof window.requestAnimationFrame === "function" ? function (f) { return window.requestAnimationFrame(f); } : null;
+        var takt = function () {
+            if (!offen) return;
             st.tick(Date.now());
             var s = st.status();
             if (s.zustand === "spielt" && Date.now() - letzterStand > 30000 && app.playerZwischenstand) { letzterStand = Date.now(); app.playerZwischenstand(eintrag, s.position, s.dauer); }
-        }, 100);
+            if (raf && s.zustand === "spult") raf(takt); else uhr = setTimeout(takt, s.zustand === "spult" ? 16 : 100);
+        };
+        uhr = setTimeout(takt, 100);
         function schliessen() {
             if (!offen) return; offen = false;
-            clearInterval(uhr); clearTimeout(ausblenden);
+            clearTimeout(uhr); clearTimeout(ausblenden);   // ein laufendes requestAnimationFrame endet über offen = false
             document.removeEventListener("visibilitychange", sichtbar);
             document.documentElement.classList.remove("player-aktiv");
             if (el.parentNode) el.parentNode.removeChild(el);

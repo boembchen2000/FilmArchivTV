@@ -18,7 +18,9 @@
         var jetzt = o.jetzt || Date.now;
         var uhr = o.uhr || { setTimeout: function (f, ms) { return setTimeout(f, ms); }, clearTimeout: function (id) { clearTimeout(id); } }; // nicht als Methode binden (Illegal invocation im Browser)
         var spuler = sp.spuler();
-        var SUCHLAUF = [20, 60, 180, 480];        // Sekunden Film je Sekunde bei Vorlauf/Rücklauf-Taste (Stufe 1–4), Start mit ×20
+        var SUCHLAUF = [20, 60, 180, 480];        // Starttempo (Sekunden Film je Sekunde) je Druck der Vorlauf/Rücklauf-Taste; danach beschleunigt die Kurve weiter
+        /** Virtueller Kurvenzeitpunkt, ab dem die Kurve mit dem Starttempo der Stufe läuft. */
+        function suchVersatz(stufe) { return sp.zeitFuerTempo(SUCHLAUF[stufe]); }
         var s = { zustand: "leer", position: 0, dauer: 0, ziel: null, stufe: null, puffert: false, fehler: null, hinweis: null };
         var warSpielend = false, festlegen = null, suchlauf = null, letzteTaste = 0, sucht = false, laedtFrist = null, aus = false, gespielt = false;
         var keyupVerlaesslich = false;            // einmal ein keyup im Player empfangen: dann gilt keyup als verlässlich, keine Zeitgrenze
@@ -97,8 +99,10 @@
             if (warSpielend) backend.pause();
             s.zustand = "spult";
         }
+        function suchTempo(t) { return sp.tempoKurve(suchVersatz(suchlauf.stufe) + Math.max(0, t - suchlauf.seit) / 1000); }
         function zielSuchlauf(t) {
-            return sp.begrenze(suchlauf.basis + suchlauf.richtung * (t - suchlauf.seit) / 1000 * SUCHLAUF[suchlauf.stufe], s.dauer);
+            var tv = suchVersatz(suchlauf.stufe);
+            return sp.begrenze(suchlauf.basis + suchlauf.richtung * (sp.kurve(tv + Math.max(0, t - suchlauf.seit) / 1000) - sp.kurve(tv)), s.dauer);
         }
         /** Aktuelles Spulziel (auch bei noch gehaltener Taste) – bevor irgendetwas zurückgesetzt wird. */
         function aktuellesZiel(t) {
@@ -122,7 +126,7 @@
         }
         function aktualisiere(t) {
             if (s.zustand !== "spult" || sucht) return;
-            if (suchlauf) { setze({ ziel: zielSuchlauf(t), stufe: (suchlauf.richtung > 0 ? "▸▸ ×" : "◂◂ ×") + SUCHLAUF[suchlauf.stufe] }); return; }
+            if (suchlauf) { setze({ ziel: zielSuchlauf(t), stufe: (suchlauf.richtung > 0 ? "▸▸ ×" : "◂◂ ×") + Math.max(1, Math.round(suchTempo(t))) }); return; }
             if (spuler.aktiv()) {
                 // Notbremse, falls das Gerät kein keyup schickt: nach 2 s ohne Wiederholung gilt die Taste als losgelassen (entfällt nach dem ersten keyup)
                 if (!keyupVerlaesslich && letzteTaste && t - letzteTaste > NOTBREMSE && spuler.ziel(t) !== null) loslassen(letzteTaste);
