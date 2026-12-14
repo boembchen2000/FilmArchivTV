@@ -5,10 +5,12 @@
   1. git archive (nur app/) aus dem angegebenen Commit nach <Build>\main-src-<hash> (ausserhalb des Repositorys).
   2. TMDb-Schluessel NUR dort einsetzen: app\js\kern\tmdb-schluessel.js wird aus der lokalen Schluesseldatei im Projektordner
      erzeugt (TMBD-key.txt mit Tippfehler, ersatzweise TMDB-key.txt; per .gitignore ausgeschlossen). tmdb-key.dpapi wird nie gelesen.
-     Fehlt die Datei oder passt das Format nicht, bleibt die Vorlage (ohne Schluessel) im Paket: die Coversuche ist dann still aus.
+     Eingesetzt wird nur ein v4-Lesezugriffstoken (die App sendet es nur im Authorization-Kopf). Ein v3-Schluessel wird nicht
+     eingesetzt, weil er in der URL stuende. Fehlt die Datei oder passt das Format nicht, bleibt die Vorlage (ohne Schluessel) im Paket: die Coversuche ist dann still aus.
      Der Schluessel wird nie ausgegeben oder protokolliert; berichtet wird nur das Format.
   3. tizen package -t wgt -s FilmArchivTV (Profil ohne Kennwort; Standardeingabe aus leerer Datei - eine Kennwortabfrage bricht ab).
-  4. Ergebnis: <Build>\FaTvMain01-signiert-<hash>.wgt (Groesse, SHA256).
+  4. Ergebnis: <Build>\FaTvMain01-signiert-<hash>.wgt (Groesse, SHA256). Die Zwischenordner (mit Schluessel) werden danach geloescht.
+  Der Build-Ordner muss ausserhalb des Repositorys liegen.
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\paket-bauen.ps1 -Commit HEAD
 #>
@@ -18,10 +20,13 @@ $repo = Split-Path -Parent $PSScriptRoot
 $git = 'C:\Program Files\Git\cmd\git.exe'
 $tizen = 'C:\tizen-studio\tools\ide\bin\tizen.bat'
 Set-Location $repo
+$bv = [IO.Path]::GetFullPath($Build).TrimEnd('\') + '\'; $rv = [IO.Path]::GetFullPath($repo).TrimEnd('\') + '\'
+if ($bv.StartsWith($rv, [StringComparison]::OrdinalIgnoreCase)) { throw 'Build-Ordner liegt im Repository - abgebrochen (nur ausserhalb erlaubt)' }
 $hash = (& $git rev-parse --short=7 $Commit).Trim()
 $src = Join-Path $Build "main-src-$hash"; $zip = Join-Path $Build "main-zip-$hash.zip"; $out = Join-Path $Build "main-out-$hash"
 foreach ($p in @($src, $out)) { if (Test-Path $p) { Remove-Item -Recurse -Force $p } }
 if (Test-Path $zip) { Remove-Item -Force $zip }
+try {
 & $git archive --format=zip -o $zip $hash app
 if ($LASTEXITCODE -ne 0) { throw 'git archive fehlgeschlagen' }
 Expand-Archive $zip $src -Force
@@ -33,7 +38,7 @@ $format = 'fehlt - Coversuche im Paket still aus'
 if ($kd) {
     $k = ([IO.File]::ReadAllText($kd)).Trim()
     $art = $null
-    if ($k -cmatch '^[0-9a-f]{32}$') { $art = 'v3'; $format = 'v3-API-Key (32 Hex-Zeichen)' }
+    if ($k -cmatch '^[0-9a-f]{32}$') { $format = 'v3-API-Key (32 Hex-Zeichen) - NICHT eingesetzt (stuende in der URL; noetig ist das v4-Lesezugriffstoken), Coversuche im Paket still aus' }
     elseif ($k -cmatch '^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$') { $art = 'v4'; $format = 'v4-Bearer-Token (' + $k.Length + ' Zeichen)' }
     else { $format = 'unbekanntes Format (' + $k.Length + ' Zeichen) - nicht verwendet, Coversuche still aus' }
     if ($art) {
@@ -57,6 +62,9 @@ $wgt = Get-ChildItem $out -Filter *.wgt | Select-Object -First 1
 if (-not $wgt) { throw ('kein Paket erzeugt (Exit ' + $p.ExitCode + '), siehe ' + $log) }
 $fertig = Join-Path $Build ('FaTvMain01-signiert-' + $hash + '.wgt')
 Copy-Item $wgt.FullName $fertig -Force
+} finally {
+    foreach ($p in @($src, $out, $zip)) { if (Test-Path $p) { Remove-Item -Recurse -Force $p } }   # Zwischenstaende mit Schluessel nicht liegen lassen
+}
 'Paket: ' + $fertig
 'Groesse: ' + (Get-Item $fertig).Length
 'SHA256: ' + (Get-FileHash $fertig -Algorithm SHA256).Hash

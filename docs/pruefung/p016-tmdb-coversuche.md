@@ -5,10 +5,10 @@ Stand: 1bcd8b4 + P-016. Entscheidung des Benutzers vom 14.12.2026: Die App sucht
 ## Änderungen
 1. **Suchmodul** – neu `app/js/kern/tmdbsuche.js` (ES5, ohne DOM, Tizen 5.5 / Chromium 69):
    - Netzwerk nur per XHR zu `https://api.themoviedb.org/3` (`/search/movie`, `/search/tv`, language=de-DE) und `https://image.tmdb.org/t/p/`.
-   - Ein v3-Schlüssel wird nur an API-Aufrufe als Parameter angehängt. Ein v4-Token geht als `Authorization: Bearer`-Kopf, nie in die URL. Bildanfragen tragen keinen Schlüssel.
+   - Verwendet wird nur ein v4-Lesezugriffstoken, ausschließlich als `Authorization: Bearer`-Kopf, nie in der URL. Ein v3-Schlüssel wird nicht verwendet, weil er in der URL stünde (Codex-Befund). Bildanfragen tragen keinen Schlüssel.
    - **Kandidaten**: Filme ohne Windows-Cover (vorab), ohne eingebettetes covr und mit gelesenen Videodaten. Serien, bei denen keine Folge ein Cover hat und alle Folgen gelesen sind.
    - Vorhandene Cover haben immer Vorrang und werden nie überschrieben. Die Ersatzgrafik bleibt, solange es keinen eindeutigen Treffer gibt.
-   - **Eindeutigkeit**: Ein Film gilt als Treffer nur bei genau einem Ergebnis mit gleichem normalisiertem Titel (oder Originaltitel) und gleichem Jahr. Ohne Jahr reicht nur ein einziges exakt gleichnamiges Ergebnis. Eine Serie gilt als Treffer nur bei genau einem gleichnamigen Ergebnis. Mehrdeutig oder kein Treffer: kein Bild.
+   - **Eindeutigkeit**: Ein Film gilt als Treffer nur bei genau einem Ergebnis mit gleichem normalisiertem Titel (oder Originaltitel) und gleichem Jahr. Ohne Jahr reicht nur ein einziges exakt gleichnamiges Ergebnis. Eine Serie gilt als Treffer nur bei genau einem gleichnamigen Ergebnis. Mehrdeutig oder kein Treffer: kein Bild. Meldet TMDB weitere Ergebnisseiten (`total_pages` > 1), ist Eindeutigkeit nicht belegbar: Platzhalter bleibt.
    - **Bildgrößen**: Film-Poster w342. Serien sind in der App Querformat, daher Hintergrundbild w780, ersatzweise Poster w500. w500 gibt es bei TMDB nur für Poster, nicht für Hintergründe.
    - **Ablage**: `wgt-private/cover/tmdb/f<TMDb-ID>.jpg` bzw. `s<ID>.jpg`, atomar (`.neu` → Prüfung JPEG-Kopf/-Ende → umbenennen).
    - **Cache**: `wgt-private/tmdb/suche-v1.json`, atomar über `speicher.schreibeJson`.
@@ -16,23 +16,26 @@ Stand: 1bcd8b4 + P-016. Entscheidung des Benutzers vom 14.12.2026: Die App sucht
      - „Kein/mehrdeutiger Treffer“ wird mit Zeitstempel gemerkt und frühestens nach 30 Tagen erneut gesucht.
      - Ein Treffer, dessen Bilddatei fehlt, wird beim Laden verworfen.
    - **Ablauf**: streng nacheinander, mit 1,2 s Pause und 10 s Zeitlimit je Anfrage, jederzeit abbrechbar.
-     - Während Player oder Weiter-Hinweis aktiv sind, ruht die Suche in 5-s-Schritten.
+     - Während Player oder Weiter-Hinweis aktiv sind, ruht die Suche in 5-s-Schritten. Geprüft wird vor jedem Titel, vor dem Bildabruf, vor dem Schreiben und vor jedem Modell-Update; ein offenes Update folgt erst nach der Wiedergabe.
      - Offline, Zeitlimit, 429, 401/403 und 5xx beenden den Lauf still. Solche Fehler werden nicht gemerkt, der nächste Start versucht es erneut.
      - Es gibt keine Meldung, keinen Dialog und keine Konsolenausgabe mit Schlüssel oder URL.
 2. **Schlüssel-Vorlage** – neu `app/js/kern/tmdb-schluessel.js`: im Repository nur `var schluessel = null;`. Ohne Schlüssel ist die Funktion still aus und sendet keine einzige Anfrage. `.gitignore` erhält Ausnahmen nur für diese zwei Quelltextdateien, weil die Regel `tmdb*` sie sonst ausschließen würde. Die Regeln für die Schlüsseldateien bleiben unverändert.
 3. **Paketbau** – neu `tools/paket-bauen.ps1`:
    - `git archive` (nur app/) in den Build-Ordner außerhalb des Repositorys.
-   - Dort, und nur dort, wird der Schlüssel aus der lokalen Schlüsseldatei programmatisch in `js/kern/tmdb-schluessel.js` eingesetzt. `tmdb-key.dpapi` wird nie gelesen.
+   - Der Build-Ordner muss außerhalb des Repositorys liegen (sonst Abbruch).
+   - Dort, und nur dort, wird ein v4-Token aus der lokalen Schlüsseldatei programmatisch in `js/kern/tmdb-schluessel.js` eingesetzt. Ein v3-Schlüssel wird nicht eingesetzt. `tmdb-key.dpapi` wird nie gelesen.
+   - Die Zwischenordner (Quelle mit Schlüssel, Zip, Ausgabe) werden danach gelöscht; übrig bleibt nur das signierte Paket.
    - `tizen package` mit Profil FilmArchivTV und leerer Standardeingabe. Eine Kennwortabfrage bricht ab.
    - Ausgegeben werden nur das Format des Schlüssels, Pfad, Größe und SHA256.
 4. **Paketprüfung** – neu `tools/paket-pruefen.ps1`:
    - Blob-Vergleich gegen den Commit. Nur `js/kern/tmdb-schluessel.js` darf abweichen, nur die zwei Signaturdateien dürfen zusätzlich vorhanden sein.
    - Netz-Grep: Adressen nur in `tmdbsuche.js` und nur für die zwei Hosts; kein fetch, WebSocket, sendBeacon, EventSource, eval oder new Function.
    - config.xml gegen den Basis-Commit: genau drei Zeilen hinzugefügt, keine entfernt.
-   - Schlüssel nur in der einen Paketdatei. In Git kein Treffer in allen Commits, Index, Arbeitsbaum und `git log -p`. Es werden nur Zähler ausgegeben.
+   - Schlüssel höchstens in der einen Paketdatei. In Git kein Treffer in allen Commits, Index, Arbeitsbaum und `git log -p`. Das Suchmuster geht nur über die Standardeingabe an git. Es werden nur Zähler und Dateinamen ausgegeben, keine URLs.
+   - Der entpackte Prüfbestand wird am Ende (finally) gelöscht.
 5. **Einbindung** – `app/js/start.js`:
    - Startet die Suche 5 s nach Abschluss oder Abbruch des Einlesens, und erneut nach jedem Einlesen.
-   - Stoppt sie vor einem neuen Einlesen und bei Plattenwechsel.
+   - Stoppt sie sofort, sobald ein neues Einlesen angefordert wird (auch bei MOUNTED vor dem verzögerten Start), und bei Plattenwechsel.
    - Reicht das gefundene Bild über `modell.baue(..., { tmdbBild })` weiter und frischt die Ansicht mit `neuesModell(m, true)` auf. Es gibt keinen Neuaufbau und keinen Fokusverlust; neue Cover erscheinen gedrosselt etwa alle 3 s.
    - `app/js/ui/modell.js`: TMDb-Bild nur, wenn kein eigenes Bild vorhanden ist. `lokaleUri` lässt nur `wgt-private/cover/tmdb/<Name>` zu.
    - `app/index.html`: beide neuen Skripte nach nutzerdaten.js, vor der Oberfläche.
@@ -49,14 +52,15 @@ Stand: 1bcd8b4 + P-016. Entscheidung des Benutzers vom 14.12.2026: Die App sucht
 Unverändert: Autoplay, Wiedergabeposition, Weiterschauen, Standby, das freigegebene Design außer Symbol und Schalter, sowie die USB-Nutzung (nur lesend).
 
 ## Tests
-- `node --test tests/*.test.js`: **225 Tests, 224 bestanden, 0 fehlgeschlagen, 1 todo** (B1 unverändert). Das sind alle 205 bisherigen Tests plus 20 neue in `tests/p016-tmdb-coversuche.test.js`.
+- `node --test tests/*.test.js`: **226 Tests, 225 bestanden, 0 fehlgeschlagen, 1 todo** (B1 unverändert). Das sind alle 205 bisherigen Tests plus 21 neue in `tests/p016-tmdb-coversuche.test.js`.
 - Netzwerk ausschließlich über ein XHR-Mock. Abgedeckt:
   - eindeutig, mehrdeutig, kein Treffer;
   - Vorrang vorhandener Cover;
   - Cache für Treffer und für „kein Treffer“ (30 Tage), verwaister Cache-Eintrag;
   - offline/Zeitlimit, 5xx, 401, 429;
   - kaputtes Bild;
-  - fehlender Schlüssel (kein XHR), v4-Token nur im Kopf;
+  - fehlender Schlüssel und v3-Schlüssel (kein XHR), v4-Token nur im Kopf;
+  - weitere Ergebnisseiten → mehrdeutig; Wiedergabe zwischen Suche und Bildabruf → warten, kein Update während der Wiedergabe;
   - Schalter aus, Speicherung, Kompatibilität mit P-015;
   - Symbol an/aus, Wiedergabe hat Vorrang, Abbruch;
   - config.xml, Netz-/ES5-/CSS-Regeln.
@@ -68,7 +72,19 @@ Edge, Vorschau-Weg `tests/ui/vorschau.html` (nur Darstellung, nicht der TV), `C:
 - `zahnrad-fokus.png`
 - `overlay-autoplay-fokus.png`, `overlay-coversuche-fokus.png`, `overlay-coversuche-aus.png`
 
+## Codex-Prüfung Runde 1 (Diff 1bcd8b4..68fa500): KEINE FREIGABE – Korrekturen
+| Befund | Korrektur |
+|---|---|
+| SICHERHEIT paket-pruefen.ps1: entpacktes Paket und muster.tmp bleiben liegen | Prüfbestand im finally gelöscht; Muster nur über Standardeingabe an git, keine Musterdatei |
+| SICHERHEIT paket-bauen.ps1: Build-Pfad im Repository möglich | Abbruch, wenn der Build-Ordner im Repository liegt; Zwischenordner werden gelöscht |
+| SICHERHEIT tmdbsuche.js: v3-Schlüssel in der URL | Nur noch v4 im Authorization-Kopf. Die lokale Schlüsseldatei enthält einen v3-Schlüssel: er wird nicht eingesetzt, die Coversuche ist im Paket still aus, bis ein v4-Lesezugriffstoken vorliegt |
+| SICHERHEIT paket-pruefen.ps1: volle URLs bei Verstößen | Nur Dateiname und Trefferzahl |
+| FEHLER tmdbsuche.js: Beschäftigung nur vor jedem Titel | Zusätzlich vor Bildabruf, Schreiben und Modell-Update; offenes Update nach der Wiedergabe |
+| FEHLER start.js: Suche läuft bei MOUNTED bis zum verzögerten Einlesen | tmdbStoppen() in einlesenNeu() |
+| HINWEIS tmdbsuche.js: Eindeutigkeit nur auf Seite 1 | Weitere Seiten → Platzhalter |
+
 ## Offene Punkte
+- Für eine aktive Coversuche wird ein TMDB-v4-Lesezugriffstoken („API Read Access Token“) in der lokalen Schlüsseldatei benötigt.
 - Verhalten von XHR/CORS unter der Tizen-WRT am echten TV (access origin + internet) ist erst nach Installation belegbar.
 - Staffel- und Folgenbilder erhalten keine TMDb-Cover, nur Film- und Serientitel.
 - Titel mit mehrdeutigem Namen (Remakes ohne Jahr, gleichnamige Serien) bleiben absichtlich beim Platzhalter.

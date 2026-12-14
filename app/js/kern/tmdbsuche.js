@@ -18,10 +18,9 @@
     var BILDPFAD_RE = /^\/[A-Za-z0-9_-]+\.jpg$/;
     var QUELLE = "Dieses Produkt verwendet die TMDB-API, ist aber nicht von TMDB unterstützt oder zertifiziert.";
 
-    /** Schlüssel aus js/kern/tmdb-schluessel.js (nur im Build-Ordner befüllt): { art: "v3", wert: 32 Hex } oder { art: "v4", wert: Bearer-Token }. */
+    /** Schlüssel aus js/kern/tmdb-schluessel.js (nur im Build-Ordner befüllt): nur { art: "v4", wert: API-Lesezugriffstoken }, gesendet ausschließlich im Authorization-Kopf. v3-Schlüssel werden nicht verwendet (sie stünden in der URL). */
     function schluesselGueltig(s) {
         if (!s || typeof s.wert !== "string") return false;
-        if (s.art === "v3") return /^[0-9a-f]{32}$/.test(s.wert);
         if (s.art === "v4") return /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(s.wert);
         return false;
     }
@@ -174,6 +173,7 @@
         }
         function auffrischen(immer) {
             if (!neuOffen || (!immer && jetzt() - letztesAuffrischen < cfg.auffrischenMs)) return;
+            if (o.beschaeftigt && o.beschaeftigt()) return;     // während der Wiedergabe kein Modell-Update; bleibt offen
             neuOffen = false; letztesAuffrischen = jetzt();
             try { if (o.neu) o.neu(); } catch (e) { /* nur Anzeige */ }
         }
@@ -181,8 +181,7 @@
         function hole(url, binaer) {
             if (abgebrochen) return Promise.resolve({ status: -1, daten: null });
             var opt = { binaer: binaer };
-            if (!binaer && s.art === "v4") opt.bearer = s.wert;
-            if (!binaer && s.art === "v3") url += "&api_key=" + encodeURIComponent(s.wert);
+            if (!binaer) opt.bearer = s.wert;     // nur v4, nur im Kopf, nie in der URL; Bildanfragen ohne Schlüssel
             return anfrage(o.XHR, url, opt, cfg.zeitlimitMs, function (x) { xhr = x; }).then(function (r) { xhr = null; return r; });
         }
         function stopp(st) {
@@ -204,19 +203,21 @@
                 var daten = null;
                 try { daten = JSON.parse(r.daten); } catch (e) { return ""; }
                 var w = k.art === "film" ? waehleFilm(daten && daten.results, k.titel, k.jahr) : waehleSerie(daten && daten.results, k.name);
+                // Eindeutigkeit nur belegbar, wenn alle Ergebnisse auf dieser Seite stehen; sonst Platzhalter behalten
+                if (w.art === "treffer" && (daten.total_pages > 1 || daten.total_results > daten.results.length)) w = { art: "mehrdeutig" };
                 stand.gesucht++;
                 if (w.art !== "treffer") {
                     if (w.art === "mehrdeutig") stand.mehrdeutig++; else stand.kein++;
                     merke(k.key, { s: "k", g: w.art === "mehrdeutig" ? "m" : "k" });
                     return "";
                 }
-                return hole(BILD + w.bild, true).then(function (b) {
+                return warteFrei().then(function () { anzeige(true); return hole(BILD + w.bild, true); }).then(function (b) {   // Wiedergabe begonnen: erst danach
                     var g2 = stopp(b.status);
                     if (g2) return g2;
                     var bytes = b.status === 200 && b.daten ? new Uint8Array(b.daten) : null;
                     if (!bytes || !vorabModul.pruefeJpeg(bytes)) { stand.kein++; merke(k.key, { s: "k", g: "b" }); return ""; }
                     var ziel = BILD_ORDNER + "/" + (k.art === "film" ? "f" : "s") + w.r.id + ".jpg";
-                    return Promise.resolve().then(function () { return o.sp.schreibeBytes(ziel + ".neu", bytes); })
+                    return warteFrei().then(function () { if (abgebrochen) throw new Error("abgebrochen"); return o.sp.schreibeBytes(ziel + ".neu", bytes); })
                         .then(function () { return o.sp.verschiebe(ziel + ".neu", ziel); })
                         .then(function () { stand.treffer++; merke(k.key, { s: "t", d: ziel, id: w.r.id }); neuOffen = true; auffrischen(false); return ""; },
                               function () { return ""; });   // Schreiben misslungen: nichts merken, beim nächsten Lauf erneut
@@ -246,9 +247,9 @@
         var fertig = start.then(null, function () { return "fehler"; }).then(function (g) {
             stand.grund = g || "fertig";
             anzeige(false);
-            if (!abgebrochen) auffrischen(true);
             return speichern(true);
-        }).then(function () { return stand; });
+        }).then(function () { return neuOffen && !abgebrochen ? warteFrei() : null; })   // offenes Update erst nach der Wiedergabe
+          .then(function () { if (!abgebrochen) auffrischen(true); return stand; });
         return { fertig: fertig, stand: stand, abbrechen: function () { abgebrochen = true; if (xhr) { try { xhr.abort(); } catch (e) { /* schon beendet */ } } } };
     }
 

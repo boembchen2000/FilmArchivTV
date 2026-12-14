@@ -51,7 +51,7 @@ function lauf(opts) {
     const sp = speicher(m.fs);
     const anz = [], neu = [];
     const cache = opts.cache || TS.ladeCache(sp);
-    const l = TS.suche(Object.assign({ schluessel: V3, sp, cache, warte: sofort, anzeige: (a) => anz.push(a), neu: () => neu.push(1), auffrischenMs: 1 }, opts.o));
+    const l = TS.suche(Object.assign({ schluessel: V4, sp, cache, warte: sofort, anzeige: (a) => anz.push(a), neu: () => neu.push(1), auffrischenMs: 1 }, opts.o));
     return { l, m, sp, anz, neu, cache };
 }
 const filmK = (titel, jahr) => ({ art: "film", key: TS.filmKey(titel + (jahr ? " (" + jahr + ")" : "")), titel, jahr: jahr || "" });
@@ -79,10 +79,10 @@ test("P-016 Auswahl Serie: Serienname eindeutig -> quer (Hintergrund w780, sonst
     assert.strictEqual(TS.waehleSerie([{ id: 5, name: "Arcadia", backdrop_path: "/b.jpg" }, { id: 6, name: "Arcadia", backdrop_path: "/c.jpg" }], "Arcadia").art, "mehrdeutig");
     assert.strictEqual(TS.waehleSerie([{ id: 5, name: "Arcadia Bay", backdrop_path: "/b.jpg" }], "Arcadia").art, "keiner");
 });
-test("P-016 Schlüssel: Vorlage (null) und Unbrauchbares deaktivieren still; v3 und v4 werden erkannt", () => {
+test("P-016 Schlüssel: Vorlage (null) und Unbrauchbares und v3 (stünde in der URL) deaktivieren still; nur v4 wird verwendet", () => {
     assert.strictEqual(require("../app/js/kern/tmdb-schluessel.js"), null, "Vorlage im Repository ohne Schlüssel");
-    for (const s of [null, undefined, {}, { art: "v3", wert: "abc" }, { art: "v3", wert: "0123456789ABCDEF0123456789ABCDEF" }, { art: "v9", wert: V3.wert }]) assert.strictEqual(TS.schluesselGueltig(s), false);
-    assert.strictEqual(TS.schluesselGueltig(V3), true); assert.strictEqual(TS.schluesselGueltig(V4), true);
+    for (const s of [null, undefined, {}, { art: "v3", wert: "abc" }, { art: "v3", wert: "0123456789ABCDEF0123456789ABCDEF" }, { art: "v9", wert: V3.wert }, V3]) assert.strictEqual(TS.schluesselGueltig(s), false);
+    assert.strictEqual(TS.schluesselGueltig(V4), true);
 });
 
 // ---------------------------------------------------------------- Kandidaten und Vorrang
@@ -141,7 +141,8 @@ test("P-016 Lauf eindeutig: Suche (de-DE, Jahr), Bild w342 nach wgt-private/cove
     const st = await l.fertig;
     assert.deepStrictEqual([st.treffer, st.gesucht, st.grund], [1, 1, "fertig"]);
     assert.strictEqual(x.log.length, 2);
-    assert.match(x.log[0].url, /^https:\/\/api\.themoviedb\.org\/3\/search\/movie\?language=de-DE&include_adult=false&query=Arrival&year=2016&api_key=/);
+    assert.match(x.log[0].url, /^https:\/\/api\.themoviedb\.org\/3\/search\/movie\?language=de-DE&include_adult=false&query=Arrival&year=2016$/);
+    assert.strictEqual(x.log[0].kopf.Authorization, "Bearer " + V4.wert); assert.strictEqual(x.log[1].kopf.Authorization, undefined, "kein Schlüssel an den Bildserver");
     assert.ok(!/api_key/.test(x.log[1].url), "kein Schlüssel an den Bildserver");
     for (const r of x.log) assert.ok(/^https:\/\/(api\.themoviedb\.org|image\.tmdb\.org)\//.test(r.url), r.url);
     assert.ok(m.dateien.has("wgt-private/cover/tmdb/f42.jpg")); assert.ok(!m.dateien.has("wgt-private/cover/tmdb/f42.jpg.neu"));
@@ -201,7 +202,7 @@ test("P-016 kaputtes Bild: wird nicht gespeichert, als „kein Treffer“ gemerk
 });
 test("P-016 fehlender Schlüssel: kein einziger XHR, Lauf endet still", async () => {
     const x = xhrMock(() => ({ status: 200, json: { results: [] } }));
-    for (const schluessel of [null, { art: "v3", wert: "" }]) {
+    for (const schluessel of [null, { art: "v3", wert: "" }, V3]) {
         const { l, anz } = lauf({ o: { XHR: x.XHR, schluessel, kandidaten: [filmK("A", "")] } });
         assert.strictEqual((await l.fertig).grund, "kein-schluessel"); assert.deepStrictEqual(anz, []);
     }
@@ -225,6 +226,21 @@ test("P-016 Cache: Treffer ohne Bilddatei wird beim Laden verworfen (später neu
         c: { s: "t", d: "removable_sda1/x.jpg", z: 1 }, d: { s: "k", z: 5 }, e: "x" } });
     assert.deepStrictEqual(Object.keys(TS.ladeCache(sp).eintraege), ["a", "d"]);
     assert.deepStrictEqual(TS.ladeCache(speicher(mockfs([]).fs)).eintraege, {}, "ohne Datei leer");
+});
+
+test("P-016 Codex-Nachprüfung: weitere Ergebnisseiten -> mehrdeutig (Platzhalter); Wiedergabe vor Bildabruf/Update -> warten, danach weiter", async () => {
+    const einzel = { results: [{ id: 5, title: "Solo", release_date: "2001-01-01", poster_path: "/s.jpg" }] };
+    const x = xhrMock((u) => u.indexOf("/search/") > 0 ? { status: 200, json: Object.assign({ total_pages: 2, total_results: 21 }, einzel) } : { status: 200, bytes: jpeg(342, 513) });
+    const a = lauf({ o: { XHR: x.XHR, kandidaten: [filmK("Solo", "2001")] } });
+    const st = await a.l.fertig;
+    assert.deepStrictEqual([st.treffer, st.mehrdeutig, x.log.length], [0, 1, 1]); assert.strictEqual(a.cache.eintraege[TS.filmKey("Solo (2001)")].g, "m");
+    let aufruf = 0; const warten = []; let neuWaehrend = 0, besch = false;
+    const x2 = xhrMock((u) => { if (u.indexOf("/search/") > 0) { besch = true; return { status: 200, json: einzel }; } return { status: 200, bytes: jpeg(342, 513) }; });
+    const b = lauf({ o: { XHR: x2.XHR, kandidaten: [filmK("Solo", "2001")], beschaeftigt: () => { aufruf++; return besch; },
+        warte: (ms) => { warten.push([ms, x2.log.length]); besch = false; return Promise.resolve(); }, neu: () => { if (besch) neuWaehrend++; } } });
+    const st2 = await b.l.fertig;
+    assert.strictEqual(st2.treffer, 1); assert.deepStrictEqual(warten[0], [5000, 1], "Bildabruf erst nach der Wiedergabe"); assert.strictEqual(neuWaehrend, 0);
+    assert.ok(b.m.dateien.has("wgt-private/cover/tmdb/f5.jpg"));
 });
 
 // ---------------------------------------------------------------- Oberfläche: Schalter und Symbol

@@ -166,6 +166,7 @@
     /** Laufendes Einlesen abbrechen (wirksam zwischen zwei Dateien) und nach nachMs neu starten – erst wenn der alte Lauf beendet ist (nie zwei Läufe gleichzeitig). */
     function einlesenNeu(nachMs) {
         lauf++;
+        tmdbStoppen();              // P-016: Suche sofort beenden, nicht erst beim verzögerten Einlesen
         var nr = ++neustartNr;
         if (neustartUhr) clearTimeout(neustartUhr);
         neustartUhr = setTimeout(function () {
