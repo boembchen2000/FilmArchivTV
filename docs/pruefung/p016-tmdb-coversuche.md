@@ -52,7 +52,7 @@ Stand: 1bcd8b4 + P-016. Entscheidung des Benutzers vom 14.12.2026: Die App sucht
 Unverändert: Autoplay, Wiedergabeposition, Weiterschauen, Standby, das freigegebene Design außer Symbol und Schalter, sowie die USB-Nutzung (nur lesend).
 
 ## Tests
-- `node --test tests/*.test.js`: **228 Tests, 227 bestanden, 0 fehlgeschlagen, 1 todo** (B1 unverändert). Das sind alle 205 bisherigen Tests plus 23 neue in `tests/p016-tmdb-coversuche.test.js`.
+- `node --test tests/*.test.js`: **228 Tests, 227 bestanden, 0 fehlgeschlagen, 1 todo** (B1 unverändert) – seit 14.12.2026 ist der B1-Test ein normaler Test des gewollten Verhaltens: **228 von 228 grün, kein todo**. Das sind alle 205 bisherigen Tests plus 23 neue in `tests/p016-tmdb-coversuche.test.js`.
 - Netzwerk ausschließlich über ein XHR-Mock. Abgedeckt:
   - eindeutig, mehrdeutig, kein Treffer;
   - Vorrang vorhandener Cover;

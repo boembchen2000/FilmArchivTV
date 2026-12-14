@@ -265,3 +265,6 @@ Tests 1-3 bestanden am TV, 6 und 7 bestanden (automatisiert), 4 wegen B1 und 5 (
 ### Gesamturteil
 
 Tests 1-3 bestanden am TV, 4 bestanden (B1 gewollt), 5 bestanden am TV (P-015), 6 und 7 bestanden (automatisiert). **M5 Wiedergabe und Verlauf: BESTANDEN.** Tag `m5-wiedergabe`.
+
+## Nachtrag 14.12.2026: B1-Test angepasst
+- Laut Nutzer ist B1 erledigt und gewolltes Verhalten (die Serienseite bietet die zuletzt gesehene, fertig gesehene Folge zum Fortsetzen an). Der bisherige todo-Test "M5-Befund B1" in tests/m5-abnahme.test.js ist jetzt ein normaler Test, der dieses gewollte Verhalten prüft. Die Suite hat damit kein todo mehr: node --test tests/*.test.js = 228 Tests, 228 bestanden.

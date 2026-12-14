@@ -217,11 +217,11 @@ test("M5-7: AVPlay-Fehler, nicht angeschlossene Platte und unbekanntes Format er
     assert.match(fo.pruefe({ pfad: "SciFi/Bright.mp4", video: { codec: "vp09" } }).fehlertext, /Bildformat VP9 wird hier nicht unterstützt/);
 });
 
-// ---------------------------------------------------------------- Befund (bekannt, offen): Serienseite nach fertiger Folge
-test("M5-Befund B1: Serienseite bietet nach einer fertig gesehenen Folge die nächste Folge an statt 'Fortsetzen' der fertigen", { todo: "offen – Serienseite zeigt 'Fortsetzen' der gesehenen Folge (startet sie von vorn)" }, async () => {
+// ---------------------------------------------------------------- Befund B1 (gewolltes Verhalten, Nutzerentscheidung 14.12.2026): Serienseite nach fertiger Folge
+test("M5-Befund B1: Serienseite bietet nach einer fertig gesehenen Folge die fertig gesehene Folge zum Fortsetzen an", async () => {
     const u = umgebung();
     const ar = serie(u, "Arcadia"), a1 = staffel(ar, 1);
     await bisEnde(u, folgeE(ar, a1, 2), 2500);
     const html = u.A.serie(u.ui, { serie: ar }).html;
-    assert.doesNotMatch(html, /Fortsetzen: S1 · F2/);
+    assert.match(html, /Fortsetzen: S1 · F2/, "gewollt: die zuletzt gesehene Folge wird zum Fortsetzen angeboten");
 });
