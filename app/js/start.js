@@ -92,19 +92,70 @@
         },
         playerQuelle: { backend: function () { return F.avplay(window.webapis); }, uri: dateiUri }
     });
-    F.einlesen.einlesen(tq, sp, { fortschritt: function (t) { letzterStatus = t; ui.einlesestatus(t); }, verkleinern: F.bilder.verkleinern, vorab: F.covervorab.laden(vorabLeser), zuordnung: function (z) { platten = z; modellAktualisieren(); }, zwischenspeicher: true,
-        vorabInfo: function () { return "Windows-Cover nicht lesbar" + (vorabLeser.fehler ? " (" + vorabLeser.fehler.slice(0, 90) + ")" : ""); },
-        zwischenstand: function (cache, art) {
-            live = cache;
-            if (art === "still") return;
-            var s = sigVon(cache);
-            if (s !== letzteSig) { letzteSig = s; modellAktualisieren(); }
-        } }).then(function () {
+    // ---------- Einlesen: neu startbar (Platte ab- oder angesteckt) ----------
+    var vorabZuordnung = F.covervorab.laden(vorabLeser);   // Windows-Cover-Zuordnung nur einmal laden, auch bei erneutem Einlesen
+    var lauf = 0, laufend = null, neustartUhr = null, neustartNr = 0, plattenHinweis = "";
+    // Hinweise zu Fehlern bleiben nach dem Einlesen sichtbar (Diagnose auf dem TV), sonst wird die Statuszeile geleert
+    var BLEIBT = /Fehler|nicht gespeichert|nicht lesbar|unvollständig|nicht mehr erreichbar|Ersatzweg/;
+    function zeigeStatus(t) {
+        letzterStatus = t || "";
+        ui.einlesestatus(plattenHinweis ? (letzterStatus ? plattenHinweis + " · " + letzterStatus : plattenHinweis) : letzterStatus);
+    }
+    function einlesenStarten() {
+        var meinLauf = ++lauf;
+        var aktuell = function () { return meinLauf === lauf; };   // ein neuerer Lauf (oder ein Abbruch) macht diesen Lauf ungültig
+        scanLaeuft = true; letzteSig = ""; letzterStatus = "";
+        laufend = F.einlesen.einlesen(tq, sp, { fortschritt: function (t) { if (aktuell()) zeigeStatus(t); }, abbruch: function () { return !aktuell(); },
+            verkleinern: F.bilder.verkleinern, vorab: vorabZuordnung, zuordnung: function (z) { if (!aktuell()) return; platten = z; modellAktualisieren(); }, zwischenspeicher: true,
+            vorabInfo: function () { return "Windows-Cover nicht lesbar" + (vorabLeser.fehler ? " (" + vorabLeser.fehler.slice(0, 90) + ")" : ""); },
+            zwischenstand: function (cache, art) {
+                if (!aktuell()) return;
+                live = cache;
+                if (art === "still") return;
+                var s = sigVon(cache);
+                if (s !== letzteSig) { letzteSig = s; modellAktualisieren(); }
+            } }).then(function () {
+            if (!aktuell()) return;
+            scanLaeuft = false;
+            zeigeStatus(BLEIBT.test(letzterStatus) ? letzterStatus : "");
+            ui.neuesModell(modell(ui.modell.verlauf), true);
+        }, function (f) { if (!aktuell()) return; scanLaeuft = false; modellAktualisieren(); zeigeStatus("Einlesen fehlgeschlagen: " + (f && f.message || f)); });
+        return laufend;
+    }
+    /** Laufendes Einlesen abbrechen (wirksam zwischen zwei Dateien) und nach nachMs neu starten – erst wenn der alte Lauf beendet ist (nie zwei Läufe gleichzeitig). */
+    function einlesenNeu(nachMs) {
+        lauf++;
+        var nr = ++neustartNr;
+        if (neustartUhr) clearTimeout(neustartUhr);
+        neustartUhr = setTimeout(function () {
+            neustartUhr = null;
+            var weiter = function () { if (nr === neustartNr) einlesenStarten(); };
+            Promise.resolve(laufend).then(weiter, weiter);
+        }, nachMs);
+    }
+    /** Platte angesteckt: neu erkennen und einlesen. Abgezogen: laufendes Einlesen abbrechen, Platte aus der Zuordnung nehmen, dezenter Hinweis. */
+    function plattenAenderung(s) {
+        if (!s || s.type !== "EXTERNAL") return;
+        if (s.state === "MOUNTED") {
+            plattenHinweis = "";
+            zeigeStatus("Platte angeschlossen – wird eingelesen …");
+            einlesenNeu(2000);      // kurz warten: das System meldet eine Platte oft mehrfach, bis sie vollständig eingehängt ist
+            return;
+        }
+        var warLaufend = scanLaeuft;
+        lauf++;                     // laufendes Einlesen abbrechen; es speichert keinen Teilstand (einlesen.js)
         scanLaeuft = false;
-        // Hinweise zu Fehlern bleiben sichtbar (Diagnose auf dem TV), sonst wird die Statuszeile geleert
-        ui.einlesestatus(/Fehler|nicht gespeichert|nicht lesbar|Ersatzweg|wiederverwendet/.test(letzterStatus) ? letzterStatus : "");
-        ui.neuesModell(modell(ui.modell.verlauf), true);
-    }, function (f) { scanLaeuft = false; modellAktualisieren(); ui.einlesestatus("Einlesen fehlgeschlagen: " + (f && f.message || f)); });
+        plattenHinweis = "Platte entfernt";
+        platten = (platten || []).filter(function (p) { return p.label !== s.label; });   // Wiedergabe meldet "nicht angeschlossen"
+        modellAktualisieren();
+        zeigeStatus("");
+        if (warLaufend && platten.length) einlesenNeu(3000);   // die übrige Platte fertig einlesen
+    }
+    try {
+        if (typeof tizen.filesystem.addStorageStateChangeListener === "function")
+            tizen.filesystem.addStorageStateChangeListener(plattenAenderung, function () { /* ohne Listener: neue Erkennung erst beim nächsten Start */ });
+    } catch (e) { /* nicht verfügbar: neue Erkennung erst beim nächsten Start */ }
+    einlesenStarten();
     if (daten.meldungen.length) nd.sicherungen().then(function (m) {
         ui.meldung(m.length ? m.join(" · ") : "Gespeicherte Daten waren teilweise unbrauchbar – brauchbare Einträge wurden übernommen.");
     });

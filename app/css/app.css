@@ -76,6 +76,16 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#0b0b0e;color:#f
 .poster .ph .t{font-size:25px;font-weight:800;line-height:1.15}
 .poster .ph .m,.tile .ph .m{font-size:18px;color:rgba(255,255,255,.75);margin-top:8px;font-weight:600}
 .tile .ph .t{font-size:30px;font-weight:800;line-height:1.12}
+/* Ersatzgrafik für Titel ohne Titelbild (P-014): dunkle Fläche, Bernstein-Leiste oben, Wiedergabe-Symbol, Titel weiß (Poster bis 3, Kachel bis 2 Zeilen) */
+.ph.ersatz{background:linear-gradient(165deg,#26262e 0%,#18181d 55%,#101013 100%)}
+.ph.ersatz:before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:#f2b33d}
+.ersatz-symbol{position:absolute;left:50%;top:34%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;border:3px solid rgba(242,179,61,.8);box-sizing:border-box}
+.ersatz-symbol:after{content:"";position:absolute;left:25px;top:20px;width:0;height:0;border-style:solid;border-width:13px 0 13px 21px;border-color:transparent transparent transparent #f2b33d}
+.tile .ersatz-symbol{left:20px;top:22px;width:56px;height:56px;margin:0}
+.tile .ersatz-symbol:after{left:19px;top:15px;border-width:10px 0 10px 16px}
+.ph.ersatz .t{color:#fff;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.tile .ph.ersatz .t{-webkit-line-clamp:2}
+.ph.ersatz .m{color:#b9b9c2}
 .fokusinfo{font-size:24px;color:#c9c9d1;font-weight:500;margin-left:auto;padding-right:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1100px}
 .fokusinfo b{color:#fff;font-weight:700}
 .raster{display:grid;grid-template-columns:repeat(4,384px);column-gap:34px;row-gap:40px}

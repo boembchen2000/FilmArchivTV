@@ -27,7 +27,9 @@ test("CSS: Scroll-Übergänge von .zeilen und .reihe nur noch .08s (vorher .18s)
 test("Diagnoseanzeige (fokusDiag/fokusdiag/diagInfo) ist vollständig entfernt; Statuszeile bleibt", () => {
     for (const f of ["app/js/ui/app.js", "app/js/start.js", "app/css/app.css", "app/js/ui/ansichten.js", "app/index.html"]) assert.doesNotMatch(lies(f), /fokusdiag|fokusDiag|diagInfo|Diagnose \(vorübergehend\)/i, f);
     assert.match(lies("app/js/ui/app.js"), /id="einlesestatus"/);
-    assert.match(lies("app/js/start.js"), /wiederverwendet/);
+    // P-014: "wiederverwendet" steht weiter während des Einlesens in der Statuszeile (einlesen.js), hält sie nach dem Ende aber nicht mehr fest (start.js)
+    assert.match(lies("app/js/kern/einlesen.js"), /wiederverwendet/);
+    assert.doesNotMatch(lies("app/js/start.js"), /BLEIBT = \/[^\n]*wiederverwendet/);
 });
 
 test("Neues Modul auffrischen.js ist in index.html und der Vorschau vor app.js eingebunden; ES5 (keine let/const/Pfeile/Template-Literale)", () => {

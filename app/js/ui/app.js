@@ -57,6 +57,7 @@
             ansicht = F.ansichten[e.name](app, e.param || {});
             ansichtHtml = ansicht.html;
             wurzel.innerHTML = '<div class="screen"><div class="ansicht">' + ansicht.html + "</div>" + kopf(ansicht.nav) + "</div>";
+            if (statusText) { var es = document.getElementById("einlesestatus"); if (es) es.textContent = statusText; }
             if (altVersatz) {
                 ansicht.versatz = altVersatz;
                 Object.keys(altVersatz).forEach(function (z) { var r = wurzel.querySelector('[data-reihe="' + z + '"]'); if (r) r.style.transform = "translateX(" + (-altVersatz[z]) + "px)"; });
@@ -145,7 +146,8 @@
             return !drin;
         };
         app.sucheText = "";
-        app.einlesestatus = function (text) { var e = document.getElementById("einlesestatus"); if (e) e.textContent = text || ""; };
+        var statusText = "";      // bleibt über einen Neuaufbau der Ansicht erhalten (die Kopfzeile wird dabei neu erzeugt)
+        app.einlesestatus = function (text) { statusText = text || ""; var e = document.getElementById("einlesestatus"); if (e) e.textContent = statusText; };
         var wartendesModell = null, zurueckGeplant = false;
         /** Neues Modell (z. B. nach dem Hintergrund-Einlesen). Während Wiedergabe oder offenem Dialog zurückgestellt – der Player darf nie überzeichnet werden. */
         /* ---------- Auffrischen während des Einlesens ---------- */

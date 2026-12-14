@@ -7,14 +7,16 @@
     function bildTag(src, extraStil) {
         return src ? '<img data-src="' + h(src) + '" alt=""' + (extraStil ? ' style="' + extraStil + '"' : "") + ">" : "";
     }
+    /** Ersatzgrafik für Titel ohne Titelbild (Poster hochkant, Kachel quer): dunkle Fläche, Bernstein-Akzent und Wiedergabe-Symbol, gut lesbarer Titel. Reines HTML/CSS (app.css .ph.ersatz). */
+    function ersatz(titel, unter) {
+        return '<div class="ph ersatz"><div class="ersatz-symbol"></div><div class="t">' + h(titel) + '</div>' + (unter ? '<div class="m">' + h(unter) + "</div>" : "") + "</div>";
+    }
     function poster(film, z, s) {
-        var inhalt = film.bild ? bildTag(film.bild) :
-            '<div class="ph" style="background:linear-gradient(160deg,' + fm.farbe(film.titel) + ')"><div class="t">' + h(film.titel) + '</div><div class="m">' + h(film.genre) + "</div></div>";
+        var inhalt = film.bild ? bildTag(film.bild) : ersatz(film.titel, film.genre);
         return '<div class="poster" data-f="' + z + "-" + s + '">' + inhalt + (film.fortschritt ? '<div class="prog"><i style="width:' + film.fortschritt + '%"></i></div>' : "") + "</div>";
     }
     function kachel(titel, unter, bild, z, s, b, hh, fortschritt) {
-        var inhalt = bild ? bildTag(bild) + '<div class="cap">' + h(titel) + "<small>" + h(unter) + "</small></div>" :
-            '<div class="ph" style="background:linear-gradient(135deg,' + fm.farbe(titel) + ')"><div class="t">' + h(titel) + '</div><div class="m">' + h(unter) + "</div></div>";
+        var inhalt = bild ? bildTag(bild) + '<div class="cap">' + h(titel) + "<small>" + h(unter) + "</small></div>" : ersatz(titel, unter);
         return '<div class="tile" data-f="' + z + "-" + s + '" style="width:' + b + "px;height:" + hh + 'px">' + inhalt +
             (fortschritt ? '<div class="prog"><i style="width:' + fortschritt + '%"></i></div>' : "") + "</div>";
     }

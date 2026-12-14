@@ -9,6 +9,22 @@
 
     /** Gibt der Ereignisschleife des Browsers (Tasten, Zeichnen) Gelegenheit; die Promise-Kette allein würde sie aushungern. */
     function abgeben() { return new Promise(function (ok) { setTimeout(ok, 0); }); }
+    function kurz(e) { return String(e && e.message || e).slice(0, 80); }
+
+    // Unvollständiges Einlesen nie speichern: fällt die Dateizahl einer bekannten Platte (mindestens MIN_ALT Dateien) unter ANTEIL des
+    // bisherigen Stands, gilt der Scan als unvollständig (z. B. Platte während des Einlesens abgezogen); der bisherige Eintrag bleibt.
+    var MIN_ALT = 20, ANTEIL = 0.8;
+    // So viele MP4 hintereinander nicht lesbar: Platte gilt als nicht mehr erreichbar, die MP4-Phase dieser Platte endet ohne Abschluss-Speichern.
+    var MAX_FEHLER_FOLGE = 10;
+
+    /** Grund, warum ein Scan nicht gespeichert werden darf ("" = vollständig). */
+    function unvollstaendig(scan, vorher) {
+        var altAnzahl = vorher && vorher.dateien ? vorher.dateien.length : 0;
+        if (scan.abgebrochen) return "abgebrochen";
+        if (scan.fehler && scan.fehler.length) return "Lesefehler: " + scan.fehler.length + " Ordner nicht lesbar";
+        if (altAnzahl >= MIN_ALT && scan.dateien.length < altAnzahl * ANTEIL) return "nur " + scan.dateien.length + " statt " + altAnzahl + " Dateien";
+        return "";
+    }
 
     /**
      * einlesen(tq, sp, optionen) – tq: tizenquelle (oder Test-Ersatz), sp: speicher.
@@ -30,6 +46,8 @@
         Object.keys(alt.platten).forEach(function (k) { live.platten[k] = alt.platten[k]; });
         var sicherungAlle = optionen.sicherungAlle > 0 ? optionen.sicherungAlle : 25;
         var sicherungMs = optionen.sicherungMs >= 0 ? optionen.sicherungMs : 4000;
+        var abbruch = function () { return !!(optionen.abbruch && optionen.abbruch()); };
+        var hinweise = [];   // dauerhafte Hinweise dieses Laufs (Platte nicht lesbar / unvollständig gelesen), hängen an jeder Statuszeile
         var wiederGesamt = 0, gespeichertGesamt = 0;   // Diagnose: aus dem Index übernommene Dateien / im Index gespeicherte Dateien mit Videodaten (alle Platten)
         var vorab = null;   // Vorab-Cover (Windows-FilmArchiv); fehlt oder fehlerhaft -> null -> überall eingebettetes covr
         // Die Zuordnung wird parallel geladen und NICHT vor der Plattenerkennung abgewartet; erst der Cover-Schritt wartet (höchstens vorabZeitlimitMs).
@@ -51,7 +69,9 @@
         }
         return tq.platten().then(function (labels) {
             return Promise.all(labels.map(function (l) {
-                return tq.wurzelOrdner(l).then(function (o) { return { label: l, klasse: F.plattenerkennung.klassifiziere(o) }; });
+                // Eine nicht lesbare Platte (z. B. gerade abgezogen: "Invalid path") bricht nicht das ganze Einlesen ab
+                return tq.wurzelOrdner(l).then(function (o) { return { label: l, klasse: F.plattenerkennung.klassifiziere(o) }; },
+                    function (e) { hinweise.push("Platte nicht lesbar (" + kurz(e) + ")"); return { label: l, klasse: { art: "unbekannt", ordner: [] } }; });
             }));
         }).then(function (gefunden) {
             gefunden = gefunden.filter(function (g) { return g.klasse.art !== "unbekannt"; });
@@ -62,14 +82,28 @@
             zuordnung.forEach(function (z) {
                 kette = kette.then(function () {
                     melde("Lese " + (z.art === "filme" ? "Filmplatte" : "Serienplatte") + " …");
-                    return F.scanner.scanne(tq.quelle(z.label), { abbruch: optionen.abbruch }).then(function (scan) {
+                    if (abbruch()) return;
+                    return F.scanner.scanne(tq.quelle(z.label), { abbruch: optionen.abbruch }).then(null, function (e) {
+                        // Wurzel nicht erreichbar: wie ein Scan mit Lesefehler behandeln (bisheriger Stand bleibt), die nächste Platte wird trotzdem gelesen
+                        return { dateien: [], ordner: 0, fehler: ["Wurzel: " + kurz(e)], abgebrochen: false };
+                    }).then(function (scan) {
                         var vorher = alt.platten[z.id];
+                        var plattenName = z.art === "filme" ? "Filmplatte" : "Serienplatte";
+                        var grund = unvollstaendig(scan, vorher);
+                        if (grund && (vorher || scan.abgebrochen)) {
+                            // Bisherigen Eintrag behalten: nicht speichern, nicht melden, keine MP4 lesen (live enthält weiter den alten Stand)
+                            if (!scan.abgebrochen && !abbruch()) { hinweise.push(plattenName + " unvollständig gelesen – bisheriger Stand bleibt (" + grund + ")"); melde(plattenName + " · " + hinweise.join(" · ")); }
+                            ergebnis.push({ label: z.label, id: z.id, art: z.art, anzahl: scan.dateien.length, neu: z.neu, fehler: scan.fehler, abgebrochen: scan.abgebrochen, behalten: true, grund: grund });
+                            return;
+                        }
+                        if (grund) hinweise.push(plattenName + " unvollständig gelesen (" + grund + ")");   // Erst-Scan mit Lesefehlern: Teilstand ist besser als nichts
                         wiederGesamt += F.katalog.wiederverwenden(scan.dateien, vorher);
                         ((vorher && vorher.dateien) || []).forEach(function (x) { if (x && x.video !== undefined) gespeichertGesamt++; });
                         var platte = { id: z.id, art: z.art, ordner: gefunden.filter(function (g) { return g.label === z.label; })[0].klasse.ordner };
                         var gesamt = scan.dateien.length;
                         var offen = scan.dateien.filter(function (d) { return d.video === undefined; });
                         var warnung = "", letzteSicherung = Date.now(), letzteMeldung = 0, letzteAnzeige = Date.now();
+                        var fehlerFolge = 0, nichtErreichbar = false;   // MP4 hintereinander nicht lesbar -> Platte vermutlich abgezogen
 
                         function meldeStand(art) {
                             var c = { version: 1, platten: {} };
@@ -100,6 +134,7 @@
                             if (vorab) t += " · Windows-Cover " + win + " (Paket)";
                             else if (optionen.vorabInfo) { try { t += " · " + optionen.vorabInfo(); } catch (e) { /* nur Anzeige */ } }
                             t += " · wiederverwendet " + wiederGesamt + " (gespeichert " + gespeichertGesamt + ")";
+                            if (hinweise.length) t += " · " + hinweise.join(" · ");
                             var d = sp.diagnose && sp.diagnose();
                             if (d && d.moveDefekt) t += " · Speichern per Ersatzweg (" + d.moveFehler + ")";
                             return t + warnung;
@@ -108,7 +143,7 @@
                         // 1. Titel sofort sichtbar machen: Stand im Speicher melden, Index sichern (Erst-Scan dauert wegen der Cover lange)
                         var c = Promise.resolve();
                         if (optionen.zwischenspeicher && !scan.abgebrochen) {
-                            c = c.then(function () { return sichereMitFrist(); }).then(function () { meldeStand("sichtbar"); });
+                            c = c.then(function () { if (abbruch()) return; return sichereMitFrist().then(function () { meldeStand("sichtbar"); }); });
                         }
                         if (optionen.cover !== false) {
                             // 2. Windows-Cover (Vorab-Cover im App-Paket) zuerst: reine Zuordnung im Speicher, kein Lesen von Bilddateien. Die Bilder
@@ -123,6 +158,7 @@
                                     else if (t && d.cover === "wgt-private/cover/" + t.name + ".jpg") { d.vorab = t.datei; d.cover = null; }   // Altbestand: früher kopiert
                                 });
                             }).then(function () {
+                                if (abbruch()) return;
                                 melde(text());
                                 if (optionen.zwischenspeicher && !scan.abgebrochen) return sichereMitFrist().then(function () { meldeStand("sichtbar"); });
                             });
@@ -131,14 +167,21 @@
                             // 3. MP4 lesen (Video-/Audio-Info, Dauer, Tags; eingebettetes Cover, falls nötig) – nie überspringen
                             offen.forEach(function (d, n) {
                                 c = c.then(function () {
-                                    if (optionen.abbruch && optionen.abbruch()) return;
+                                    if (abbruch() || nichtErreichbar) return;
                                     return abgeben();
                                 }).then(function () {
-                                    if (optionen.abbruch && optionen.abbruch()) return;
+                                    if (abbruch() || nichtErreichbar) return;
                                     if (n % 25 === 0 || Date.now() - letzteMeldung >= 1000) { letzteMeldung = Date.now(); melde(text()); }
-                                    return F.coverextraktor.extrahiere(d, function (x) { return tq.oeffneLeser(z.label + "/" + x.pfad, x.bytes); }, sp,
-                                        { verkleinern: optionen.verkleinern, vorab: vorab, art: z.art }).catch(function (e) { d.fehler = String(e && e.message || e); });
+                                    // Promise.resolve().then: auch ein synchron geworfener Fehler (openFile auf einer abgezogenen Platte) bleibt bei dieser Datei
+                                    return Promise.resolve().then(function () {
+                                        return F.coverextraktor.extrahiere(d, function (x) { return tq.oeffneLeser(z.label + "/" + x.pfad, x.bytes); }, sp,
+                                            { verkleinern: optionen.verkleinern, vorab: vorab, art: z.art });
+                                    }).then(function () { fehlerFolge = 0; }, function (e) {
+                                        d.fehler = String(e && e.message || e);
+                                        if (++fehlerFolge >= MAX_FEHLER_FOLGE) { nichtErreichbar = true; hinweise.push(plattenName + " nicht mehr erreichbar – Lesen abgebrochen"); }
+                                    });
                                 }).then(function () {
+                                    if (abbruch() || nichtErreichbar) return;
                                     // Zwischensicherung: Fortschritt überlebt ein Beenden; Anzeige höchstens alle 3 s auffrischen (gedrosselt, Fokus bleibt)
                                     var sichtbar = Date.now() - letzteAnzeige >= 3000;
                                     var sichern = n > 0 && n % sicherungAlle === 0 && Date.now() - letzteSicherung >= sicherungMs;
@@ -152,7 +195,9 @@
                             });
                         }
                         return c.then(function () {
-                            if (scan.abgebrochen) return; // Teilscan nie als gültigen Stand speichern
+                            // Teilscan (Dateiliste unvollständig) nie speichern. Endet nur die MP4-Phase vorzeitig (Abbruch, Platte nicht mehr erreichbar),
+                            // ist die Dateiliste vollständig: der Fortschritt wird gesichert, nicht gelesene Dateien folgen beim nächsten Lauf.
+                            if (scan.abgebrochen) return;
                             return sichere();
                         }).then(function () {
                             if (!scan.abgebrochen) { melde(text()); meldeStand("sichtbar"); }
@@ -162,7 +207,7 @@
                     });
                 });
             });
-            return kette.then(function () { return { platten: ergebnis, cache: F.katalog.laden(sp) || live }; });
+            return kette.then(function () { return { platten: ergebnis, cache: F.katalog.laden(sp) || live, abgebrochen: abbruch(), hinweise: hinweise.slice() }; });
         });
     }
 
