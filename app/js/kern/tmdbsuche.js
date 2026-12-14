@@ -14,7 +14,7 @@
     var VERSION = 1;
     var KEIN_TREFFER_MS = 30 * 24 * 3600 * 1000;      // „kein Treffer“/„mehrdeutig“ frühestens nach 30 Tagen erneut suchen
     var GROESSE = { poster: "w342", quer: "w780", querErsatz: "w500" };   // Filme hochkant (Poster), Serien-Kacheln quer (Hintergrundbild, sonst Poster w500)
-    var STANDARD = { pauseMs: 1200, zeitlimitMs: 10000, wartenMs: 5000, auffrischenMs: 3000, speichernNach: 5 };
+    var STANDARD = { pauseMs: 1200, zeitlimitMs: 10000, wartenMs: 5000, auffrischenMs: 3000, speichernNach: 5, wacheMs: 500 };
     var BILDPFAD_RE = /^\/[A-Za-z0-9_-]+\.jpg$/;
     var QUELLE = "Dieses Produkt verwendet die TMDB-API, ist aber nicht von TMDB unterstützt oder zertifiziert.";
 
@@ -169,7 +169,7 @@
         function speichern(immer) {
             if (!ungespeichert || (!immer && ungespeichert < cfg.speichernNach)) return Promise.resolve();
             ungespeichert = 0;
-            return Promise.resolve().then(function () { return o.sp.schreibeJson(CACHE_PFAD, c); }).then(null, function () { /* still: nächster Lauf sucht erneut */ });
+            return warteFrei().then(function () { return o.sp.schreibeJson(CACHE_PFAD, c); })   // Cache erst nach der Wiedergabe schreiben (auch „kein Treffer“).then(null, function () { /* still: nächster Lauf sucht erneut */ });
         }
         function auffrischen(immer) {
             if (!neuOffen || (!immer && jetzt() - letztesAuffrischen < cfg.auffrischenMs)) return;
@@ -182,7 +182,15 @@
             if (abgebrochen) return Promise.resolve({ status: -1, daten: null });
             var opt = { binaer: binaer };
             if (!binaer) opt.bearer = s.wert;     // nur v4, nur im Kopf, nie in der URL; Bildanfragen ohne Schlüssel
-            return anfrage(o.XHR, url, opt, cfg.zeitlimitMs, function (x) { xhr = x; }).then(function (r) { xhr = null; return r; });
+            // Wiedergabe beginnt während der Anfrage: laufende Anfrage abbrechen (xhr.abort), nach der Wiedergabe wiederholen
+            var unterbrochen = false, wache = null;
+            var p = anfrage(o.XHR, url, opt, cfg.zeitlimitMs, function (x) { xhr = x; });
+            if (o.beschaeftigt) wache = setInterval(function () { if (xhr && !unterbrochen && o.beschaeftigt()) { unterbrochen = true; try { xhr.abort(); } catch (e) { /* schon beendet */ } } }, cfg.wacheMs);
+            return p.then(function (r) {
+                xhr = null; if (wache) clearInterval(wache);
+                if (!unterbrochen || abgebrochen) return r;
+                return warteFrei().then(function () { if (abgebrochen) return { status: -1, daten: null }; anzeige(true); return hole(url, binaer); });
+            });
         }
         function stopp(st) {
             if (abgebrochen || st === -1) return "abgebrochen";

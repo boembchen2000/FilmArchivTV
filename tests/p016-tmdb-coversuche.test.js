@@ -243,6 +243,26 @@ test("P-016 Codex-Nachprüfung: weitere Ergebnisseiten -> mehrdeutig (Platzhalte
     assert.ok(b.m.dateien.has("wgt-private/cover/tmdb/f5.jpg"));
 });
 
+test("P-016 Codex-Nachprüfung 2: Wiedergabestart bricht laufende Anfrage ab (xhr.abort) und wiederholt danach; Cache (auch kein Treffer) erst nach der Wiedergabe", async () => {
+    let besch = false; const log = [];
+    class LangsamXHR { constructor() { this.kopf = {}; log.push(this); } open(m, u) { this.url = u; } setRequestHeader(k, v) { this.kopf[k] = v; }
+        abort() { this.abgebrochen = true; if (this.onabort) this.onabort(); }
+        send() { setTimeout(() => { if (this.abgebrochen) return; this.status = 200; this.responseText = JSON.stringify({ results: [] }); this.onload(); }, 40); } }
+    const m = mockfs([]); const sp = speicher(m.fs); let schreibenWaehrend = 0;
+    const orig = sp.schreibeJson; sp.schreibeJson = (p, d) => { if (besch) schreibenWaehrend++; return orig.call(sp, p, d); };
+    setTimeout(() => { besch = true; }, 10);
+    const l = TS.suche({ schluessel: V4, XHR: LangsamXHR, sp, cache: TS.ladeCache(sp), kandidaten: [filmK("A", "")], wacheMs: 3, beschaeftigt: () => besch,
+        warte: () => new Promise((ok) => setTimeout(() => { besch = false; ok(); }, 5)) });
+    const st = await l.fertig;
+    assert.ok(log[0].abgebrochen, "laufende Anfrage abgebrochen"); assert.strictEqual(log.length, 2, "nach der Wiedergabe wiederholt");
+    assert.strictEqual(st.kein, 1); assert.strictEqual(schreibenWaehrend, 0); assert.ok(m.dateien.has(TS.CACHE_PFAD));
+    let b2 = false, w2 = 0, s2 = 0; const m2 = mockfs([]); const sp2 = speicher(m2.fs);
+    const o2 = sp2.schreibeJson; sp2.schreibeJson = (p, d) => { if (b2) s2++; return o2.call(sp2, p, d); };
+    const x = xhrMock(() => { b2 = true; return { status: 200, json: { results: [] } }; });
+    const l2 = TS.suche({ schluessel: V4, XHR: x.XHR, sp: sp2, cache: TS.ladeCache(sp2), kandidaten: [filmK("B", "")], beschaeftigt: () => b2, warte: () => { w2++; b2 = false; return Promise.resolve(); } });
+    assert.strictEqual((await l2.fertig).kein, 1); assert.ok(w2 >= 1); assert.strictEqual(s2, 0, "kein Cache-Schreiben während der Wiedergabe"); assert.ok(m2.dateien.has(TS.CACHE_PFAD));
+});
+
 // ---------------------------------------------------------------- Oberfläche: Schalter und Symbol
 function oberflaeche(einstellungen, opts) {
     opts = opts || {};

@@ -16,7 +16,7 @@ Stand: 1bcd8b4 + P-016. Entscheidung des Benutzers vom 14.12.2026: Die App sucht
      - „Kein/mehrdeutiger Treffer“ wird mit Zeitstempel gemerkt und frühestens nach 30 Tagen erneut gesucht.
      - Ein Treffer, dessen Bilddatei fehlt, wird beim Laden verworfen.
    - **Ablauf**: streng nacheinander, mit 1,2 s Pause und 10 s Zeitlimit je Anfrage, jederzeit abbrechbar.
-     - Während Player oder Weiter-Hinweis aktiv sind, ruht die Suche in 5-s-Schritten. Geprüft wird vor jedem Titel, vor dem Bildabruf, vor dem Schreiben und vor jedem Modell-Update; ein offenes Update folgt erst nach der Wiedergabe.
+     - Während Player oder Weiter-Hinweis aktiv sind, ruht die Suche in 5-s-Schritten. Geprüft wird vor jedem Titel, vor jeder Anfrage, vor jedem Schreiben (Bild und Cache, auch „kein Treffer“) und vor jedem Modell-Update; ein offenes Update folgt erst nach der Wiedergabe. Beginnt die Wiedergabe während einer Anfrage, wird sie abgebrochen (xhr.abort, Prüfung alle 0,5 s) und danach wiederholt.
      - Offline, Zeitlimit, 429, 401/403 und 5xx beenden den Lauf still. Solche Fehler werden nicht gemerkt, der nächste Start versucht es erneut.
      - Es gibt keine Meldung, keinen Dialog und keine Konsolenausgabe mit Schlüssel oder URL.
 2. **Schlüssel-Vorlage** – neu `app/js/kern/tmdb-schluessel.js`: im Repository nur `var schluessel = null;`. Ohne Schlüssel ist die Funktion still aus und sendet keine einzige Anfrage. `.gitignore` erhält Ausnahmen nur für diese zwei Quelltextdateien, weil die Regel `tmdb*` sie sonst ausschließen würde. Die Regeln für die Schlüsseldateien bleiben unverändert.
@@ -52,7 +52,7 @@ Stand: 1bcd8b4 + P-016. Entscheidung des Benutzers vom 14.12.2026: Die App sucht
 Unverändert: Autoplay, Wiedergabeposition, Weiterschauen, Standby, das freigegebene Design außer Symbol und Schalter, sowie die USB-Nutzung (nur lesend).
 
 ## Tests
-- `node --test tests/*.test.js`: **226 Tests, 225 bestanden, 0 fehlgeschlagen, 1 todo** (B1 unverändert). Das sind alle 205 bisherigen Tests plus 21 neue in `tests/p016-tmdb-coversuche.test.js`.
+- `node --test tests/*.test.js`: **227 Tests, 226 bestanden, 0 fehlgeschlagen, 1 todo** (B1 unverändert). Das sind alle 205 bisherigen Tests plus 22 neue in `tests/p016-tmdb-coversuche.test.js`.
 - Netzwerk ausschließlich über ein XHR-Mock. Abgedeckt:
   - eindeutig, mehrdeutig, kein Treffer;
   - Vorrang vorhandener Cover;
@@ -82,6 +82,14 @@ Edge, Vorschau-Weg `tests/ui/vorschau.html` (nur Darstellung, nicht der TV), `C:
 | FEHLER tmdbsuche.js: Beschäftigung nur vor jedem Titel | Zusätzlich vor Bildabruf, Schreiben und Modell-Update; offenes Update nach der Wiedergabe |
 | FEHLER start.js: Suche läuft bei MOUNTED bis zum verzögerten Einlesen | tmdbStoppen() in einlesenNeu() |
 | HINWEIS tmdbsuche.js: Eindeutigkeit nur auf Seite 1 | Weitere Seiten → Platzhalter |
+
+## Codex-Nachprüfung P-017 (Diff 68fa500..b6dd702): KEINE FREIGABE – Korrekturen
+| Befund | Korrektur |
+|---|---|
+| SICHERHEIT Build-Pfad nur lexikalisch geprüft | Nur absoluter lokaler Pfad (Laufwerk, kein UNC, nicht relativ); Ordner aufgelöst, Reparse Points im ganzen Pfad abgelehnt, nicht im Repository, nicht in einem Git-Arbeitsbaum (git rev-parse); danach nur der aufgelöste Pfad. Gegenproben: Pfad im Repo, relativer Pfad und Junction werden abgelehnt |
+| SICHERHEIT paket-pruefen.ps1 gibt URL-Teile und config.xml-Zeilen aus | Nur Trefferzahlen je fest erlaubtem Host; config.xml nur Zähler und „genau die drei erwarteten Zeilen: ja/nein“; Privilegnamen nur nach festem Muster |
+| FEHLER laufende Anfrage und Cache-Schreiben während der Wiedergabe | xhr.abort beim Wiedergabestart und Wiederholung danach; Cache-Schreiben wartet auf das Ende der Wiedergabe |
+| HINWEIS git-Fehler als null Treffer | Exitcodes ausgewertet: rev-list/ls-files/log nur 0, grep nur 0/1, sonst NICHT BESTANDEN |
 
 ## Offene Punkte
 - Für eine aktive Coversuche wird ein TMDB-v4-Lesezugriffstoken („API Read Access Token“) in der lokalen Schlüsseldatei benötigt.

@@ -20,8 +20,17 @@ $repo = Split-Path -Parent $PSScriptRoot
 $git = 'C:\Program Files\Git\cmd\git.exe'
 $tizen = 'C:\tizen-studio\tools\ide\bin\tizen.bat'
 Set-Location $repo
-$bv = [IO.Path]::GetFullPath($Build).TrimEnd('\') + '\'; $rv = [IO.Path]::GetFullPath($repo).TrimEnd('\') + '\'
-if ($bv.StartsWith($rv, [StringComparison]::OrdinalIgnoreCase)) { throw 'Build-Ordner liegt im Repository - abgebrochen (nur ausserhalb erlaubt)' }
+# Build-Ordner: absoluter lokaler Pfad, tatsaechlich aufgeloest, ohne Reparse Points (Junction/Symlink), ausserhalb des Repositorys und
+# ausserhalb jedes Git-Arbeitsbaums (git loest Junctions/subst selbst auf). Danach wird nur noch der aufgeloeste Pfad verwendet.
+if (-not [IO.Path]::IsPathRooted($Build) -or $Build -match '^[\\/]{2}' -or $Build -notmatch '^[A-Za-z]:\\') { throw 'Build-Ordner muss ein absoluter lokaler Pfad sein - abgebrochen' }
+New-Item -ItemType Directory -Force -Path $Build | Out-Null
+$bi = Get-Item -LiteralPath $Build -Force
+for ($x = $bi; $x; $x = $x.Parent) { if ($x.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Build-Pfad enthaelt einen Reparse Point - abgebrochen' } }
+$Build = $bi.FullName.TrimEnd('\')
+$rv = (Get-Item -LiteralPath $repo -Force).FullName.TrimEnd('\') + '\'
+if (($Build + '\').StartsWith($rv, [StringComparison]::OrdinalIgnoreCase)) { throw 'Build-Ordner liegt im Repository - abgebrochen (nur ausserhalb erlaubt)' }
+$eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; $null = & $git -C $Build rev-parse --show-toplevel 2>&1; $imBaum = ($LASTEXITCODE -eq 0); $ErrorActionPreference = $eap
+if ($imBaum) { throw 'Build-Ordner liegt in einem Git-Arbeitsbaum - abgebrochen (nur ausserhalb erlaubt)' }
 $hash = (& $git rev-parse --short=7 $Commit).Trim()
 $src = Join-Path $Build "main-src-$hash"; $zip = Join-Path $Build "main-zip-$hash.zip"; $out = Join-Path $Build "main-out-$hash"
 foreach ($p in @($src, $out)) { if (Test-Path $p) { Remove-Item -Recurse -Force $p } }

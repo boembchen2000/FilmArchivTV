@@ -16,8 +16,17 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $git = 'C:\Program Files\Git\cmd\git.exe'
 Set-Location $repo
-$bv = [IO.Path]::GetFullPath($Build).TrimEnd('\') + '\'; $rv = [IO.Path]::GetFullPath($repo).TrimEnd('\') + '\'
-if ($bv.StartsWith($rv, [StringComparison]::OrdinalIgnoreCase)) { throw 'Build-Ordner liegt im Repository - abgebrochen (nur ausserhalb erlaubt)' }
+# Build-Ordner: absoluter lokaler Pfad, tatsaechlich aufgeloest, ohne Reparse Points (Junction/Symlink), ausserhalb des Repositorys und
+# ausserhalb jedes Git-Arbeitsbaums (git loest Junctions/subst selbst auf). Danach wird nur noch der aufgeloeste Pfad verwendet.
+if (-not [IO.Path]::IsPathRooted($Build) -or $Build -match '^[\\/]{2}' -or $Build -notmatch '^[A-Za-z]:\\') { throw 'Build-Ordner muss ein absoluter lokaler Pfad sein - abgebrochen' }
+New-Item -ItemType Directory -Force -Path $Build | Out-Null
+$bi = Get-Item -LiteralPath $Build -Force
+for ($x = $bi; $x; $x = $x.Parent) { if ($x.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Build-Pfad enthaelt einen Reparse Point - abgebrochen' } }
+$Build = $bi.FullName.TrimEnd('\')
+$rv = (Get-Item -LiteralPath $repo -Force).FullName.TrimEnd('\') + '\'
+if (($Build + '\').StartsWith($rv, [StringComparison]::OrdinalIgnoreCase)) { throw 'Build-Ordner liegt im Repository - abgebrochen (nur ausserhalb erlaubt)' }
+$eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; $null = & $git -C $Build rev-parse --show-toplevel 2>&1; $imBaum = ($LASTEXITCODE -eq 0); $ErrorActionPreference = $eap
+if ($imBaum) { throw 'Build-Ordner liegt in einem Git-Arbeitsbaum - abgebrochen (nur ausserhalb erlaubt)' }
 $hash = (& $git rev-parse --short=7 $Commit).Trim()
 $wgt = Join-Path $Build ('FaTvMain01-signiert-' + $hash + '.wgt')
 $dir = Join-Path $Build ('main-wgt-entpackt-' + $hash)
@@ -46,7 +55,9 @@ if (@($extra | Where-Object { $_ -notin @('author-signature.xml', 'signature1.xm
 $src = @(Get-ChildItem -Recurse -File $dir -Include *.js, *.html, *.css, *.json)
 $urls = @($src | Select-String -Pattern 'https?://[^\s"''<>)]+' -AllMatches | ForEach-Object { $r = $_.Path.Substring($dir.Length + 1).Replace('\', '/'); foreach ($m in $_.Matches) { [pscustomobject]@{ Datei = $r; Url = $m.Value } } })
 $urlsFalsch = @($urls | Where-Object { $_.Datei -ne 'js/kern/tmdbsuche.js' -or $_.Url -notmatch '^https://(api\.themoviedb\.org|image\.tmdb\.org)(/|$)' })
-'Netz: Adressen ' + $urls.Count + ' (Dateien: ' + (($urls | Select-Object -ExpandProperty Datei -Unique) -join ',') + '; Hosts: ' + (($urls | ForEach-Object { ($_.Url -split '/')[2] } | Sort-Object -Unique) -join ',') + '), unzulaessig ' + $urlsFalsch.Count
+$nApi = @($urls | Where-Object { $_.Datei -eq 'js/kern/tmdbsuche.js' -and $_.Url -match '^https://api\.themoviedb\.org(/|$)' }).Count
+$nBild = @($urls | Where-Object { $_.Datei -eq 'js/kern/tmdbsuche.js' -and $_.Url -match '^https://image\.tmdb\.org(/|$)' }).Count
+'Netz: Adressen ' + $urls.Count + ' - erlaubt in js/kern/tmdbsuche.js: api.themoviedb.org ' + $nApi + ', image.tmdb.org ' + $nBild + '; unzulaessig ' + $urlsFalsch.Count
 if ($urlsFalsch.Count) { [void]$fehler.Add('unzulaessige Netzadressen'); $urlsFalsch | Group-Object Datei | ForEach-Object { '  ' + $_.Name + ': ' + $_.Count + ' unzulaessige Adresse(n)' } }
 foreach ($m in @('\bfetch\s*\(', 'WebSocket', 'sendBeacon', 'EventSource', '\beval\s*\(', 'new Function')) { $n = @($src | Select-String -Pattern $m).Count; 'grep ' + $m + ' = ' + $n; if ($n) { [void]$fehler.Add('verbotener Aufruf ' + $m) } }
 $xhr = @($src | Select-String -Pattern 'XMLHttpRequest' | ForEach-Object { $_.Path.Substring($dir.Length + 1).Replace('\', '/') } | Sort-Object -Unique)
@@ -59,14 +70,16 @@ $neu = @(Get-Content (Join-Path $dir 'config.xml') -Encoding UTF8 | ForEach-Obje
 $plus = @(Compare-Object $alt $neu | Where-Object { $_.SideIndicator -eq '=>' } | ForEach-Object { $_.InputObject.Trim() })
 $minus = @(Compare-Object $alt $neu | Where-Object { $_.SideIndicator -eq '<=' } | ForEach-Object { $_.InputObject.Trim() })
 $erwartet = @('<tizen:privilege name="http://tizen.org/privilege/internet"/>', '<access origin="https://api.themoviedb.org" subdomains="false"/>', '<access origin="https://image.tmdb.org" subdomains="false"/>')
-'config.xml gegen ' + $Basis + ': hinzugefuegt ' + $plus.Count + ', entfernt ' + $minus.Count
-$plus | ForEach-Object { '  + ' + $_ }
-if ($minus.Count -or (Compare-Object $erwartet $plus)) { [void]$fehler.Add('config.xml weicht anders ab als erwartet') }
-'Privilegien: ' + ((Select-String -Path (Join-Path $dir 'config.xml') -Pattern 'privilege name="([^"]+)"' -AllMatches | ForEach-Object { $_.Matches | ForEach-Object { ($_.Groups[1].Value -split '/')[-1] } }) -join ', ')
+$cfgOk = -not $minus.Count -and -not (Compare-Object $erwartet $plus)
+'config.xml gegen ' + $Basis + ': hinzugefuegt ' + $plus.Count + ', entfernt ' + $minus.Count + ', genau die drei erwarteten Zeilen: ' + $(if ($cfgOk) { 'ja' } else { 'NEIN' })
+if ($cfgOk) { '  hinzugefuegt: Privileg internet 1, access origin api.themoviedb.org 1, access origin image.tmdb.org 1 (subdomains=false)' } else { [void]$fehler.Add('config.xml weicht anders ab als erwartet') }
+$priv = @(Select-String -Path (Join-Path $dir 'config.xml') -Pattern 'privilege name="([^"]+)"' -AllMatches | ForEach-Object { $_.Matches | ForEach-Object { ($_.Groups[1].Value -split '/')[-1] } })
+'Privilegien: ' + (@($priv | Where-Object { $_ -match '^[a-z0-9.]+$' }) -join ', ') + $(if (@($priv | Where-Object { $_ -notmatch '^[a-z0-9.]+$' }).Count) { ' + unbekannte Eintraege' } else { '' })
 
 # 4. Schluessel (nur Zaehler/Dateinamen)
 $kd = @('TMBD-key.txt', 'TMDB-key.txt') | ForEach-Object { Join-Path $repo $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 $getrackt = @(& $git ls-files | Where-Object { $_ -match '(?i)tm[bd][bd].*key|\.dpapi$' })
+if ($LASTEXITCODE -ne 0) { [void]$fehler.Add('git ls-files fehlgeschlagen') }
 'Schluesseldateien im Repository (getrackt): ' + $getrackt.Count
 if ($getrackt.Count) { [void]$fehler.Add('Schluesseldatei getrackt') }
 if ($kd) {
@@ -76,11 +89,13 @@ if ($kd) {
         'Schluessel im Paket in ' + $imPaket.Count + ' Datei(en): ' + ($imPaket -join ',')
         if ($imPaket.Count -gt 1 -or @($imPaket | Where-Object { $_ -ne 'js/kern/tmdb-schluessel.js' }).Count) { [void]$fehler.Add('Schluessel ausserhalb von tmdb-schluessel.js') }
         try {
-            $revs = @(& $git rev-list --all)
-            $inCommits = @($k | & $git grep -l -F -f - $revs 2>$null)
-            $inIndex = @($k | & $git grep -l --cached -F -f - 2>$null)
-            $inBaum = @($k | & $git grep -l -F -f - 2>$null)
-            $imLog = 0; if ((& $git log -p --all --no-color | Out-String).Contains($k)) { $imLog = 1 }
+            # Exitcodes: rev-list/log nur 0; grep 0 (Treffer) oder 1 (kein Treffer), alles andere = Pruefung fehlgeschlagen
+            $revs = @(& $git rev-list --all); if ($LASTEXITCODE -ne 0 -or -not $revs.Count) { [void]$fehler.Add('git rev-list fehlgeschlagen') }
+            $inCommits = @($k | & $git grep -l -F -f - $revs 2>$null); if ($LASTEXITCODE -gt 1) { [void]$fehler.Add('git grep (Commits) fehlgeschlagen') }
+            $inIndex = @($k | & $git grep -l --cached -F -f - 2>$null); if ($LASTEXITCODE -gt 1) { [void]$fehler.Add('git grep (Index) fehlgeschlagen') }
+            $inBaum = @($k | & $git grep -l -F -f - 2>$null); if ($LASTEXITCODE -gt 1) { [void]$fehler.Add('git grep (Arbeitsbaum) fehlgeschlagen') }
+            $logText = (& $git log -p --all --no-color | Out-String); if ($LASTEXITCODE -ne 0 -or $logText.Length -lt 1000) { [void]$fehler.Add('git log -p fehlgeschlagen') }
+            $imLog = 0; if ($logText.Contains($k)) { $imLog = 1 }; $logText = $null
         } finally { }
         'Schluessel in Git: Commits ' + $revs.Count + ' durchsucht, Treffer ' + $inCommits.Count + '; Index ' + $inIndex.Count + '; getrackter Arbeitsbaum ' + $inBaum.Count + '; git log -p ' + $imLog
         if ($inCommits.Count -or $inIndex.Count -or $inBaum.Count -or $imLog) { [void]$fehler.Add('Schluessel in Git gefunden') }
