@@ -233,3 +233,9 @@ Der Tag `m5-wiedergabe` wird erst gesetzt, wenn alle 7 Punkte bestanden sind.
 - Nutzer notierte vor dem Neustart 2:08, nach dem Neustart setzte "Fortsetzen" bei 2:02 ein.
 - Verlust 6 s, erlaubt sind hoechstens 30 s (ein Sicherungsintervall).
 - **Test 1 (App-Neustart): bestanden am TV.**
+
+## Nachtrag 14.12.2026: TV-Test B (Standby)
+
+- ca. 19:03 MEZ: Folge ca. 1 min abgespielt, Zeit notiert, TV per kurzem Power-Druck in Standby, nach ca. 1 min eingeschaltet, App geoeffnet.
+- Nutzer bestaetigt ("stimmt alles"): nichts lief von selbst weiter, "Weiter ab" in der Folgenauswahl entsprach der notierten Zeit. Exakte Zeiten wurden nicht gemeldet.
+- **Test 2 (Standby): bestanden am TV.**
