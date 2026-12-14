@@ -44,3 +44,9 @@ desktop.ini
 
 # Codex-Ausgang (transient, Inhalt steht in coord/PROTOKOLL.md)
 coord/ausgang/
+
+# Schluesseldateien (lokal)
+*.env
+tmdb-key.txt
+tmdb-key*
+*[Tt][Mm][Bb][Dd]*[Kk][Ee][Yy]*
