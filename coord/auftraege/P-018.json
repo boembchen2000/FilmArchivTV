@@ -1,0 +1,89 @@
+{
+    "auftrag_id":  "P-018",
+    "titel":  "Letzte Nachpruefung P-016 (Runde 3) nach P-017-Befunden (Diff b6dd702..5426394, Kontext 1bcd8b4..5426394)",
+    "art":  "pruefung",
+    "nur_test":  false,
+    "entwicklung":  false,
+    "ziel":  "Reine Lesepruefung: Sind die Befunde aus P-017 (coord/verlauf/P-017/r1-antwort.md) mit \"git diff b6dd702 5426394 -- app tools tests\" behoben, ohne neue Fehler? Freigabe ja/nein fuer die Installation. KEINE Dateien aendern oder anlegen.",
+    "hinweis":  "Budget: max. 8 Credits. Letzte erlaubte Pruefrunde. Nur git diff/show/grep lesen. TMBD-key.txt, TMDB-key.txt und tmdb-key.dpapi NICHT lesen, oeffnen, kopieren; den Schluessel nicht ansehen oder ausgeben. Kein Paket entpacken. Keine Installation, kein TV-/USB-Zugriff, kein Netz, kein tizen-Aufruf. Nur Befunde melden.",
+    "freigabe":  {
+                     "datum":  "2026-12-14",
+                     "quelle":  "Benutzer-Entscheidung: Codex prueft P-016 vor der Installation; letzte Nachpruefung (Runde 3 von 3)",
+                     "bedingungen":  "nur Diff b6dd702..5426394 (Kontext 1bcd8b4..5426394); Schluesseldateien tabu"
+                 },
+    "status":  "abgeschlossen",
+    "besitzer":  "pinnacle-automation",
+    "erstellt":  "2026-12-14 20:06:02 +01:00",
+    "max_runden":  3,
+    "aktuelle_runde":  2,
+    "erlaubte_dateien":  [
+                             "keine (reine Lesepruefung)"
+                         ],
+    "gesperrte_dateien":  [
+                              "alle Dateien (nichts aendern, nichts anlegen)",
+                              "TMBD-key.txt",
+                              "TMDB-key.txt",
+                              "tmdb-key.dpapi (nicht lesen)"
+                          ],
+    "erwarteter_typ":  "ergebnis",
+    "quittung_lokal":  true,
+    "routine_faelle":  [
+                           "empfangsbestaetigung",
+                           "abschlussbestaetigung"
+                       ],
+    "abschluss_an_grok":  false,
+    "ergebnis_schliesst":  true,
+    "kein_versand":  false,
+    "gestartet":  "2026-12-14 20:06:13 +01:00",
+    "codex_session_id":  "01a275f2-c34e-7d70-9b4e-9bf4ab8e6cf6",
+    "codex_session_quelle":  "JSONL-Ereignis thread.started",
+    "codex_laeufe":  [
+                         {
+                             "runde":  1,
+                             "von":  "pinnacle-automation",
+                             "an":  "codex",
+                             "kanal":  "codex exec (neue Session)",
+                             "modus":  "schema",
+                             "gestartet":  "2026-12-14 20:06:13",
+                             "dauer_s":  34,
+                             "codex_exit":  0,
+                             "zeitlimit_ueberschritten":  false,
+                             "session_id":  "01a275f2-c34e-7d70-9b4e-9bf4ab8e6cf6",
+                             "service_tier_angefordert":  "default",
+                             "service_tier_wirksam":  "default",
+                             "tokens":  {
+                                            "input":  188635,
+                                            "cached_input":  141862,
+                                            "output":  1058,
+                                            "reasoning_output":  17,
+                                            "modellaufrufe":  5
+                                        },
+                             "credits_vorher":  {
+                                                    "stand":  666.4486,
+                                                    "zeit_utc":  "2026-12-14T19:02:02.900Z",
+                                                    "quelle":  "rollout-2026-12-14T20-01-23-01a275ee-5423-7522-bb5c-0dc9a86a9620.jsonl"
+                                                },
+                             "credits_nachher":  {
+                                                     "stand":  666.4486,
+                                                     "zeit_utc":  "2026-12-14T19:06:45.770Z",
+                                                     "quelle":  "rollout-2026-12-14T20-06-13-01a275f2-c34e-7d70-9b4e-9bf4ab8e6cf6.jsonl"
+                                                 },
+                             "credits_verbrauch":  0,
+                             "antwort_typ":  "ergebnis",
+                             "weg":  "webhook",
+                             "weg_grund":  "typ=ergebnis wird immer per Webhook gemeldet",
+                             "versand_status":  "gesendet",
+                             "ausgang_versand":  [
+                                                     {
+                                                         "datei":  "P-018-r2-ergebnis-20261214200647.json",
+                                                         "exit":  0,
+                                                         "http_status":  200
+                                                     }
+                                                 ],
+                             "prompt":  "coord/verlauf/P-018/r1-prompt.md",
+                             "antwort":  "coord/verlauf/P-018/r1-antwort.md"
+                         }
+                     ],
+    "abgeschlossen":  "2026-12-14 20:06:49 +01:00",
+    "abgeschlossen_durch":  "typ=ergebnis in Runde 2 (Launcher, gesendet)"
+}

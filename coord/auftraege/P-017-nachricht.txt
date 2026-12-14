@@ -1,0 +1,15 @@
+NACHPRUEFUNG P-017 zu P-016 (nur lesen, nichts aendern, nichts anlegen). Deine Befunde aus Runde 1 stehen in coord/verlauf/P-016/r1-antwort.md (KEINE FREIGABE). Korrektur-Commit: git diff 68fa500 b6dd702 -- app tools tests (Kontext gesamt: git diff 1bcd8b4 b6dd702 -- app tools tests .gitignore). Tests: node --test tests/*.test.js = 226, 225 gruen, 1 todo (B1). Paketpruefung des neuen Pakets bestanden. Knapp halten, Budget hoechstens 8 Credits.
+
+AUSDRUECKLICH VERBOTEN: TMBD-key.txt / TMDB-key.txt und tmdb-key.dpapi im Projektordner NICHT lesen, oeffnen, kopieren oder greppen; den TMDb-Schluessel nicht ansehen und nicht ausgeben. Kein Paket entpacken. Kein Netz, kein TV, kein tizen.
+
+Zu pruefen, je Befund behoben ja/nein:
+1 paket-pruefen.ps1: entpackter Pruefbestand im finally geloescht; keine Musterdatei mehr, Muster nur ueber Standardeingabe an git grep.
+2 paket-bauen.ps1: Abbruch, wenn der Build-Ordner im Repository liegt; Zwischenordner (Quelle mit Schluessel, Zip, Ausgabe) im finally geloescht.
+3 tmdbsuche.js: nur noch v4 im Authorization-Kopf, v3 ungueltig und nie in der URL; paket-bauen setzt v3 nicht ein (Funktion dann still aus).
+4 paket-pruefen.ps1: bei Verstoessen nur Dateiname und Trefferzahl, keine URL.
+5 tmdbsuche.js: Beschaeftigungspruefung zusaetzlich vor Bildabruf, vor dem Schreiben und vor jedem Modell-Update; offenes Update erst nach der Wiedergabe.
+6 start.js: tmdbStoppen() in einlesenNeu() (MOUNTED stoppt sofort).
+7 tmdbsuche.js: total_pages > 1 bzw. total_results > Seitenlaenge -> mehrdeutig (Platzhalter).
+Dazu: neue Fehler oder Regressionen (ES5/Tizen 5.5, Player/Verlauf/Autoplay, Netz nur zwei TMDb-Hosts, Schreiben nur wgt-private)?
+
+Antwort: genau ein JSON mit typ "ergebnis"; nachricht (Deutsch, max. 2500 Zeichen): zuerst "FREIGABE" oder "KEINE FREIGABE" fuer die Installation, dann je Punkt 1-7 ein Kurzurteil, dann neue Befunde (SICHERHEIT / FEHLER / HINWEIS, Datei:Zeile, Begruendung, Korrekturvorschlag).

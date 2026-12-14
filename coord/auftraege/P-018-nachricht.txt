@@ -1,0 +1,12 @@
+LETZTE NACHPRUEFUNG P-018 zu P-016 (Runde 3 von 3; nur lesen, nichts aendern, nichts anlegen). Deine Befunde aus P-017 stehen in coord/verlauf/P-017/r1-antwort.md (KEINE FREIGABE). Korrektur-Commit: git diff b6dd702 5426394 -- app tools tests (Kontext gesamt: git diff 1bcd8b4 5426394 -- app tools tests .gitignore). Tests: node --test tests/*.test.js = 227, 226 gruen, 1 todo (B1). Paketpruefung des neuen Pakets bestanden; Gegenproben: Build-Pfad im Repo, relativer Pfad und Junction werden abgelehnt. Knapp halten, Budget hoechstens 8 Credits.
+
+AUSDRUECKLICH VERBOTEN: TMBD-key.txt / TMDB-key.txt und tmdb-key.dpapi im Projektordner NICHT lesen, oeffnen, kopieren oder greppen; den TMDb-Schluessel nicht ansehen und nicht ausgeben. Kein Paket entpacken. Kein Netz, kein TV, kein tizen.
+
+Zu pruefen, je Befund behoben ja/nein:
+1 paket-bauen.ps1 / paket-pruefen.ps1: Build-Pfad nur absolut lokal (Laufwerk, kein UNC, nicht relativ), aufgeloest per Get-Item, Reparse Points im gesamten Pfad abgelehnt, nicht im Repository und nicht in einem Git-Arbeitsbaum (git -C rev-parse); danach nur der aufgeloeste Pfad.
+2 paket-pruefen.ps1: nur Trefferzahlen je fest erlaubtem Host, keine URL-Teile; config.xml nur Zaehler und ja/nein, keine Zeilen; Privilegnamen nur nach festem Muster.
+3 tmdbsuche.js: laufende Anfrage bei Wiedergabestart per xhr.abort abgebrochen (Wache alle 0,5 s) und nach der Wiedergabe wiederholt; Cache-Schreiben (auch kein Treffer) wartet auf das Ende der Wiedergabe.
+4 paket-pruefen.ps1: git-Exitcodes ausgewertet (rev-list/ls-files/log nur 0, grep nur 0/1, sonst NICHT BESTANDEN).
+Dazu: neue Fehler oder Regressionen (ES5/Tizen 5.5, Player/Verlauf/Autoplay, Netz nur zwei TMDb-Hosts, Schreiben nur wgt-private, Intervall wird immer beendet)?
+
+Antwort: genau ein JSON mit typ "ergebnis"; nachricht (Deutsch, max. 2500 Zeichen): zuerst "FREIGABE" oder "KEINE FREIGABE" fuer die Installation, dann je Punkt 1-4 ein Kurzurteil, dann neue Befunde (SICHERHEIT / FEHLER / HINWEIS, Datei:Zeile, Begruendung, Korrekturvorschlag).

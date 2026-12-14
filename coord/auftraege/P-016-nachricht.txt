@@ -1,0 +1,12 @@
+PRUEFUNG P-016 (nur lesen, nichts aendern, nichts anlegen). Grundlage: 1bcd8b4 (P-015, Stand vor P-016). Zu pruefen: git diff 1bcd8b4 68fa500 -- app tools tests (dazu .gitignore). Tests nur zur Orientierung: tests/p016-tmdb-coversuche.test.js (node --test tests/*.test.js: 225, 224 gruen, 1 todo B1). Knapp halten, Budget hoechstens 10 Credits.
+
+AUSDRUECKLICH VERBOTEN: Die Dateien TMBD-key.txt / TMDB-key.txt und tmdb-key.dpapi im Projektordner NICHT lesen, oeffnen, kopieren, greppen oder auflisten-und-ansehen; den TMDb-Schluessel nicht ansehen und nicht ausgeben. Kein Paket entpacken (das gebaute Paket enthaelt den Schluessel). Kein Netz, kein TV, kein tizen.
+
+Zu pruefen:
+1 Schluessel: Im Repository nur die Vorlage app/js/kern/tmdb-schluessel.js (schluessel = null). tools/paket-bauen.ps1 setzt ihn nur im Build-Ordner nach git archive ein und gibt ihn nie aus; tools/paket-pruefen.ps1 gibt nur Zaehler aus. Kann der Schluessel in Repo, Log, Konsole, Cache-Datei oder Fehlermeldung gelangen? .gitignore-Ausnahmen nur fuer die zwei Quelltextdateien?
+2 Netz: nur XHR in app/js/kern/tmdbsuche.js zu https://api.themoviedb.org und https://image.tmdb.org; config.xml nur internet + zwei access origin mit subdomains=false. Ist ein anderer Host oder eine aus TMDb-Antworten gesteuerte fremde URL (z. B. file_path) erreichbar? v4-Token nur im Kopf?
+3 Schreiben: nur wgt-private/cover/tmdb/ (atomar .neu -> verschiebe) und wgt-private/tmdb/suche-v1.json; kein USB-Schreibzugriff; Pfadbildung aus TMDb-ID sicher; modell.js lokaleUri-Whitelist eng.
+4 ES5/Tizen 5.5 (Chromium 69): kein let/const/Pfeil/?./??/Template, keine CSS gap/inset/aspect-ratio.
+5 Keine Auswirkung auf Player, Verlauf/Weiterschauen, Autoplay, Fokus: Suche ruht waehrend Player/Weiter-Hinweis, Abbruch bei neuem Einlesen/Plattenwechsel, Auffrischen ohne Neuaufbau, Einstellungs-Overlay (zweite Zeile, P-015-Speicherung kompatibel). Vorhandene Cover haben Vorrang; mehrdeutig -> Platzhalter.
+
+Antwort: genau ein JSON mit typ "ergebnis"; nachricht (Deutsch, max. 3000 Zeichen): zuerst ein Satz "FREIGABE" oder "KEINE FREIGABE" fuer die Installation, dann je Punkt 1-5 ein Kurzurteil, dann Befunde (SICHERHEIT / FEHLER / HINWEIS, Datei:Zeile, Begruendung, Korrekturvorschlag).
