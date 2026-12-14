@@ -104,3 +104,19 @@ Edge, Vorschau-Weg `tests/ui/vorschau.html` (nur Darstellung, nicht der TV), `C:
 - Verhalten von XHR/CORS unter der Tizen-WRT am echten TV (access origin + internet) ist erst nach Installation belegbar.
 - Staffel- und Folgenbilder erhalten keine TMDb-Cover, nur Film- und Serientitel.
 - Titel mit mehrdeutigem Namen (Remakes ohne Jahr, gleichnamige Serien) bleiben absichtlich beim Platzhalter.
+
+## Nachtrag: Bau, Paketprüfung und Codex-Ergebnis (Stand 659d3f8)
+- Paket: `C:\Users\boemb\.filmarchivtv\build\FaTvMain01-signiert-659d3f8.wgt`, 35 965 075 Bytes, SHA256 `D30D2AAD4135B1BEAF8EE23E50E8C960E4D6B5B94CF9B0F59B3AFBABD48D8241`. Profil FilmArchivTV ohne Kennwortabfrage. Nicht installiert.
+- Schlüssel: Die lokale Schlüsseldatei enthält einen v3-API-Key (32 Hex-Zeichen). Er wird nicht eingesetzt, deshalb ist die Coversuche im Paket still aus, bis ein v4-Lesezugriffstoken vorliegt. Der Schlüssel steht weder im Repository noch im Paket (Prüfung: 61 Commits, Index, Arbeitsbaum, `git log -p`: 0 Treffer).
+- `tools/paket-pruefen.ps1 -Commit 659d3f8 -Basis 1bcd8b4`: **BESTANDEN**.
+  - 2210 Dateien wie im Commit, 0 fehlend, 0 abweichend, nur die zwei Signaturdateien zusätzlich.
+  - Netzadressen nur in tmdbsuche.js: api.themoviedb.org 3, image.tmdb.org 3, unzulässig 0.
+  - fetch, WebSocket, sendBeacon, EventSource, eval und new Function: jeweils 0.
+  - config.xml: genau die drei erwarteten Zeilen hinzugefügt, nichts entfernt.
+- Probe vom PC (nur Status): `/3/configuration` HTTP 200, ACAO `*`; Bildserver HTTP 200, ACAO `*`; CORS-Preflight für den Authorization-Kopf HTTP 200, Authorization erlaubt.
+- Codex-Prüfungen:
+  - P-016 (68fa500): keine Freigabe.
+  - P-017 (b6dd702): keine Freigabe.
+  - P-018 (5426394): keine Freigabe.
+  - **P-019 (659d3f8): FREIGABE.** Ein Hinweis bleibt für später: New-Item läuft vor der Reparse-Point-Prüfung. Codex sieht darin kein Installationshindernis.
+  - Credits laut Rollout: 666.4486 → 666.4486, also kein messbarer Verbrauch.
