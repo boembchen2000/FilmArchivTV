@@ -245,3 +245,13 @@ Der Tag `m5-wiedergabe` wird erst gesetzt, wenn alle 7 Punkte bestanden sind.
 - ca. 19:05 MEZ: Film ca. 2 min abgespielt, Zeit notiert, TV-Neustart per langem Power-Druck (Samsung-Logo), App neu geoeffnet.
 - Nutzer bestaetigt: Meine Liste noch vorhanden; Fortsetzen-Position stimmte "bis auf wenige Sekunden" (unter 30 s). Exakte Zeiten wurden nicht gemeldet.
 - **Test 3 (TV-Neustart): bestanden am TV.**
+
+## Nachtrag 14.12.2026: TV-Test D (naechste Folge)
+
+- ca. 19:08 MEZ: Folge bis zum Ende abgespielt. Nutzer bestaetigt "alles nach Plan": nichts startete von selbst, Folge als gesehen markiert, naechste Folge vorgewaehlt.
+- Befund B1 (Serienseite bietet gesehene Folge zum Fortsetzen an) bleibt laut Code und todo-Test bestehen; Beobachtung am TV noch nicht eindeutig bestaetigt.
+- **Test 4: Folgenauswahl am TV bestanden; Gesamtpunkt bleibt wegen B1 nicht bestanden.**
+
+## Zwischenstand Gesamturteil
+
+Tests 1-3 bestanden am TV, 6 und 7 bestanden (automatisiert), 4 wegen B1 und 5 (B2, kein Autoplay-Schalter) nicht bestanden; B3 (Ton/Untertitel) fehlt. M5 gilt damit weiter als **nicht bestanden**, Tag `m5-wiedergabe` nicht gesetzt.
