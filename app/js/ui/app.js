@@ -3,6 +3,9 @@
     "use strict";
     var F = window.FATV, fm = F.format;
     var NAV = [["Start", "start"], ["Filme", "filme"], ["Serien", "serien"], ["Suche", "suche"], ["Meine Liste", "liste"], ["Einstellungen", "einstellungen"]];
+    var TS = F.tmdbsuche || null;     // P-016: stille TMDb-Coversuche (kern/tmdbsuche.js); fehlt sie, gibt es weder Schalter noch Symbol
+    /** P-016: kleines, nicht fokussierbares Suchsymbol links neben der Plattenanzeige (nur sichtbar, solange eine Suche läuft). */
+    var TMDB_SYMBOL = '<span class="tmdb-suche" id="tmdbsuche" aria-hidden="true"></span>';
     var AP = F.autoplay || null;     // P-015: Autoplay-Logik (ui/autoplay.js); fehlt sie, bleibt es beim bisherigen Verhalten
     /** P-015: Zahnrad rechts neben „Meine Liste“ (eigene Zeichnung, Farbe = Schriftfarbe, damit der Fokus #141414 auf Bernstein zeigt). */
     var ZAHNRAD = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><g fill="currentColor">' +
@@ -20,7 +23,7 @@
             return '<div class="top"><div class="logo">FilmArchiv <b>TV</b></div><div class="nav">' + NAV.map(function (n, i) {
                 if (n[1] === "einstellungen") return '<span data-nav="' + i + '" class="zahnrad" title="Einstellungen">' + ZAHNRAD + "</span>";
                 return '<span data-nav="' + i + '" class="' + (i === navAktiv ? "on" : "") + '">' + n[0] + "</span>";
-            }).join("") + '</div><div class="status"><span class="' + (p.filme ? "" : "platte-aus") + '"><i class="dot"></i>Filme</span><span class="' + (p.serien ? "" : "platte-aus") +
+            }).join("") + '</div><div class="status">' + (app.tmdbSucht ? TMDB_SYMBOL : "") + '<span class="' + (p.filme ? "" : "platte-aus") + '"><i class="dot"></i>Filme</span><span class="' + (p.serien ? "" : "platte-aus") +
                 '"><i class="dot"></i>Serien</span><span class="clock" id="uhr">' + uhrzeit() + "</span></div></div>" + '<div class="status-einlesen" id="einlesestatus"></div>';
         }
 
@@ -136,28 +139,54 @@
         };
         /* ---------- P-015: Einstellungen (Zahnrad) und Autoplay ---------- */
         app.einstellungen = AP ? AP.ausEintraegen(optionen.einstellungen) : { autoplay: false };
+        if (TS) app.einstellungen.coverSuche = TS.ausEintraegen(optionen.einstellungen).coverSuche;   // P-016, Voreinstellung An
+        function einstZeileHtml(id, titel, info, an, fokus) {
+            return '<div class="einst-zeile' + (fokus ? " f" : "") + '" id="' + id + '"><div class="einst-text"><div class="einst-titel">' + titel + "</div>" +
+                '<div class="einst-info">' + info + "</div></div>" +
+                '<div class="schalter' + (an ? " an" : "") + '"><i></i></div><div class="einst-wert">' + (an ? "An" : "Aus") + "</div></div>";
+        }
         function einstHtml() {
-            var an = app.einstellungen.autoplay === true;
-            return '<div class="dialog einst"><h2>Einstellungen</h2><div class="einst-zeile f" id="einst-autoplay"><div class="einst-text"><div class="einst-titel">Autoplay</div>' +
-                '<div class="einst-info">' + (an ? "An: Nach dem Ende einer Folge startet die nächste Folge automatisch." : "Aus: Die nächste Folge wird nur vorgewählt und mit OK gestartet.") + "</div></div>" +
-                '<div class="schalter' + (an ? " an" : "") + '"><i></i></div><div class="einst-wert">' + (an ? "An" : "Aus") + "</div></div>" +
-                '<div class="keys"><span><span class="key">OK</span>Umschalten</span><span><span class="key">↩</span>Schließen</span></div></div>';
+            var an = app.einstellungen.autoplay === true, z = einst && einst.zeile === 1 ? 1 : 0;
+            var html = '<div class="dialog einst"><h2>Einstellungen</h2>' + einstZeileHtml("einst-autoplay", "Autoplay",
+                an ? "An: Nach dem Ende einer Folge startet die nächste Folge automatisch." : "Aus: Die nächste Folge wird nur vorgewählt und mit OK gestartet.", an, z === 0);
+            if (TS) {      // P-016: zweite Zeile und TMDb-Quellenhinweis
+                var cs = app.einstellungen.coverSuche !== false;
+                html += einstZeileHtml("einst-coversuche", "Cover automatisch suchen",
+                    cs ? "An: Fehlende Titelbilder werden im Hintergrund bei TMDB gesucht und ergänzt." : "Aus: Fehlende Titelbilder werden nicht gesucht.", cs, z === 1) +
+                    '<div class="einst-quelle">' + fm.html(TS.QUELLE) + "</div>";
+            }
+            return html + '<div class="keys"><span><span class="key">OK</span>Umschalten</span><span><span class="key">↩</span>Schließen</span></div></div>';
         }
         function einstZeichnen() {
             var d = document.getElementById("einstellungen"); if (!d) return;
             d.innerHTML = einstHtml();
-            faerbe(d.querySelector("#einst-autoplay"), "#f2b33d", "#141414");
+            faerbe(d.querySelector(einst && einst.zeile === 1 ? "#einst-coversuche" : "#einst-autoplay"), "#f2b33d", "#141414");
         }
         function zeigeEinstellungen() {
-            einst = { offen: true };
+            einst = { offen: true, zeile: 0 };
             var d = document.createElement("div"); d.className = "dialog-hg"; d.id = "einstellungen";
             wurzel.querySelector(".screen").appendChild(d);
             einstZeichnen();
         }
+        function einstSpeichern() {
+            if (!optionen.einstellungenGeaendert || !AP) return;
+            var e = AP.alsEintraege(app.einstellungen, Date.now());
+            if (TS) e = e.concat(TS.alsEintraege(app.einstellungen, Date.now()));
+            optionen.einstellungenGeaendert(e);
+        }
         function einstTaste(r) {
-            if (r === "ok") {
-                app.einstellungen = { autoplay: app.einstellungen.autoplay !== true };
-                if (optionen.einstellungenGeaendert && AP) optionen.einstellungenGeaendert(AP.alsEintraege(app.einstellungen, Date.now()));
+            if (TS && (r === "oben" || r === "unten")) {      // P-016: zwei Zeilen
+                einst.zeile = r === "oben" ? 0 : 1;
+                einstZeichnen();
+            } else if (r === "ok") {
+                if (TS && einst.zeile === 1) {
+                    app.einstellungen.coverSuche = app.einstellungen.coverSuche === false;
+                    einstSpeichern();
+                    if (optionen.coverSucheGeaendert) optionen.coverSucheGeaendert(app.einstellungen.coverSuche);
+                } else {
+                    app.einstellungen.autoplay = app.einstellungen.autoplay !== true;
+                    einstSpeichern();
+                }
                 einstZeichnen();
             } else if (r === "zurueck") {
                 var d = document.getElementById("einstellungen"); if (d) d.remove();
@@ -205,6 +234,22 @@
             app.abspielen(n, AP.startPosition(app.modell.verlauf, n.datei.schluessel));
         }
         app.autoplayHinweis = function () { return weiter ? AP.hinweis(weiter.ziel) : null; };
+        /* ---------- P-016: TMDb-Coversuche – Suchsymbol und Rücksicht auf die Wiedergabe ---------- */
+        app.tmdbSucht = false;
+        /** Wiedergabe oder Hinweis auf die nächste Folge: die Hintergrundsuche wartet (keine Netzlast während des Abspielens). */
+        app.beschaeftigt = function () { return !!(player || weiter); };
+        /** Symbol ein/aus, ohne Neuaufbau und ohne den Fokus zu berühren (das Symbol ist nicht fokussierbar). */
+        app.tmdbSuche = function (an) {
+            an = !!an;
+            if (an === app.tmdbSucht) return;
+            app.tmdbSucht = an;
+            var st = wurzel.querySelector(".status"), alt = wurzel.querySelector("#tmdbsuche");
+            if (!an) { if (alt && alt.parentNode) alt.parentNode.removeChild(alt); return; }
+            if (st && typeof st.insertBefore === "function" && !(alt && alt.parentNode)) {
+                var s = document.createElement("span"); s.className = "tmdb-suche"; s.id = "tmdbsuche"; s.setAttribute("aria-hidden", "true");
+                st.insertBefore(s, st.firstChild);
+            }
+        };
         app.meldung = function (text) {
             var alt = wurzel.querySelector(".meldung"); if (alt) alt.remove();
             var d = document.createElement("div"); d.className = "meldung"; d.textContent = text;

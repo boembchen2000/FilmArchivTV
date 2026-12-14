@@ -10,6 +10,7 @@
         try { var b = tizen.filesystem.toURI("wgt-private/cover"); return typeof b === "string" ? b.replace(/\/+$/, "") : null; } catch (e) { return null; }
     }());
     var uri = function (p) {
+        if (coverBasis && /^wgt-private\/cover\/tmdb\/[A-Za-z0-9._-]+$/.test(p)) return coverBasis + "/tmdb/" + p.slice("wgt-private/cover/tmdb/".length);   // P-016
         if (coverBasis && /^wgt-private\/cover\/[A-Za-z0-9._-]+$/.test(p)) return coverBasis + "/" + p.slice("wgt-private/cover/".length);
         try { return tizen.filesystem.toURI(p); } catch (e) { return null; }
     };
@@ -18,7 +19,8 @@
     function bildErsatz(src) {
         if (blobUrls[src]) return Promise.resolve(blobUrls[src]);
         var name = src.slice(src.lastIndexOf("/") + 1), lese;
-        if (/^cover-vorab\/(?:filme|serien)\/[0-9a-f]{64}\.jpg$/.test(src)) lese = vorabLeser.lies(src.slice("cover-vorab/".length));
+        if (coverBasis && src.indexOf(coverBasis + "/tmdb/") === 0 && /^[A-Za-z0-9._-]+$/.test(name)) lese = Promise.resolve().then(function () { return sp.leseBytes("wgt-private/cover/tmdb/" + name); });   // P-016
+        else if (/^cover-vorab\/(?:filme|serien)\/[0-9a-f]{64}\.jpg$/.test(src)) lese = vorabLeser.lies(src.slice("cover-vorab/".length));
         else if (coverBasis && src.indexOf(coverBasis + "/") === 0 && /^[A-Za-z0-9._-]+$/.test(name)) lese = Promise.resolve().then(function () { return sp.leseBytes("wgt-private/cover/" + name); });
         else return Promise.resolve(null);
         return lese.then(function (b) {
@@ -57,8 +59,14 @@
         daten.einstellungen = nd.ladeEinstellungen();
         if (typeof nd.meldungen === "function") daten.meldungen = nd.meldungen();
     }
+    // P-016: stille TMDb-Coversuche (Nutzerentscheidung 14.12.2026). Ohne gültigen Schlüssel (Vorlage im Repository) bleibt sie still aus.
+    var TS = F.tmdbsuche || null, tmdbSchluessel = F.tmdbSchluessel || null;
+    var tmdbBereit = !!(TS && TS.schluesselGueltig(tmdbSchluessel) && window.XMLHttpRequest);
+    var tmdbCache = null, tmdbLauf = null, tmdbUhr = null;
+    try { tmdbCache = TS ? TS.ladeCache(sp) : null; } catch (e) { tmdbCache = null; }
+    function tmdbBild(art, x) { return TS && tmdbCache ? TS.bildFuer(tmdbCache, art, x) : null; }
     function modell(verlauf) {
-        var m = F.modell.baue(live || F.katalog.laden(sp), verlauf, uri, { coverBasis: coverBasis });
+        var m = F.modell.baue(live || F.katalog.laden(sp), verlauf, uri, { coverBasis: coverBasis, tmdbBild: tmdbBild });
         // Erkannte, aber noch nicht im Index gespeicherte Platten: Startseite zeigt "wird eingelesen" statt "Keine Platte gefunden"
         m.scanLaeuft = scanLaeuft;
         m.erkannt = { filme: false, serien: false };
@@ -80,6 +88,7 @@
         listeGeaendert: function (l) { nd.speichereListe(l); },
         einstellungenGeaendert: function (e) { nd.speichereEinstellungen(e); },
         bildErsatz: bildErsatz,
+        coverSucheGeaendert: function (an) { if (an) tmdbPlanen(1000); else tmdbStoppen(); },   // P-016: Schalter „Cover automatisch suchen“
         beenden: function () {   // ausstehende Schreibvorgänge (Verlauf, Liste) abschließen – höchstens 3 s –, dann genau einmal beenden
             var weg = function () { try { tizen.application.getCurrentApplication().exit(); } catch (e) { /* nichts */ } };
             var fertig = false, protokollGestartet = false, einmal = function () { if (!fertig) { fertig = true; weg(); } };
@@ -107,7 +116,32 @@
         letzterStatus = t || "";
         ui.einlesestatus(plattenHinweis ? (letzterStatus ? plattenHinweis + " · " + letzterStatus : plattenHinweis) : letzterStatus);
     }
+    /* ---------- P-016: TMDb-Coversuche – nach dem Einlesen, nacheinander, abbrechbar, ohne Meldungen ---------- */
+    function tmdbStoppen() {
+        if (tmdbUhr) { clearTimeout(tmdbUhr); tmdbUhr = null; }
+        if (tmdbLauf) { tmdbLauf.abbrechen(); tmdbLauf = null; }
+        if (ui && ui.tmdbSuche) ui.tmdbSuche(false);
+    }
+    function tmdbAn() { return tmdbBereit && !!tmdbCache && !!ui && !!ui.einstellungen && ui.einstellungen.coverSuche !== false; }
+    function tmdbPlanen(ms) {
+        tmdbStoppen();
+        if (!tmdbAn()) return;
+        tmdbUhr = setTimeout(function () { tmdbUhr = null; tmdbStarten(); }, ms);
+    }
+    function tmdbStarten() {
+        if (!tmdbAn() || scanLaeuft || tmdbLauf) return;
+        var k = TS.kandidaten(modell([]), tmdbCache, Date.now());
+        if (!k.length) return;
+        var l = TS.suche({ schluessel: tmdbSchluessel, XHR: window.XMLHttpRequest, sp: sp, cache: tmdbCache, kandidaten: k,
+            beschaeftigt: function () { return !!(ui.beschaeftigt && ui.beschaeftigt()); },
+            anzeige: function (an) { if (tmdbLauf === l && ui.tmdbSuche) ui.tmdbSuche(an); },
+            neu: function () { if (tmdbLauf === l) modellAktualisieren(); } });
+        tmdbLauf = l;
+        var ende = function () { if (tmdbLauf === l) tmdbLauf = null; };
+        l.fertig.then(ende, ende);
+    }
     function einlesenStarten() {
+        tmdbStoppen();
         var meinLauf = ++lauf;
         var aktuell = function () { return meinLauf === lauf; };   // ein neuerer Lauf (oder ein Abbruch) macht diesen Lauf ungültig
         scanLaeuft = true; letzteSig = ""; letzterStatus = "";
@@ -125,7 +159,8 @@
             scanLaeuft = false;
             zeigeStatus(BLEIBT.test(letzterStatus) ? letzterStatus : "");
             ui.neuesModell(modell(ui.modell.verlauf), true);
-        }, function (f) { if (!aktuell()) return; scanLaeuft = false; modellAktualisieren(); zeigeStatus("Einlesen fehlgeschlagen: " + (f && f.message || f)); });
+            tmdbPlanen(5000);       // P-016
+        }, function (f) { if (!aktuell()) return; scanLaeuft = false; modellAktualisieren(); zeigeStatus("Einlesen fehlgeschlagen: " + (f && f.message || f)); tmdbPlanen(5000); });
         return laufend;
     }
     /** Laufendes Einlesen abbrechen (wirksam zwischen zwei Dateien) und nach nachMs neu starten – erst wenn der alte Lauf beendet ist (nie zwei Läufe gleichzeitig). */
@@ -148,6 +183,7 @@
             einlesenNeu(2000);      // kurz warten: das System meldet eine Platte oft mehrfach, bis sie vollständig eingehängt ist
             return;
         }
+        tmdbStoppen();              // P-016
         var warLaufend = scanLaeuft;
         lauf++;                     // laufendes Einlesen abbrechen; es speichert keinen Teilstand (einlesen.js)
         scanLaeuft = false;
@@ -156,6 +192,7 @@
         modellAktualisieren();
         zeigeStatus("");
         if (warLaufend && platten.length) einlesenNeu(3000);   // die übrige Platte fertig einlesen
+        else tmdbPlanen(5000);      // P-016
     }
     try {
         if (typeof tizen.filesystem.addStorageStateChangeListener === "function")

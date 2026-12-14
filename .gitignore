@@ -50,3 +50,7 @@ coord/ausgang/
 tmdb-key.txt
 tmdb-key*
 *[Tt][Mm][Bb][Dd]*[Kk][Ee][Yy]*
+# P-016: Quelltext der TMDb-Coversuche ist kein Geheimnis (Vorlage ohne Schluessel;
+# der Schluessel wird nur im Build-Ordner eingesetzt, siehe tools/paket-bauen.ps1)
+!app/js/kern/tmdbsuche.js
+!app/js/kern/tmdb-schluessel.js

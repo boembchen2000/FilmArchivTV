@@ -33,3 +33,15 @@ Der [Samsung-USB-Leitfaden](https://developer.samsung.com/smarttv/develop/guides
 | Autarker Start | Paket enthält alle benötigten Ressourcen. Kein Internet-, Netzwerk-, Hintergrund- oder Partnerprivileg vorgesehen, keine externen Freigaben, keine PC-URL oder entfernte Startseite. Smart Hub und Zertifikatsprüfung erfolgen außerhalb der App. | PC-01, PC-07, TV-11 bis TV-17. [Samsung-Konfiguration](https://developer.samsung.com/smarttv/develop/guides/fundamentals/configuring-tv-applications.html), [Zertifikate](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/creating-certificates.html) |
 
 PA vergleicht vor der Installation die tatsächlich verpackte Konfiguration mit dieser Liste und prüft Signaturstufe, verwendete Methoden, lokale Ressourcen und sämtliche Schreibziele. Abweichungen oder ein unklarer externer Zugriff sperren den betroffenen Test. Auch ein erfolgreicher Leseversuch belegt nur den geprüften Ablauf auf der protokollierten Firmware.
+
+## Nachtrag P-016: Internetzugriff für die TMDb-Coversuche (Nutzerentscheidung 14.12.2026)
+
+Der Benutzer hat am 14.12.2026 entschieden, dass die Haupt-App FaTvMain01 fehlende Titelbilder still im Hintergrund bei TMDB sucht (Variante A aus dem Entscheidungsvorschlag). Damit gilt die obige Vorgabe „kein Internetprivileg, keine externen Freigaben“ für die Haupt-App mit dieser einen Ausnahme nicht mehr. Für FaTvDiag01 bleibt alles unverändert.
+
+| Eintrag | Entscheidung | Zweck und Grenze |
+|---|---|---|
+| `http://tizen.org/privilege/internet` | Neu, **public**, Grund „Nutzerentscheidung 14.12.2026“ | Nur für XHR-Anfragen von `app/js/kern/tmdbsuche.js`: Suche (`/3/search/movie`, `/3/search/tv`) und Bilddownload. Keine anderen Ziele, kein fetch, kein WebSocket. |
+| `<access origin="https://api.themoviedb.org" subdomains="false"/>` | Neu | TMDB-API v3, nur HTTPS, keine Subdomains. |
+| `<access origin="https://image.tmdb.org" subdomains="false"/>` | Neu | TMDB-Bildserver (Poster w342, Serien-Querformat w780 oder ersatzweise Poster w500), nur HTTPS, keine Subdomains. |
+
+Kein Platzhalter (`*`), keine weiteren Origins, kein zusätzliches Dateisystemrecht. Bilder und Suchcache landen ausschließlich in `wgt-private` (`wgt-private/cover/tmdb/`, `wgt-private/tmdb/suche-v1.json`), atomar geschrieben. USB bleibt nur lesend. Der TMDB-Schlüssel steht nicht im Repository; `tools/paket-bauen.ps1` setzt ihn nur im Build-Ordner in `js/kern/tmdb-schluessel.js` ein. `tools/paket-pruefen.ps1` prüft vor jeder Installation, dass sich `config.xml` gegenüber dem Stand vor P-016 nur um diese drei Zeilen unterscheidet und dass Netzadressen nur in `tmdbsuche.js` und nur für diese zwei Hosts vorkommen. Die Coversuche lässt sich im Einstellungs-Overlay abschalten („Cover automatisch suchen“). Abgeschaltet sendet die App keine Anfrage. Ohne Schlüssel im Paket bleibt die Funktion still aus.

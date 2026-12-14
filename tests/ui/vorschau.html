@@ -18,6 +18,7 @@
 <script src="../../app/js/player/formate.js"></script>
 <script src="../../app/js/player/steuerung.js"></script>
 <script src="../../app/js/player/playeransicht.js"></script>
+<script src="../../app/js/kern/tmdbsuche.js"></script>
 <script src="../../app/js/ui/autoplay.js"></script>
 <script src="../../app/js/ui/app.js"></script>
 <script src="attrappe.js"></script>
@@ -64,6 +65,7 @@
     }, 7000);
   }
   else if (a !== "start") ui.wurzelAnsicht(a);
+  if (p.tmdb === "1") ui.tmdbSuche(true);      // P-016: Suchsymbol in der Vorschau zeigen
   (p.tasten ? p.tasten.split(",") : []).forEach(function (t) { ui.taste(t); });
   document.querySelectorAll("img[data-src]").forEach(function (i) { i.src = i.getAttribute("data-src"); });
 }());

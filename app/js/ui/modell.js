@@ -27,6 +27,11 @@
             /^[A-Za-z0-9._-]+$/.test(u.slice(coverBasis.length + 1))) return u;
         if (/^wgt-private\/cover\/[A-Za-z0-9._-]+$/.test(u)) return u;
         if (/^file:\/\/\/(?:[A-Za-z0-9._-]+\/)*wgt-private\/cover\/[A-Za-z0-9._-]+$/.test(u)) return u;
+        // P-016: TMDb-Cover liegen im Unterordner wgt-private/cover/tmdb/ (gleiche strenge Regeln, genau eine Ebene)
+        if (typeof coverBasis === "string" && BASIS_RE.test(coverBasis) && coverBasis.indexOf("..") < 0 && u.indexOf(coverBasis + "/tmdb/") === 0 &&
+            /^[A-Za-z0-9._-]+$/.test(u.slice(coverBasis.length + 6))) return u;
+        if (/^wgt-private\/cover\/tmdb\/[A-Za-z0-9._-]+$/.test(u)) return u;
+        if (/^file:\/\/\/(?:[A-Za-z0-9._-]+\/)*wgt-private\/cover\/tmdb\/[A-Za-z0-9._-]+$/.test(u)) return u;
         return null;
     }
 
@@ -34,6 +39,9 @@
     function baue(cache, verlauf, bildUri, optionen) {
         var uri0 = bildUri || function (p) { return p; };
         var basis = optionen && optionen.coverBasis;
+        // P-016: Cover aus der TMDb-Suche nur für Titel ohne eigenes Bild (Windows-Cover und covr haben immer Vorrang)
+        var zusatz = optionen && typeof optionen.tmdbBild === "function" ? optionen.tmdbBild : null;
+        var zusatzBild = function (art, x) { var z = zusatz ? zusatz(art, x) : null; return z ? uri(z) : null; };
         var uri = function (p) { return lokaleUri(uri0(p), basis); };
         var m = { genres: [], zuletzt: [], serien: [], nichtZugeordnet: [], platten: { filme: false, serien: false }, verlauf: [], anzahlFilme: 0, anzahlFolgen: 0 };
         var platten = (cache && cache.platten) || {};
@@ -45,7 +53,7 @@
             if (p.art === "filme") {
                 m.platten.filme = true;
                 m.genres = m.genres.concat(katalog.baueFilme(dateien).map(function (g) {
-                    g.filme.forEach(function (f, i) { var d = dateien.find(function (x) { return x.pfad === f.pfad; }); Object.assign(f, { platte: id, schluessel: d.schluessel, bild: d.bild, video: d.video, audio: d.audio, dauer: d.dauer }); });
+                    g.filme.forEach(function (f, i) { var d = dateien.find(function (x) { return x.pfad === f.pfad; }); Object.assign(f, { platte: id, schluessel: d.schluessel, bild: d.bild, video: d.video, audio: d.audio, dauer: d.dauer }); if (!f.bild && zusatz) f.bild = zusatzBild("film", f); });
                     return g;
                 }));
                 m.anzahlFilme += dateien.length;
@@ -82,6 +90,7 @@
                     if (!neu) { neu = { name: x.serie, staffeln: [], ohne: [], nurOhne: true, platte: id, bild: e.bild, anzahlFolgen: 0 }; s.serien.push(neu); }
                     neu.ohne.push(e); neu.anzahlFolgen++; m.anzahlFolgen++;
                 });
+                if (zusatz) s.serien.forEach(function (se) { if (!se.bild) se.bild = zusatzBild("serie", se); });
                 m.serien = m.serien.concat(s.serien);
             }
         });
