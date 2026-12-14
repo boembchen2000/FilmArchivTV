@@ -184,3 +184,29 @@ html.player-aktiv .screen > :not(.player) { visibility: hidden; }
 .fx-c6 > * + * { margin-top: 6px; }
 .fx-r14 > * + * { margin-left: 14px; }
 .fx-r40 > * + * { margin-left: 40px; }
+/* P-015: Zahnrad (Einstellungen) rechts neben „Meine Liste“; Fokus wie die übrige Leiste (Bernstein, Symbol #141414) */
+.nav span.zahnrad{display:flex;align-items:center;justify-content:center;padding:8px 14px}
+.nav span.zahnrad.fn{padding:8px 14px}
+.nav span.zahnrad svg{display:block;width:30px;height:30px}
+/* P-015: Einstellungen-Overlay mit Autoplay-Schalter */
+.einst{width:980px}
+.einst-zeile{display:flex;align-items:center;margin-top:30px;padding:24px 28px;border-radius:14px;background:rgba(255,255,255,.08)}
+.einst-zeile.f{background:#f2b33d;color:#141414;-webkit-text-fill-color:#141414}
+.einst-text{flex:1;min-width:0}
+.einst-titel{font-size:30px;font-weight:700}
+.einst-info{font-size:23px;color:#b9b9c2;margin-top:8px}
+.einst-zeile.f .einst-info{color:#141414;-webkit-text-fill-color:#141414}
+.schalter{position:relative;flex:none;width:84px;height:44px;border-radius:22px;background:#4a4a55;margin-left:32px}
+.schalter i{position:absolute;left:4px;top:4px;width:36px;height:36px;border-radius:18px;background:#fff;transition:transform .12s ease-out}
+.schalter.an{background:#f2b33d}
+.schalter.an i{transform:translateX(40px)}
+.einst-zeile.f .schalter{background:rgba(20,20,20,.28)}
+.einst-zeile.f .schalter.an{background:#141414}
+.einst-zeile.f .schalter.an i{background:#f2b33d}
+.einst-wert{flex:none;width:70px;margin-left:18px;font-size:26px;font-weight:700}
+.einst .keys{position:static;margin-top:34px}
+/* P-015: Hinweis vor der nächsten Folge (Autoplay an) */
+.weiter-hinweis{position:absolute;right:96px;bottom:110px;min-width:560px;background:#1a1a20;border-left:6px solid #f2b33d;border-radius:14px;padding:28px 36px;z-index:55;box-shadow:0 24px 80px rgba(0,0,0,.8)}
+.weiter-titel{font-size:36px;font-weight:800;margin-top:8px}
+.weiter-zeit{font-size:24px;color:#c4c4cc;margin-top:6px}
+.weiter-hinweis .keys{position:static;margin-top:22px}

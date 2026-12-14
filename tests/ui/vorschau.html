@@ -18,6 +18,7 @@
 <script src="../../app/js/player/formate.js"></script>
 <script src="../../app/js/player/steuerung.js"></script>
 <script src="../../app/js/player/playeransicht.js"></script>
+<script src="../../app/js/ui/autoplay.js"></script>
 <script src="../../app/js/ui/app.js"></script>
 <script src="attrappe.js"></script>
 <script>
@@ -27,7 +28,7 @@
   var p = {}; location.hash.replace(/^#/, "").split("&").forEach(function (x) { var t = x.split("="); if (t[0]) p[t[0]] = decodeURIComponent(t[1] || ""); });
   var leer = p.leer === "1";
   var m = FATV.modell.baue(leer ? { platten: {} } : FATV_TESTDATEN.cache, leer ? [] : FATV_TESTDATEN.verlauf);
-  var ui = FATV.oberflaeche(document.getElementById("app"), m, { playerQuelle: FATV_ATTRAPPE.quelle({ fehler: p.fehler === "1" }), liste: p.liste === "0" ? [] : FATV_TESTDATEN.liste });
+  var ui = FATV.oberflaeche(document.getElementById("app"), m, { playerQuelle: FATV_ATTRAPPE.quelle({ fehler: p.fehler === "1" }), liste: p.liste === "0" ? [] : FATV_TESTDATEN.liste, einstellungen: p.autoplay === "1" ? [{ schluessel: "autoplay", wert: true, zeit: 1 }] : [] });
   var a = p.ansicht || "start";
   if (p.text) ui.sucheText = p.text;
   if (a === "filmdetails") { var f = null; m.genres.forEach(function (g) { g.filme.forEach(function (x) { if (x.titel.indexOf(p.ziel) >= 0) f = x; }); }); ui.oeffne("filmdetails", { film: f }); }

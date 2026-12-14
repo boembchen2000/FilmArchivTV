@@ -50,9 +50,13 @@
         });
     }
 
-    // Verlauf/Positionen und Meine Liste: nur wgt-private, atomar, robust gegen kaputte Dateien (kern/nutzerdaten.js)
+    // Verlauf/Positionen, Meine Liste und Einstellungen: nur wgt-private, atomar, robust gegen kaputte Dateien (kern/nutzerdaten.js)
     var ui = null;
     var nd = F.nutzerdaten.nutzerdaten(sp, { fehler: function (t) { if (ui) ui.meldung("Speichern nicht möglich: " + t); } }), daten = nd.laden();
+    if (typeof nd.ladeEinstellungen === "function") {     // P-015: Autoplay-Schalter; Hinweise zu einer beschädigten Einstellungsdatei wie bei Verlauf/Liste melden
+        daten.einstellungen = nd.ladeEinstellungen();
+        if (typeof nd.meldungen === "function") daten.meldungen = nd.meldungen();
+    }
     function modell(verlauf) {
         var m = F.modell.baue(live || F.katalog.laden(sp), verlauf, uri, { coverBasis: coverBasis });
         // Erkannte, aber noch nicht im Index gespeicherte Platten: Startseite zeigt "wird eingelesen" statt "Keine Platte gefunden"
@@ -71,8 +75,10 @@
     }
     ui = F.oberflaeche(wurzel, modell(daten.verlauf), {
         liste: daten.liste,
+        einstellungen: daten.einstellungen,      // P-015: Autoplay-Schalter (wgt-private/einstellungen-v1.json, Voreinstellung aus)
         verlaufGeaendert: function (v) { nd.speichereVerlauf(v); },
         listeGeaendert: function (l) { nd.speichereListe(l); },
+        einstellungenGeaendert: function (e) { nd.speichereEinstellungen(e); },
         bildErsatz: bildErsatz,
         beenden: function () {   // ausstehende Schreibvorgänge (Verlauf, Liste) abschließen – höchstens 3 s –, dann genau einmal beenden
             var weg = function () { try { tizen.application.getCurrentApplication().exit(); } catch (e) { /* nichts */ } };

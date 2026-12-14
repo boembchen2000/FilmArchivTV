@@ -2,17 +2,23 @@
 (function () {
     "use strict";
     var F = window.FATV, fm = F.format;
-    var NAV = [["Start", "start"], ["Filme", "filme"], ["Serien", "serien"], ["Suche", "suche"], ["Meine Liste", "liste"]];
+    var NAV = [["Start", "start"], ["Filme", "filme"], ["Serien", "serien"], ["Suche", "suche"], ["Meine Liste", "liste"], ["Einstellungen", "einstellungen"]];
+    var AP = F.autoplay || null;     // P-015: Autoplay-Logik (ui/autoplay.js); fehlt sie, bleibt es beim bisherigen Verhalten
+    /** P-015: Zahnrad rechts neben „Meine Liste“ (eigene Zeichnung, Farbe = Schriftfarbe, damit der Fokus #141414 auf Bernstein zeigt). */
+    var ZAHNRAD = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><g fill="currentColor">' +
+        [0, 45, 90, 135, 180, 225, 270, 315].map(function (w) { return '<rect x="10" y="1" width="4" height="5" rx="1" transform="rotate(' + w + ' 12 12)"/>'; }).join("") +
+        '<path fill-rule="evenodd" d="M12 4.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15zm0 4.3a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4z"/></g></svg>';
 
     function oberflaeche(wurzel, modell, optionen) {
         optionen = optionen || {};
         var app = { modell: modell }, stapel = [], ansicht = null, fz = null, dialog = null, beobachter = null, meldungUhr = null,
-            ansichtHtml = "", ausstehend = null, ruheUhr = null, letzteTaste = 0;
+            ansichtHtml = "", ausstehend = null, ruheUhr = null, letzteTaste = 0, einst = null, weiter = null;
 
         function uhrzeit() { var d = new Date(); return (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes(); }
         function kopf(navAktiv) {
             var p = app.modell.platten;
             return '<div class="top"><div class="logo">FilmArchiv <b>TV</b></div><div class="nav">' + NAV.map(function (n, i) {
+                if (n[1] === "einstellungen") return '<span data-nav="' + i + '" class="zahnrad" title="Einstellungen">' + ZAHNRAD + "</span>";
                 return '<span data-nav="' + i + '" class="' + (i === navAktiv ? "on" : "") + '">' + n[0] + "</span>";
             }).join("") + '</div><div class="status"><span class="' + (p.filme ? "" : "platte-aus") + '"><i class="dot"></i>Filme</span><span class="' + (p.serien ? "" : "platte-aus") +
                 '"><i class="dot"></i>Serien</span><span class="clock" id="uhr">' + uhrzeit() + "</span></div></div>" + '<div class="status-einlesen" id="einlesestatus"></div>';
@@ -126,7 +132,79 @@
             merkePosition(eintrag, position, dauer, !!gestartet);
             if (wartendesModell) { var wm = wartendesModell; wartendesModell = null; app.neuesModell(wm, true); } else zeichne();
             if (grund === "tv-aus") app.meldung("Wiedergabe beendet. Mit OK auf „Fortsetzen“ geht es an derselben Stelle weiter.");
+            else if (AP && AP.soll(app.einstellungen.autoplay, grund, gestartet, eintrag)) weiterPlanen(AP.naechsteFolge(eintrag));   // P-015, nur bei Schalter an
         };
+        /* ---------- P-015: Einstellungen (Zahnrad) und Autoplay ---------- */
+        app.einstellungen = AP ? AP.ausEintraegen(optionen.einstellungen) : { autoplay: false };
+        function einstHtml() {
+            var an = app.einstellungen.autoplay === true;
+            return '<div class="dialog einst"><h2>Einstellungen</h2><div class="einst-zeile f" id="einst-autoplay"><div class="einst-text"><div class="einst-titel">Autoplay</div>' +
+                '<div class="einst-info">' + (an ? "An: Nach dem Ende einer Folge startet die nächste Folge automatisch." : "Aus: Die nächste Folge wird nur vorgewählt und mit OK gestartet.") + "</div></div>" +
+                '<div class="schalter' + (an ? " an" : "") + '"><i></i></div><div class="einst-wert">' + (an ? "An" : "Aus") + "</div></div>" +
+                '<div class="keys"><span><span class="key">OK</span>Umschalten</span><span><span class="key">↩</span>Schließen</span></div></div>';
+        }
+        function einstZeichnen() {
+            var d = document.getElementById("einstellungen"); if (!d) return;
+            d.innerHTML = einstHtml();
+            faerbe(d.querySelector("#einst-autoplay"), "#f2b33d", "#141414");
+        }
+        function zeigeEinstellungen() {
+            einst = { offen: true };
+            var d = document.createElement("div"); d.className = "dialog-hg"; d.id = "einstellungen";
+            wurzel.querySelector(".screen").appendChild(d);
+            einstZeichnen();
+        }
+        function einstTaste(r) {
+            if (r === "ok") {
+                app.einstellungen = { autoplay: app.einstellungen.autoplay !== true };
+                if (optionen.einstellungenGeaendert && AP) optionen.einstellungenGeaendert(AP.alsEintraege(app.einstellungen, Date.now()));
+                einstZeichnen();
+            } else if (r === "zurueck") {
+                var d = document.getElementById("einstellungen"); if (d) d.remove();
+                einst = null;
+                zeigeFokus();                  // Fokus bleibt auf dem Zahnrad
+                if (wartendesModell) { var wm = wartendesModell; wartendesModell = null; app.neuesModell(wm, true); }
+            }
+        }
+        /** Hinweis „Nächste Folge: S1 · F3“ mit Countdown; OK startet sofort, Zurück bricht ab, Standby/TV-Aus bricht ab. */
+        function weiterPlanen(n) {
+            if (!n) return;
+            weiter = { ziel: n, rest: AP.VORLAUF_SEK, uhr: null, el: document.createElement("div") };
+            weiter.el.className = "weiter-hinweis";
+            wurzel.querySelector(".screen").appendChild(weiter.el);
+            document.addEventListener("visibilitychange", weiterSicht);
+            weiterZeichnen();
+            weiter.uhr = setTimeout(weiterTakt, 1000);
+        }
+        function weiterZeichnen() {
+            weiter.el.innerHTML = '<div class="eyebrow">Gleich geht es weiter</div><div class="weiter-titel">' + fm.html(AP.hinweis(weiter.ziel)) + "</div>" +
+                '<div class="weiter-zeit">Startet in ' + weiter.rest + " s</div>" +
+                '<div class="keys"><span><span class="key">OK</span>Jetzt abspielen</span><span><span class="key">↩</span>Abbrechen</span></div>';
+        }
+        function weiterTakt() {
+            if (!weiter) return;
+            weiter.rest--;
+            if (weiter.rest <= 0) { weiterStarten(); return; }
+            weiterZeichnen();
+            weiter.uhr = setTimeout(weiterTakt, 1000);
+        }
+        function weiterSicht() { if (document.hidden) weiterEnde(true); }
+        function weiterEnde(abbruch) {
+            if (!weiter) return null;
+            var w = weiter; weiter = null;
+            clearTimeout(w.uhr);
+            document.removeEventListener("visibilitychange", weiterSicht);
+            w.el.remove();
+            if (abbruch && wartendesModell) { var wm = wartendesModell; wartendesModell = null; app.neuesModell(wm, true); }
+            return w.ziel;
+        }
+        function weiterStarten() {
+            var n = weiterEnde(false);
+            if (!n) return;
+            if (document.hidden) { if (wartendesModell) { var wm = wartendesModell; wartendesModell = null; app.neuesModell(wm, true); } return; }
+            app.abspielen(n, AP.startPosition(app.modell.verlauf, n.datei.schluessel));
+        }
+        app.autoplayHinweis = function () { return weiter ? AP.hinweis(weiter.ziel) : null; };
         app.meldung = function (text) {
             var alt = wurzel.querySelector(".meldung"); if (alt) alt.remove();
             var d = document.createElement("div"); d.className = "meldung"; d.textContent = text;
@@ -158,7 +236,7 @@
         function pruefeRuhe() {
             ruheUhr = null;
             if (!ausstehend) return;
-            if (player || dialog || jetzt() - letzteTaste < RUHE_MS) { ruheUhr = setTimeout(pruefeRuhe, 500); return; }
+            if (player || dialog || einst || weiter || jetzt() - letzteTaste < RUHE_MS) { ruheUhr = setTimeout(pruefeRuhe, 500); return; }
             if (stapel.length !== 1) { var m = ausstehend; ausstehend = null; m.verlauf = app.modell.verlauf; app.modell = m; return; }
             zeichne(true);      // übernimmt das ausstehende Modell; Fokus und Verschiebung der Reihen bleiben
         }
@@ -182,7 +260,7 @@
             if (plan.hero) { var hb = wurzel.querySelector("img.hero-bild"); if (hb) bildNeu(hb, plan.hero); }
         }
         app.neuesModell = function (m, behalten) {
-            if (player || dialog) { wartendesModell = m; return; }
+            if (player || dialog || einst || weiter) { wartendesModell = m; return; }
             m.verlauf = app.modell.verlauf;       // aktueller Verlauf der Sitzung gewinnt
             if (behalten) { auffrischen(m); return; }
             ausstehend = null;
@@ -214,8 +292,14 @@
             letzteTaste = jetzt();
             if (player) return player.taste(r, art);
             if (art === "up") return false;
+            if (weiter) {      // P-015: Hinweis vor der nächsten Folge
+                if (r === "ok" || r === "play" || r === "playpause") weiterStarten();
+                else if (r === "zurueck" || r === "stopp") weiterEnde(true);
+                return true;
+            }
             if (["links", "rechts", "oben", "unten", "ok", "zurueck"].indexOf(r) < 0) return false; // Medientasten nur im Player
             if (dialog) { dialogTaste(r); return true; }
+            if (einst) { einstTaste(r); return true; }
             if (r === "zurueck") {
                 // Startseite: der Beenden-Dialog entsteht im nächsten Timer-Durchlauf (die Taste wird sofort quittiert, auch bei beschäftigtem Browser)
                 if (stapel.length === 1 && stapel[0].name === "start") {
@@ -233,7 +317,7 @@
                 if (erg) return true;
             }
             if (r === "ok") {
-                if (fz.z === -1) { app.wurzelAnsicht(NAV[fz.nav][1]); return true; }
+                if (fz.z === -1) { if (NAV[fz.nav][1] === "einstellungen") zeigeEinstellungen(); else app.wurzelAnsicht(NAV[fz.nav][1]); return true; }
                 if (ansicht.aktion) ansicht.aktion(fz.z, fz.s);
                 return true;
             }

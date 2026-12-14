@@ -1,17 +1,19 @@
-/* FilmArchiv TV – Nutzerdaten (Verlauf/Positionen, Meine Liste) dauerhaft und NUR in wgt-private.
+/* FilmArchiv TV – Nutzerdaten (Verlauf/Positionen, Meine Liste, Einstellungen) dauerhaft und NUR in wgt-private.
  * Schreiben atomar über speicher.schreibeJson (<datei>.neu → moveFile). Kaputte Dateien werden zuerst gesichert (wgt-private/defekt/),
  * erst nach erfolgreicher Sicherung darf überschrieben werden; ist die Sicherung/das Lesen nicht möglich, wird NICHT geschrieben. */
 (function () {
     "use strict";
     var knoten = typeof module !== "undefined" && module.exports;
-    var DATEIEN = { verlauf: "wgt-private/verlauf-v1.json", liste: "wgt-private/liste-v1.json" };
-    var MAX = { verlauf: 400, liste: 1000 };
+    var DATEIEN = { verlauf: "wgt-private/verlauf-v1.json", liste: "wgt-private/liste-v1.json", einstellungen: "wgt-private/einstellungen-v1.json" };
+    var MAX = { verlauf: 400, liste: 1000, einstellungen: 50 };
     var VERSION = 1;
 
     function zahl(x) { return typeof x === "number" && isFinite(x) && x >= 0; }
     var PRUEFE = {
         verlauf: function (e) { return e && typeof e.schluessel === "string" && e.schluessel.indexOf("|") > 0 && zahl(e.position) && (e.dauer === undefined || zahl(e.dauer)) && zahl(e.zeit); },
-        liste: function (e) { return e && typeof e.schluessel === "string" && (e.art === "film" || e.art === "serie") && typeof e.titel === "string" && zahl(e.zeit); }
+        liste: function (e) { return e && typeof e.schluessel === "string" && (e.art === "film" || e.art === "serie") && typeof e.titel === "string" && zahl(e.zeit); },
+        // P-015: Einstellungen als Einträge { schluessel, wert, zeit } (z. B. autoplay: true/false)
+        einstellungen: function (e) { return e && typeof e.schluessel === "string" && e.schluessel.length > 0 && (typeof e.wert === "boolean" || typeof e.wert === "number" || typeof e.wert === "string") && zahl(e.zeit); }
     };
     function saeubern(art, eintraege) {
         var gesehen = {};
@@ -20,7 +22,8 @@
             gesehen[e.schluessel] = true; return true;
         }).sort(function (a, b) { return b.zeit - a.zeit; }).slice(0, MAX[art]).map(function (e) {
             return art === "verlauf" ? { schluessel: e.schluessel, position: e.position, dauer: e.dauer || 0, zeit: e.zeit }
-                                     : { schluessel: e.schluessel, art: e.art, titel: e.titel, zeit: e.zeit };
+                 : art === "liste" ? { schluessel: e.schluessel, art: e.art, titel: e.titel, zeit: e.zeit }
+                                   : { schluessel: e.schluessel, wert: e.wert, zeit: e.zeit };
         });
     }
     /** Liest und prüft eine Datei: { vorhanden, lesbar, gueltig, eintraege, gespeichert, text } */
@@ -37,7 +40,7 @@
         optionen = optionen || {};
         var jetzt = optionen.jetzt || Date.now;
         var meldungen = [], ergebnisse = [];
-        var kette = Promise.resolve(), wartend = {}, frei = { verlauf: Promise.resolve(true), liste: Promise.resolve(true) };
+        var kette = Promise.resolve(), wartend = {}, frei = { verlauf: Promise.resolve(true), liste: Promise.resolve(true), einstellungen: Promise.resolve(true) };
         var schreibfehler = 0;
 
         function fehlerMelden(text) { meldungen.push(text); if (optionen.fehler) { try { optionen.fehler(text); } catch (e) { /* Anzeige darf nie stören */ } } }
@@ -111,16 +114,19 @@
 
         return {
             laden: function () { return { verlauf: lies("verlauf"), liste: lies("liste"), meldungen: meldungen.slice() }; },
+            /** P-015: Einstellungen (eigene Datei, gleiche Regeln: atomar, Sicherung beschädigter Dateien, Sperre bei unklarem Zustand) */
+            ladeEinstellungen: function () { return lies("einstellungen"); },
             /** Promise<string[]>: Ergebnis der Sicherungen beschädigter Dateien (erst nach tatsächlichem Schreiben) */
             sicherungen: function () { return Promise.all(ergebnisse); },
             speichereVerlauf: function (v) { return speichere("verlauf", v); },
             speichereListe: function (l) { return speichere("liste", l); },
+            speichereEinstellungen: function (e) { return speichere("einstellungen", e); },
             /** Promise<{ ok, meldungen }>: wartet auf alle Schreibaufträge, Sicherungen und Wiederherstellungen (auch neu eingereihte). */
             fertig: function fertig() {
                 var k = kette;
-                return Promise.all([k, frei.verlauf, frei.liste, Promise.all(ergebnisse)]).then(function (r) {
+                return Promise.all([k, frei.verlauf, frei.liste, frei.einstellungen, Promise.all(ergebnisse)]).then(function (r) {
                     if (k !== kette) return fertig();
-                    return { ok: r[1] !== false && r[2] !== false && schreibfehler === 0, meldungen: meldungen.slice() };
+                    return { ok: r[1] !== false && r[2] !== false && r[3] !== false && schreibfehler === 0, meldungen: meldungen.slice() };
                 });
             },
             meldungen: function () { return meldungen.slice(); }
