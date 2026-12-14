@@ -169,7 +169,8 @@
         function speichern(immer) {
             if (!ungespeichert || (!immer && ungespeichert < cfg.speichernNach)) return Promise.resolve();
             ungespeichert = 0;
-            return warteFrei().then(function () { return o.sp.schreibeJson(CACHE_PFAD, c); })   // Cache erst nach der Wiedergabe schreiben (auch „kein Treffer“).then(null, function () { /* still: nächster Lauf sucht erneut */ });
+            // Cache erst nach der Wiedergabe schreiben (auch „kein Treffer“); abgebrochen während der Wiedergabe: nicht schreiben (nächster Lauf sucht erneut)
+            return warteFrei().then(function () { if (abgebrochen && o.beschaeftigt && o.beschaeftigt()) return null; return o.sp.schreibeJson(CACHE_PFAD, c); }).then(null, function () { /* still: nächster Lauf sucht erneut */ });
         }
         function auffrischen(immer) {
             if (!neuOffen || (!immer && jetzt() - letztesAuffrischen < cfg.auffrischenMs)) return;

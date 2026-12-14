@@ -263,6 +263,17 @@ test("P-016 Codex-Nachprüfung 2: Wiedergabestart bricht laufende Anfrage ab (xh
     assert.strictEqual((await l2.fertig).kein, 1); assert.ok(w2 >= 1); assert.strictEqual(s2, 0, "kein Cache-Schreiben während der Wiedergabe"); assert.ok(m2.dateien.has(TS.CACHE_PFAD));
 });
 
+test("P-016 Codex-Nachprüfung 3: Abbruch während der Wiedergabe schreibt keinen Cache; Cache-Schreibfehler beendet den Lauf nicht", async () => {
+    let b = false; const m = mockfs([]); const sp = speicher(m.fs); let schreib = 0; const o = sp.schreibeJson; sp.schreibeJson = (p, d) => { schreib++; return o.call(sp, p, d); };
+    let l; const x = xhrMock(() => { b = true; return { status: 200, json: { results: [] } }; });
+    l = TS.suche({ schluessel: V4, XHR: x.XHR, sp, cache: TS.ladeCache(sp), kandidaten: [filmK("A", "")], beschaeftigt: () => b, warte: () => { l.abbrechen(); return Promise.resolve(); } });
+    await l.fertig; assert.strictEqual(schreib, 0, "abgebrochen waehrend der Wiedergabe: kein Cache-Schreiben");
+    const m2 = mockfs([]); const sp2 = speicher(m2.fs); sp2.schreibeJson = () => Promise.reject(new Error("voll"));
+    const x2 = xhrMock(() => ({ status: 200, json: { results: [] } }));
+    const l2 = TS.suche({ schluessel: V4, XHR: x2.XHR, sp: sp2, cache: TS.ladeCache(sp2), kandidaten: [filmK("A", ""), filmK("B", "")], warte: sofort, speichernNach: 1 });
+    const st = await l2.fertig; assert.strictEqual(st.grund, "fertig"); assert.strictEqual(st.kein, 2);
+});
+
 // ---------------------------------------------------------------- Oberfläche: Schalter und Symbol
 function oberflaeche(einstellungen, opts) {
     opts = opts || {};

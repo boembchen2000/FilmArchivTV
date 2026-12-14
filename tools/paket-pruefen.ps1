@@ -19,14 +19,18 @@ Set-Location $repo
 # Build-Ordner: absoluter lokaler Pfad, tatsaechlich aufgeloest, ohne Reparse Points (Junction/Symlink), ausserhalb des Repositorys und
 # ausserhalb jedes Git-Arbeitsbaums (git loest Junctions/subst selbst auf). Danach wird nur noch der aufgeloeste Pfad verwendet.
 if (-not [IO.Path]::IsPathRooted($Build) -or $Build -match '^[\\/]{2}' -or $Build -notmatch '^[A-Za-z]:\\') { throw 'Build-Ordner muss ein absoluter lokaler Pfad sein - abgebrochen' }
+if ($Build.TrimEnd('\', '/') -match '^[A-Za-z]:$') { throw 'Build-Ordner darf keine Laufwerkswurzel sein - abgebrochen' }
+if ((New-Object IO.DriveInfo($Build.Substring(0, 1))).DriveType -ne [IO.DriveType]::Fixed) { throw 'Build-Ordner liegt nicht auf einem lokalen festen Datentraeger - abgebrochen' }
 New-Item -ItemType Directory -Force -Path $Build | Out-Null
 $bi = Get-Item -LiteralPath $Build -Force
 for ($x = $bi; $x; $x = $x.Parent) { if ($x.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Build-Pfad enthaelt einen Reparse Point - abgebrochen' } }
+if ($null -eq $bi.Parent) { throw 'Build-Ordner darf keine Laufwerkswurzel sein - abgebrochen' }
 $Build = $bi.FullName.TrimEnd('\')
 $rv = (Get-Item -LiteralPath $repo -Force).FullName.TrimEnd('\') + '\'
 if (($Build + '\').StartsWith($rv, [StringComparison]::OrdinalIgnoreCase)) { throw 'Build-Ordner liegt im Repository - abgebrochen (nur ausserhalb erlaubt)' }
-$eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; $null = & $git -C $Build rev-parse --show-toplevel 2>&1; $imBaum = ($LASTEXITCODE -eq 0); $ErrorActionPreference = $eap
-if ($imBaum) { throw 'Build-Ordner liegt in einem Git-Arbeitsbaum - abgebrochen (nur ausserhalb erlaubt)' }
+$eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; $gitAus = (& $git -C $Build rev-parse --show-toplevel 2>&1 | Out-String); $gitCode = $LASTEXITCODE; $ErrorActionPreference = $eap
+if ($gitCode -eq 0) { throw 'Build-Ordner liegt in einem Git-Arbeitsbaum - abgebrochen (nur ausserhalb erlaubt)' }
+if ($gitAus -notmatch 'not a git repository') { throw 'Git-Pruefung des Build-Ordners unerwartet fehlgeschlagen - abgebrochen' }
 $hash = (& $git rev-parse --short=7 $Commit).Trim()
 $wgt = Join-Path $Build ('FaTvMain01-signiert-' + $hash + '.wgt')
 $dir = Join-Path $Build ('main-wgt-entpackt-' + $hash)
@@ -91,9 +95,9 @@ if ($kd) {
         try {
             # Exitcodes: rev-list/log nur 0; grep 0 (Treffer) oder 1 (kein Treffer), alles andere = Pruefung fehlgeschlagen
             $revs = @(& $git rev-list --all); if ($LASTEXITCODE -ne 0 -or -not $revs.Count) { [void]$fehler.Add('git rev-list fehlgeschlagen') }
-            $inCommits = @($k | & $git grep -l -F -f - $revs 2>$null); if ($LASTEXITCODE -gt 1) { [void]$fehler.Add('git grep (Commits) fehlgeschlagen') }
-            $inIndex = @($k | & $git grep -l --cached -F -f - 2>$null); if ($LASTEXITCODE -gt 1) { [void]$fehler.Add('git grep (Index) fehlgeschlagen') }
-            $inBaum = @($k | & $git grep -l -F -f - 2>$null); if ($LASTEXITCODE -gt 1) { [void]$fehler.Add('git grep (Arbeitsbaum) fehlgeschlagen') }
+            $inCommits = @($k | & $git grep -l -F -f - $revs 2>$null); if ($LASTEXITCODE -notin @(0, 1)) { [void]$fehler.Add('git grep (Commits) fehlgeschlagen') }
+            $inIndex = @($k | & $git grep -l --cached -F -f - 2>$null); if ($LASTEXITCODE -notin @(0, 1)) { [void]$fehler.Add('git grep (Index) fehlgeschlagen') }
+            $inBaum = @($k | & $git grep -l -F -f - 2>$null); if ($LASTEXITCODE -notin @(0, 1)) { [void]$fehler.Add('git grep (Arbeitsbaum) fehlgeschlagen') }
             $logText = (& $git log -p --all --no-color | Out-String); if ($LASTEXITCODE -ne 0 -or $logText.Length -lt 1000) { [void]$fehler.Add('git log -p fehlgeschlagen') }
             $imLog = 0; if ($logText.Contains($k)) { $imLog = 1 }; $logText = $null
         } finally { }

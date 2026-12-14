@@ -52,7 +52,7 @@ Stand: 1bcd8b4 + P-016. Entscheidung des Benutzers vom 14.12.2026: Die App sucht
 Unverändert: Autoplay, Wiedergabeposition, Weiterschauen, Standby, das freigegebene Design außer Symbol und Schalter, sowie die USB-Nutzung (nur lesend).
 
 ## Tests
-- `node --test tests/*.test.js`: **227 Tests, 226 bestanden, 0 fehlgeschlagen, 1 todo** (B1 unverändert). Das sind alle 205 bisherigen Tests plus 22 neue in `tests/p016-tmdb-coversuche.test.js`.
+- `node --test tests/*.test.js`: **228 Tests, 227 bestanden, 0 fehlgeschlagen, 1 todo** (B1 unverändert). Das sind alle 205 bisherigen Tests plus 23 neue in `tests/p016-tmdb-coversuche.test.js`.
 - Netzwerk ausschließlich über ein XHR-Mock. Abgedeckt:
   - eindeutig, mehrdeutig, kein Treffer;
   - Vorrang vorhandener Cover;
@@ -90,6 +90,14 @@ Edge, Vorschau-Weg `tests/ui/vorschau.html` (nur Darstellung, nicht der TV), `C:
 | SICHERHEIT paket-pruefen.ps1 gibt URL-Teile und config.xml-Zeilen aus | Nur Trefferzahlen je fest erlaubtem Host; config.xml nur Zähler und „genau die drei erwarteten Zeilen: ja/nein“; Privilegnamen nur nach festem Muster |
 | FEHLER laufende Anfrage und Cache-Schreiben während der Wiedergabe | xhr.abort beim Wiedergabestart und Wiederholung danach; Cache-Schreiben wartet auf das Ende der Wiedergabe |
 | HINWEIS git-Fehler als null Treffer | Exitcodes ausgewertet: rev-list/ls-files/log nur 0, grep nur 0/1, sonst NICHT BESTANDEN |
+
+## Codex-Nachprüfung P-018 (Diff b6dd702..5426394): KEINE FREIGABE – Korrekturen
+| Befund | Korrektur |
+|---|---|
+| SICHERHEIT Netzlaufwerke, Laufwerkswurzel, git-Fehler als freier Pfad | Vor New-Item: DriveInfo.DriveType muss Fixed sein; Laufwerkswurzeln (C:\\) abgelehnt; git rev-parse: Exit 0 = Arbeitsbaum → Abbruch, jeder andere Fehler als „not a git repository“ → Abbruch. Gegenproben C:\\ und Z:\\x abgelehnt |
+| FEHLER Cache-Schreiben bei Abbruch während der Wiedergabe | Abgebrochen und Wiedergabe aktiv: Cache wird nicht geschrieben (nächster Lauf sucht erneut) |
+| FEHLER Zeilenkommentar verschluckte den Fehlerhandler | Kommentar in eigene Zeile, .then(null, …) wieder aktiv; Test: Cache-Schreibfehler beendet den Lauf nicht |
+| HINWEIS grep-Exitcodes | -notin @(0, 1) |
 
 ## Offene Punkte
 - Für eine aktive Coversuche wird ein TMDB-v4-Lesezugriffstoken („API Read Access Token“) in der lokalen Schlüsseldatei benötigt.
