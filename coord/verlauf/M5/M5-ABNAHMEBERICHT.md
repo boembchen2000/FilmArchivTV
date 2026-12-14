@@ -225,3 +225,11 @@ Optional, nur mit Zustimmung des Nutzers: Web-Inspector (`sdb shell 0 debug`). D
 - Die Tests am TV (App-Neustart, Standby, TV-Neustart, echte Wiedergabe) sind offen und brauchen den Nutzer.
 
 Der Tag `m5-wiedergabe` wird erst gesetzt, wenn alle 7 Punkte bestanden sind.
+
+
+## Nachtrag 14.12.2026: TV-Test A (App-Neustart)
+
+- 19:01 MEZ: App per sdb neu gestartet (was_kill/was_execute, Antwort "launched"), installierter Stand 450847c.
+- Nutzer notierte vor dem Neustart 2:08, nach dem Neustart setzte "Fortsetzen" bei 2:02 ein.
+- Verlust 6 s, erlaubt sind hoechstens 30 s (ein Sicherungsintervall).
+- **Test 1 (App-Neustart): bestanden am TV.**
