@@ -239,3 +239,9 @@ Der Tag `m5-wiedergabe` wird erst gesetzt, wenn alle 7 Punkte bestanden sind.
 - ca. 19:03 MEZ: Folge ca. 1 min abgespielt, Zeit notiert, TV per kurzem Power-Druck in Standby, nach ca. 1 min eingeschaltet, App geoeffnet.
 - Nutzer bestaetigt ("stimmt alles"): nichts lief von selbst weiter, "Weiter ab" in der Folgenauswahl entsprach der notierten Zeit. Exakte Zeiten wurden nicht gemeldet.
 - **Test 2 (Standby): bestanden am TV.**
+
+## Nachtrag 14.12.2026: TV-Test C (TV-Neustart)
+
+- ca. 19:05 MEZ: Film ca. 2 min abgespielt, Zeit notiert, TV-Neustart per langem Power-Druck (Samsung-Logo), App neu geoeffnet.
+- Nutzer bestaetigt: Meine Liste noch vorhanden; Fortsetzen-Position stimmte "bis auf wenige Sekunden" (unter 30 s). Exakte Zeiten wurden nicht gemeldet.
+- **Test 3 (TV-Neustart): bestanden am TV.**
