@@ -41,3 +41,10 @@ Optische Vorschau (Edge, Vorschau-Weg `tests/ui/vorschau.html`; nur Darstellung,
 - Am TV nicht geprüft (nicht installiert): Darstellung des SVG-Zahnrads, Ablauf am echten Folgenende (AVPlay onstreamcompleted), Standby während des Hinweises.
 - Autoplay bleibt innerhalb einer Staffel, wie die Vorauswahl. Am Staffelende, bei „Weitere Folgen“ ohne Staffelangabe und bei Filmen passiert nichts.
 - Der M5-Bericht ist nicht angepasst; B2 gilt nach einem TV-Test als erledigt.
+
+## Nachtrag: Bau und Paketprüfung (14.12.2026, 19:24 MEZ) – NICHT installiert
+- Quelle: `git archive 3314c05 app` nach `C:\Users\boemb\.filmarchivtv\build\main-src-3314c05`; `tizen package -t wgt -s FilmArchivTV`, Standardeingabe aus leerer Datei, keine Kennwortabfrage (Log `build\package-p015.log`).
+- Paket: `C:\Users\boemb\.filmarchivtv\build\FaTvMain01-signiert-3314c05.wgt`, 35 955 912 Bytes, SHA256 C05CA030497581313A941F1CF6061D31940BA3C6E500A6BDB8B62B85C14C4328. `FaTvMain01-signiert.wgt` (= installiertes 450847c) ist nicht überschrieben.
+- Paketprüfung: 2208 Commit-Dateien, 2210 im Paket, 0 fehlend, 0 abweichend (Blob-Vergleich), zusätzlich nur author-signature.xml und signature1.xml. Greps (js/html/css/json) auf fetch, WebSocket, http(s)://, eval: je 0. Privilegien (filesystem.read, filesystem.write, externalstorage, tv.inputdevice) unverändert, config.xml blob-gleich mit 450847c. `js/ui/autoplay.js` im Paket und in index.html eingebunden.
+- Rückfallpaket: `FaTvMain01-signiert-450847c.wgt`, 35 951 937 Bytes, SHA256 9EA13A5F14621B287052FA18DCE6B19A2E694DC9450B445391B758FE7DE1E021.
+- Installation erst nach Freigabe des Benutzers; dann über die bestehende App mit `tizen install -n FaTvMain01-signiert-3314c05.wgt -t GQ65Q95TCTXZG -- C:\Users\boemb\.filmarchivtv\build`.
