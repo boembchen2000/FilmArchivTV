@@ -255,3 +255,13 @@ Der Tag `m5-wiedergabe` wird erst gesetzt, wenn alle 7 Punkte bestanden sind.
 ## Zwischenstand Gesamturteil
 
 Tests 1-3 bestanden am TV, 6 und 7 bestanden (automatisiert), 4 wegen B1 und 5 (B2, kein Autoplay-Schalter) nicht bestanden; B3 (Ton/Untertitel) fehlt. M5 gilt damit weiter als **nicht bestanden**, Tag `m5-wiedergabe` nicht gesetzt.
+
+## Abschluss 14.12.2026
+
+- **B1:** Nutzerentscheidung im Telefonat (19:15 MEZ): Das Angebot der zuletzt gesehenen Folge zum Fortsetzen und die Gesehen-Markierung am Folgenende sind gewolltes Verhalten. Kein Fehler, Test 4 damit **bestanden** (TV-Test D ok). Der todo-Test zu B1 bleibt als Dokumentation stehen und wird bei Gelegenheit an das gewollte Verhalten angepasst.
+- **B2 Autoplay:** gebaut in P-015 (Commits 3314c05, 1bcd8b4; Zahnrad rechts neben "Meine Liste", Einstellung "Autoplay", Voreinstellung aus, gespeichert in wgt-private/einstellungen-v1.json; Hinweis "Naechste Folge ... Startet in 8 s"). Paket FaTvMain01-signiert-3314c05.wgt am 14.12. 19:28 MEZ installiert. Nutzer-TV-Test 19:41 MEZ: Zahnrad, Umschalten und automatischer Start der naechsten Folge funktionieren. Test 5 **bestanden**.
+- **B3 Ton/Untertitel:** auf Nutzerentscheidung aus M5 gestrichen (nur deutsche Dateien mit einer Tonspur).
+
+### Gesamturteil
+
+Tests 1-3 bestanden am TV, 4 bestanden (B1 gewollt), 5 bestanden am TV (P-015), 6 und 7 bestanden (automatisiert). **M5 Wiedergabe und Verlauf: BESTANDEN.** Tag `m5-wiedergabe`.
